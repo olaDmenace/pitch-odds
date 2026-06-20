@@ -20,8 +20,9 @@ from supabase import Client
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client
+from pitchodds.model.brackets import BracketTemplate, get_template, project_bracket
 from pitchodds.model.dixon_coles import DixonColesModel, MatchResult
-from pitchodds.model.tournament import simulate_tournament
+from pitchodds.model.tournament import TournamentShape, simulate_tournament, tournament_shape
 
 logger = logging.getLogger("pitchodds.tournament")
 
@@ -46,7 +47,27 @@ def _fetch_matches(db: Client, competition_id: int) -> list[dict]:
     )
 
 
-def simulate_competition(db: Client, competition_id: int) -> None:
+def _bracket_payload(
+    template: BracketTemplate,
+    probs: dict[int, dict[str, float]],
+    shape: TournamentShape,
+) -> dict:
+    """Resolve the template to the projected first-round bracket for the UI to render."""
+    ties = project_bracket(template, probs, shape.group_members, shape.thirds_needed)
+    return {
+        "draw_mode": "template",
+        "competition_code": template.competition_code,
+        "ties": [
+            {
+                "a": {"label": a.label, "team_id": a.team_id},
+                "b": {"label": b.label, "team_id": b.team_id},
+            }
+            for a, b in ties
+        ],
+    }
+
+
+def simulate_competition(db: Client, competition_id: int, code: str | None) -> None:
     matches = _fetch_matches(db, competition_id)
     if not any(m.get("stage") for m in matches):
         return  # league competition, not a tournament
@@ -78,28 +99,47 @@ def simulate_competition(db: Client, competition_id: int) -> None:
         )
         return
 
+    shape = tournament_shape(matches)
+    template = (
+        get_template(
+            code,
+            n_groups=shape.n_groups,
+            knockout_slots=shape.knockout_slots,
+            thirds_needed=shape.thirds_needed,
+        )
+        if shape
+        else None
+    )
+
     model = DixonColesModel.fit(finished, ref_date=datetime.now(UTC), l2=TOURNAMENT_L2)
     try:
-        probs = simulate_tournament(matches, model, n_sims=N_SIMS)
+        probs = simulate_tournament(matches, model, n_sims=N_SIMS, template=template)
     except ValueError as exc:
         logger.info(
             "Competition %d: not a group+knockout tournament (%s) — skipping", competition_id, exc
         )
         return
 
+    draw_mode = "template" if template else "random"
+    bracket = _bracket_payload(template, probs, shape) if template and shape else None
     db.table("tournament_sim").insert(
         {
             "competition_id": competition_id,
             "n_sims": N_SIMS,
             "probabilities": {str(tid): p for tid, p in probs.items()},
-            "notes": f"dixon_coles l2={TOURNAMENT_L2}, fit on {len(finished)} finished matches",
+            "bracket": bracket,
+            "notes": (
+                f"dixon_coles l2={TOURNAMENT_L2}, fit on {len(finished)} finished matches, "
+                f"draw={draw_mode}"
+            ),
         }
     ).execute()
     leader = max(probs.items(), key=lambda kv: kv[1]["p_winner"])
     logger.info(
-        "Competition %d: simulated %d teams; top title odds %.1f%% (team %d)",
+        "Competition %d: simulated %d teams (draw=%s); top title odds %.1f%% (team %d)",
         competition_id,
         len(probs),
+        draw_mode,
         leader[1]["p_winner"] * 100,
         leader[0],
     )
@@ -110,9 +150,9 @@ def main() -> None:
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
     )
     db = make_client(Settings.from_env())
-    competition_ids = sorted(c["id"] for c in db.table("competitions").select("id").execute().data)
-    for competition_id in competition_ids:
-        simulate_competition(db, competition_id)
+    comps = db.table("competitions").select("id, code").execute().data
+    for comp in sorted(comps, key=lambda c: c["id"]):
+        simulate_competition(db, comp["id"], comp.get("code"))
 
 
 if __name__ == "__main__":

@@ -80,9 +80,19 @@ export const getH2H = cache(
 )
 
 export type TeamOdds = { teamId: number; name: string; pWinner: number; pFinal: number; pAdvance: number }
-export type TournamentView = { competition: Competition; runAt: string; nSims: number; teams: TeamOdds[] }
+export type BracketSlot = { label: string; team: string | null; pWinner: number | null }
+export type BracketTie = { a: BracketSlot; b: BracketSlot }
+export type TournamentView = {
+  competition: Competition
+  runAt: string
+  nSims: number
+  teams: TeamOdds[]
+  bracket: BracketTie[] | null
+}
 
 type SimProbs = Record<string, { p_advance: number; p_final: number; p_winner: number }>
+type StoredSlot = { label: string; team_id: number | null }
+type StoredBracket = { draw_mode: string; ties: { a: StoredSlot; b: StoredSlot }[] }
 
 // Codes of competitions that currently have a simulation (for nav links).
 export const getTournamentCodes = cache(async (): Promise<string[]> => {
@@ -126,7 +136,25 @@ export const getTournament = cache(async (code: string): Promise<TournamentView 
       }
     })
     .sort((a, b) => b.pWinner - a.pWinner)
-  return { competition: comp as Competition, runAt: sim.run_at, nSims: sim.n_sims as number, teams: list }
+
+  const nameOf = (tid: number | null) =>
+    tid != null ? (teams.get(tid)?.short_name ?? teams.get(tid)?.name ?? `#${tid}`) : null
+  const stored = sim.bracket as StoredBracket | null
+  const bracket: BracketTie[] | null =
+    stored && stored.draw_mode === 'template' && Array.isArray(stored.ties)
+      ? stored.ties.map(({ a, b }) => ({
+          a: { label: a.label, team: nameOf(a.team_id), pWinner: probs[String(a.team_id)]?.p_winner ?? null },
+          b: { label: b.label, team: nameOf(b.team_id), pWinner: probs[String(b.team_id)]?.p_winner ?? null },
+        }))
+      : null
+
+  return {
+    competition: comp as Competition,
+    runAt: sim.run_at,
+    nSims: sim.n_sims as number,
+    teams: list,
+    bracket,
+  }
 })
 
 export type ReliabilityBin = {

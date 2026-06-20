@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { getTournament } from '@/lib/queries'
 import { pct } from '@/lib/format'
+import BracketView from '@/components/BracketView'
 
 export const revalidate = 1800
 
@@ -21,11 +22,17 @@ export default async function CompetitionPage({ params }: { params: Promise<{ co
       <div className="mt-4 rounded-2xl border border-away/40 bg-away/10 px-4 py-3 text-[13px] leading-relaxed text-ink/90">
         <b>Low confidence — read as a wide-open field, not a prediction.</b> These odds come from a
         Monte Carlo simulation on a model fit to very little tournament history, with neutral-venue
-        knockout and random-bracket approximations. We show them for transparency; the spread is the
-        point. Updated {updated}.
+        knockout approximations
+        {t.bracket
+          ? ' (the knockout bracket follows the real tournament structure)'
+          : ' and a random-bracket approximation'}
+        . We show them for transparency; the spread is the point. Updated {updated}.
       </div>
 
-      <table className="mt-7 w-full border-collapse text-[15px]">
+      {t.bracket && <BracketView ties={t.bracket} />}
+
+      <h2 className="mt-9 font-display text-lg font-bold">Every team&apos;s odds</h2>
+      <table className="mt-3 w-full border-collapse text-[15px]">
         <thead>
           <tr className="border-b border-bd text-[11px] uppercase tracking-wider text-mut">
             <th className="py-2 pr-2 text-left font-medium">#</th>

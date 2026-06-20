@@ -4,8 +4,17 @@ from __future__ import annotations
 
 import math
 
+from pitchodds.model.brackets import BracketTemplate, GroupSlot
 from pitchodds.model.dixon_coles import DixonColesModel
 from pitchodds.model.tournament import advance_prob, simulate_tournament
+
+# Template matching the _tournament() fixture: 2 groups of 4, knockout = semis (4 slots), no
+# thirds. Tie 1 = 1A v 2B, tie 2 = 1B v 2A — so the two group winners sit on opposite halves.
+_TEST_TEMPLATE = BracketTemplate(
+    "TEST",
+    2,
+    ((GroupSlot("A", 1), GroupSlot("B", 2)), (GroupSlot("B", 1), GroupSlot("A", 2))),
+)
 
 
 def test_advance_prob_resolves_draws_by_strength():
@@ -88,3 +97,33 @@ def test_simulate_tournament_is_deterministic_with_seed():
     a = simulate_tournament(_tournament(), _model(), n_sims=500, seed=3)
     b = simulate_tournament(_tournament(), _model(), n_sims=500, seed=3)
     assert a == b
+
+
+def test_templated_draw_is_valid_and_deterministic():
+    a = simulate_tournament(_tournament(), _model(), n_sims=500, seed=3, template=_TEST_TEMPLATE)
+    b = simulate_tournament(_tournament(), _model(), n_sims=500, seed=3, template=_TEST_TEMPLATE)
+    assert a == b
+    assert set(a) == set(range(1, 9))
+    assert math.isclose(sum(p["p_winner"] for p in a.values()), 1.0, abs_tol=1e-9)
+    assert a[1]["p_winner"] == max(p["p_winner"] for p in a.values())
+
+
+def test_template_gives_dominant_team_its_seeded_path():
+    # Under the template the dominant team (1, group A winner) meets group B's RUNNER-UP in the
+    # semi; a random draw can instead pit it against B's winner. So a seeded path should not lower
+    # its title odds versus the random average.
+    seeded = simulate_tournament(
+        _tournament(), _model(), n_sims=4000, seed=11, template=_TEST_TEMPLATE
+    )
+    random_draw = simulate_tournament(_tournament(), _model(), n_sims=4000, seed=11)
+    assert seeded[1]["p_winner"] >= random_draw[1]["p_winner"] - 0.02
+
+
+def test_mismatched_template_falls_back_to_random_draw():
+    # Wrong shape -> the guard rejects the template and behaviour is byte-for-byte the random draw.
+    wrong_shape = BracketTemplate("X", 5, ((GroupSlot("A", 1), GroupSlot("B", 2)),))
+    fallback = simulate_tournament(
+        _tournament(), _model(), n_sims=300, seed=5, template=wrong_shape
+    )
+    random_draw = simulate_tournament(_tournament(), _model(), n_sims=300, seed=5)
+    assert fallback == random_draw
