@@ -79,6 +79,16 @@ def test_match_to_row_finished():
     assert row["home_goals"] == 2
     assert row["away_goals"] == 1
     assert row["winner"] == "HOME_TEAM"
+    # League matches carry no tournament structure.
+    assert row["stage"] is None
+    assert row["group_name"] is None
+
+
+def test_match_to_row_captures_tournament_stage_and_group():
+    m = {**FINISHED_MATCH, "stage": "GROUP_STAGE", "group": "GROUP_A"}
+    row = match_to_row(m, competition_id=2000)
+    assert row["stage"] == "GROUP_STAGE"
+    assert row["group_name"] == "GROUP_A"  # football-data 'group' -> group_name column
 
 
 def test_scheduled_then_finished_share_id_and_null_goals():

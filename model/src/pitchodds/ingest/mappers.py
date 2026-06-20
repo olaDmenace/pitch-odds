@@ -58,6 +58,10 @@ def match_to_row(match: dict[str, Any], competition_id: int) -> dict[str, Any]:
         "home_goals": full_time.get("home"),
         "away_goals": full_time.get("away"),
         "winner": score.get("winner"),
+        # Tournament structure (null for league competitions); drives the bracket simulator.
+        # 'group' is a SQL reserved word, so the column is group_name.
+        "stage": match.get("stage"),
+        "group_name": match.get("group"),
     }
 
 
