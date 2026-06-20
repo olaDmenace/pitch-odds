@@ -173,6 +173,61 @@ export const getCalibration = cache(async (): Promise<CalibrationRow[]> => {
     .sort((a, b) => b.nTest - a.nTest)
 })
 
+export type ResolvedRow = {
+  matchId: number
+  home: string
+  away: string
+  homeGoals: number
+  awayGoals: number
+  pHome: number
+  pDraw: number
+  pAway: number
+  outcome: string
+  hit: boolean
+}
+export type TrackRecord = { n: number; meanRps: number; hitRate: number; recent: ResolvedRow[] }
+
+// Live track record: predictions scored against actual results as fixtures resolve.
+export const getLiveTrackRecord = cache(async (): Promise<TrackRecord> => {
+  const db = supabase()
+  const { data } = await db
+    .from('prediction_scores')
+    .select('*')
+    .order('utc_date', { ascending: false })
+    .limit(1000)
+  const rows = data ?? []
+  const n = rows.length
+  if (n === 0) return { n: 0, meanRps: 0, hitRate: 0, recent: [] }
+  const meanRps = rows.reduce((s, r) => s + (r.rps as number), 0) / n
+  const hitRate = rows.filter((r) => r.hit_1x2).length / n
+
+  const teams = await getTeams()
+  const recentRows = rows.slice(0, 12)
+  const { data: matches } = await db
+    .from('matches')
+    .select('id, home_team_id, away_team_id')
+    .in('id', recentRows.map((r) => r.match_id))
+  const mById = new Map((matches ?? []).map((m) => [m.id, m]))
+  const nm = (id: number | null | undefined) =>
+    (id != null && (teams.get(id)?.short_name ?? teams.get(id)?.name)) || `#${id}`
+  const recent: ResolvedRow[] = recentRows.map((r) => {
+    const m = mById.get(r.match_id)
+    return {
+      matchId: r.match_id,
+      home: nm(m?.home_team_id),
+      away: nm(m?.away_team_id),
+      homeGoals: r.home_goals,
+      awayGoals: r.away_goals,
+      pHome: r.p_home,
+      pDraw: r.p_draw,
+      pAway: r.p_away,
+      outcome: r.outcome_1x2,
+      hit: r.hit_1x2,
+    }
+  })
+  return { n, meanRps, hitRate, recent }
+})
+
 export const getMatchWithPrediction = cache(
   async (id: number): Promise<FixtureRow | null> => {
     const db = supabase()

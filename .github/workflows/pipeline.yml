@@ -45,6 +45,9 @@ jobs:
       - name: Ingest (throttled football-data -> Supabase)
         run: uv run python scripts/run_ingest.py
 
+      - name: Score resolved predictions (live track record)
+        run: uv run python scripts/score_predictions.py
+
       - name: Predict (fit Dixon-Coles, write predictions)
         run: uv run python scripts/run_predict.py
 

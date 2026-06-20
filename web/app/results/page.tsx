@@ -1,11 +1,13 @@
-import { getCalibration } from '@/lib/queries'
+import { getCalibration, getLiveTrackRecord } from '@/lib/queries'
+import { lean1x2, pct } from '@/lib/format'
 
 export const revalidate = 1800
 
 const f3 = (n: number) => n.toFixed(3)
 
 export default async function ResultsPage() {
-  const rows = await getCalibration()
+  const [track, rows] = await Promise.all([getLiveTrackRecord(), getCalibration()])
+
   const totalN = rows.reduce((s, r) => s + r.nTest, 0)
   const wRps = totalN ? rows.reduce((s, r) => s + r.modelRps * r.nTest, 0) / totalN : 0
   const wBase = totalN ? rows.reduce((s, r) => s + r.baseRps * r.nTest, 0) / totalN : 0
@@ -17,30 +19,63 @@ export default async function ResultsPage() {
       <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">Results</h1>
       <p className="mt-1.5 max-w-[60ch] text-[15px] leading-relaxed text-mut">
         Success here means <span className="text-ink">calibration</span> — when we say 60%, it should
-        happen about 60% of the time — not profit. We don&apos;t claim to beat bookmakers. Below is our
-        walk-forward backtest record; the live tally grows as upcoming fixtures resolve.
+        happen about 60% of the time — not profit. We don&apos;t claim to beat bookmakers.
       </p>
 
-      {rows.length === 0 ? (
-        <p className="mt-8 text-mut">Backtest record is being computed. Check back shortly.</p>
+      {/* Live track record */}
+      <h2 className="mt-8 font-display text-lg font-bold">Live — predictions vs reality</h2>
+      {track.n === 0 ? (
+        <p className="mt-2 max-w-[60ch] text-[15px] text-mut">
+          No predictions have resolved yet — the live tally starts the moment upcoming fixtures finish.
+          Until then, the walk-forward backtest below is the honest measure of the method.
+        </p>
       ) : (
         <>
-          <div className="mt-6 grid grid-cols-3 gap-3">
-            <div className="rounded-2xl border border-bd bg-bg p-[18px]">
-              <div className="font-display text-[30px] font-extrabold tabular-nums">{totalN.toLocaleString()}</div>
-              <div className="mt-1 text-xs text-mut">matches backtested</div>
-            </div>
-            <div className="rounded-2xl border border-bd bg-bg p-[18px]">
-              <div className="font-display text-[30px] font-extrabold tabular-nums text-home">{f3(wRps)}</div>
-              <div className="mt-1 text-xs text-mut">RPS · base-rate {f3(wBase)}</div>
-            </div>
-            <div className="rounded-2xl border border-bd bg-bg p-[18px]">
-              <div className="font-display text-[30px] font-extrabold tabular-nums">{beatsBoth}/{rows.length}</div>
-              <div className="mt-1 text-xs text-mut">beat both baselines</div>
-            </div>
+          <div className="mt-4 grid grid-cols-3 gap-3">
+            <Stat n={track.n.toLocaleString()} k="predictions resolved" />
+            <Stat n={f3(track.meanRps)} k="live RPS" good />
+            <Stat n={`${Math.round(track.hitRate * 100)}%`} k="favourite hit rate" />
           </div>
+          <div className="mt-6">
+            {track.recent.map((r) => {
+              const lean = lean1x2(r.pHome, r.pDraw, r.pAway)
+              const leanName = lean.side === 'home' ? r.home : lean.side === 'away' ? r.away : 'Draw'
+              return (
+                <div key={r.matchId} className="flex items-center justify-between border-t border-bd py-3 first:border-t-0">
+                  <div>
+                    <div className="text-[15px] font-semibold">
+                      {r.home} <b className="font-display">{r.homeGoals}–{r.awayGoals}</b> {r.away}
+                    </div>
+                    <div className="mt-0.5 text-[13px] text-mut">
+                      We said <b className="text-ink">{leanName} {pct(lean.p)}</b>
+                    </div>
+                  </div>
+                  <span
+                    className={`grid h-7 w-7 place-items-center rounded-lg text-sm font-extrabold ${
+                      r.hit ? 'bg-home text-on-home' : 'bg-away/20 text-away-ink'
+                    }`}
+                  >
+                    {r.hit ? '✓' : '✕'}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </>
+      )}
 
-          <div className="mt-7">
+      {/* Walk-forward backtest */}
+      <h2 className="mt-10 font-display text-lg font-bold">Walk-forward backtest — method validation</h2>
+      {rows.length === 0 ? (
+        <p className="mt-2 text-mut">Backtest record is being computed. Check back shortly.</p>
+      ) : (
+        <>
+          <div className="mt-4 grid grid-cols-3 gap-3">
+            <Stat n={totalN.toLocaleString()} k="matches backtested" />
+            <Stat n={f3(wRps)} k={`RPS · base-rate ${f3(wBase)}`} good />
+            <Stat n={`${beatsBoth}/${rows.length}`} k="beat both baselines" />
+          </div>
+          <div className="mt-6">
             {rows.map((r) => {
               const beats = r.modelRps < r.baseRps && r.modelRps < r.homeRps
               return (
@@ -64,6 +99,15 @@ export default async function ResultsPage() {
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+function Stat({ n, k, good }: { n: string; k: string; good?: boolean }) {
+  return (
+    <div className="rounded-2xl border border-bd bg-bg p-[18px]">
+      <div className={`font-display text-[30px] font-extrabold tabular-nums ${good ? 'text-home' : ''}`}>{n}</div>
+      <div className="mt-1 text-xs text-mut">{k}</div>
     </div>
   )
 }
