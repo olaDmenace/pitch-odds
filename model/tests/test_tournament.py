@@ -1,0 +1,90 @@
+"""Monte Carlo tournament simulator: tie resolution + end-to-end invariants."""
+
+from __future__ import annotations
+
+import math
+
+from pitchodds.model.dixon_coles import DixonColesModel
+from pitchodds.model.tournament import advance_prob, simulate_tournament
+
+
+def test_advance_prob_resolves_draws_by_strength():
+    assert advance_prob(0.5, 0.0, 0.5) == 0.5
+    assert advance_prob(1.0, 0.0, 0.0) == 1.0
+    assert advance_prob(0.0, 0.0, 0.0) == 0.5  # degenerate -> coin flip
+    # 0.6 win + 0.2 draw split 0.6/0.8 toward home = 0.6 + 0.15
+    assert math.isclose(advance_prob(0.6, 0.2, 0.2), 0.75)
+    # stronger side takes more of the draw mass
+    assert advance_prob(0.6, 0.3, 0.1) > advance_prob(0.1, 0.3, 0.6)
+
+
+def _model() -> DixonColesModel:
+    # Team 1 is dominant (high attack, strong defense); team 8 is weakest.
+    attack = {1: 1.5, 2: 0.3, 3: 0.0, 4: -0.4, 5: 0.4, 6: 0.1, 7: -0.2, 8: -0.7}
+    defense = {1: -0.5, 2: 0.0, 3: 0.0, 4: 0.2, 5: -0.1, 6: 0.0, 7: 0.1, 8: 0.5}
+    return DixonColesModel(
+        team_ids=list(range(1, 9)),
+        attack=attack,
+        defense=defense,
+        home_adv=0.2,
+        rho=-0.05,
+        xi=0.0018,
+    )
+
+
+def _tournament() -> list[dict]:
+    # Two groups of four; knockout = semi-finals (4 slots) + final.
+    def g(group, h, a):
+        return {
+            "stage": "GROUP_STAGE",
+            "group_name": group,
+            "home_team_id": h,
+            "away_team_id": a,
+            "status": "SCHEDULED",
+            "home_goals": None,
+            "away_goals": None,
+        }
+
+    def ko(stage):
+        return {
+            "stage": stage,
+            "group_name": None,
+            "home_team_id": None,
+            "away_team_id": None,
+            "status": "TIMED",
+            "home_goals": None,
+            "away_goals": None,
+        }
+
+    a_pairs = [(1, 2), (3, 4), (1, 3), (2, 4), (1, 4), (2, 3)]
+    b_pairs = [(5, 6), (7, 8), (5, 7), (6, 8), (5, 8), (6, 7)]
+    matches = [g("A", h, a) for h, a in a_pairs] + [g("B", h, a) for h, a in b_pairs]
+    matches += [ko("SEMI_FINALS"), ko("SEMI_FINALS"), ko("FINAL")]
+    return matches
+
+
+def test_simulate_tournament_invariants_and_ordering():
+    out = simulate_tournament(_tournament(), _model(), n_sims=4000, seed=7)
+
+    assert set(out) == set(range(1, 9))
+    for p in out.values():
+        for key in ("p_advance", "p_final", "p_winner"):
+            assert 0.0 <= p[key] <= 1.0
+        # champion ⊆ finalist ⊆ qualifier
+        assert p["p_winner"] <= p["p_final"] + 1e-9
+        assert p["p_final"] <= p["p_advance"] + 1e-9
+
+    # exactly one champion, two finalists, four qualifiers per simulation
+    assert math.isclose(sum(p["p_winner"] for p in out.values()), 1.0, abs_tol=1e-9)
+    assert math.isclose(sum(p["p_final"] for p in out.values()), 2.0, abs_tol=1e-9)
+    assert math.isclose(sum(p["p_advance"] for p in out.values()), 4.0, abs_tol=1e-9)
+
+    # the dominant team wins the most, the weakest the least
+    assert out[1]["p_winner"] == max(p["p_winner"] for p in out.values())
+    assert out[1]["p_winner"] > out[8]["p_winner"]
+
+
+def test_simulate_tournament_is_deterministic_with_seed():
+    a = simulate_tournament(_tournament(), _model(), n_sims=500, seed=3)
+    b = simulate_tournament(_tournament(), _model(), n_sims=500, seed=3)
+    assert a == b

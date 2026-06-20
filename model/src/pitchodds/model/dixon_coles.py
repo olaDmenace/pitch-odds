@@ -86,8 +86,12 @@ def score_matrix(
     matrix[1, 0] *= 1.0 + mu * rho
     matrix[1, 1] *= 1.0 - rho
 
-    # Truncation at K and the tau tweak leave the mass slightly off 1; renormalise (§6.4.3).
-    return matrix / matrix.sum()
+    # The tau correction can drive a low-score cell slightly negative for extreme
+    # lambda/rho (rare, e.g. cold-start tournament fits); floor at 0 so the result is a
+    # valid distribution. Truncation at K also leaves the mass off 1; renormalise (§6.4.3).
+    np.clip(matrix, 0.0, None, out=matrix)
+    total = matrix.sum()
+    return matrix / total if total > 0 else np.full_like(matrix, 1.0 / matrix.size)
 
 
 def derive_markets(matrix: np.ndarray, top_n: int = 5) -> dict[str, Any]:
@@ -156,9 +160,15 @@ class DixonColesModel:
         ref_date: datetime,
         xi: float = DEFAULT_XI,
         max_goals: int = DEFAULT_MAX_GOALS,
+        l2: float = 0.0,
     ) -> DixonColesModel:
         """Fit per-team attack/defense, home advantage, and rho by maximising the
-        recency-weighted log-likelihood (§6.3) with L-BFGS-B."""
+        recency-weighted log-likelihood (§6.3) with L-BFGS-B.
+
+        ``l2`` adds a ridge penalty on the team attack/defense coefficients (0 = none, the
+        default used for league fitting). A small positive value shrinks small-sample
+        extremes toward the average — important for cold-start tournament fits where a team
+        with two big wins would otherwise get an absurd strength."""
         matches = list(matches)
         if not matches:
             raise ValueError("Cannot fit Dixon-Coles on an empty match set")
@@ -186,7 +196,8 @@ class DixonColesModel:
 
             t = np.clip(tau(xg, yg, lam, mu, rho), _TAU_FLOOR, None)
             ll = weights * (np.log(t) + xg * np.log(lam) - lam + yg * np.log(mu) - mu)
-            return -float(ll.sum())
+            penalty = l2 * float(attack @ attack + defense @ defense) if l2 else 0.0
+            return -float(ll.sum()) + penalty
 
         x0 = np.zeros(2 * n + 2)
         x0[2 * n] = 0.25  # home_adv init

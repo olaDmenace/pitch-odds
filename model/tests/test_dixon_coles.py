@@ -34,6 +34,14 @@ def test_score_matrix_normalises_to_one():
         assert abs(m.sum() - 1.0) < 1e-9
 
 
+def test_score_matrix_stays_valid_for_extreme_params():
+    # Large lambda with a sizeable negative rho can push a tau cell negative; the floor
+    # must keep the result a valid distribution.
+    m = score_matrix(6.0, 0.2, -0.18, max_goals=10)
+    assert np.all(m >= 0.0)
+    assert abs(m.sum() - 1.0) < 1e-9
+
+
 def test_markets_are_consistent_partitions():
     m = score_matrix(1.6, 1.2, -0.05, max_goals=10)
     mk = derive_markets(m)
@@ -80,6 +88,15 @@ def test_fit_recovers_team_ordering_and_home_edge():
     # A strong home side is favoured over a weak away side.
     mk = model.predict(1, 3).markets
     assert mk["p_home"] > mk["p_away"]
+
+
+def test_l2_shrinks_attack_coefficients():
+    league = _synthetic_league()
+    ref = datetime(2026, 1, 2, tzinfo=UTC)
+    plain = DixonColesModel.fit(league, ref_date=ref, l2=0.0)
+    ridged = DixonColesModel.fit(league, ref_date=ref, l2=5.0)
+    # The ridge penalty pulls the attack spread toward zero.
+    assert max(abs(v) for v in ridged.attack.values()) < max(abs(v) for v in plain.attack.values())
 
 
 def test_to_params_roundtrips_team_keys_as_strings():
