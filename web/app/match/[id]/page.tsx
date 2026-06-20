@@ -84,13 +84,13 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-20 pt-9">
-      <div className="rounded-3xl border border-bd bg-bg px-8 py-9">
+      <div className="rounded-2xl border border-bd bg-bg px-5 py-7 sm:rounded-3xl sm:px-8 sm:py-9">
         <div className="text-xs uppercase tracking-[0.18em] text-mut">{comp}</div>
-        <h1 className="mt-2.5 font-display text-[46px] font-extrabold leading-[0.98] tracking-tight">
+        <h1 className="mt-2.5 font-display text-[clamp(30px,8vw,46px)] font-extrabold leading-[1.02] tracking-tight sm:leading-[0.98]">
           {home} <em className="not-italic text-mut">vs</em><br /><span className="text-away">{away}</span>
         </h1>
         <div className="mt-6"><ProbBar home={p.p_home} draw={p.p_draw} away={p.p_away} /></div>
-        <div className="mt-4 grid grid-cols-2 gap-3.5">
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3.5">
           <Market k="Over / Under 2.5" yes={p.p_over_25} yesLabel="Over" noLabel="Under" color="--home" />
           <Market k="Both teams to score" yes={p.p_btts_yes} yesLabel="Yes" noLabel="No" color="--draw" />
         </div>
@@ -102,8 +102,8 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
 
 function FormRow({ name, teamId, matches }: { name: string; teamId: number; matches: FinishedMatch[] }) {
   return (
-    <div className="mb-3.5 flex items-center gap-3 text-[15px]">
-      <span className="w-36 shrink-0 text-mut">{name}</span>
+    <div className="mb-3.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px]">
+      <span className="w-full font-semibold text-ink sm:w-36 sm:shrink-0 sm:font-normal sm:text-mut">{name}</span>
       {matches.length === 0 ? (
         <span className="text-sm text-mut">no recent matches</span>
       ) : (

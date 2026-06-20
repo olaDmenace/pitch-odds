@@ -116,9 +116,9 @@ export default async function ResultsPage() {
 
 function Stat({ n, k, good }: { n: string; k: string; good?: boolean }) {
   return (
-    <div className="rounded-2xl border border-bd bg-bg p-[18px]">
-      <div className={`font-display text-[30px] font-extrabold tabular-nums ${good ? 'text-home' : ''}`}>{n}</div>
-      <div className="mt-1 text-xs text-mut">{k}</div>
+    <div className="rounded-2xl border border-bd bg-bg p-3.5 sm:p-[18px]">
+      <div className={`font-display text-[clamp(22px,6vw,30px)] font-extrabold tabular-nums ${good ? 'text-home' : ''}`}>{n}</div>
+      <div className="mt-1 text-[11px] text-mut sm:text-xs">{k}</div>
     </div>
   )
 }

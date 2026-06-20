@@ -27,10 +27,10 @@ export default function ThemeToggle() {
       onClick={flip}
       aria-label="Toggle colour theme"
       suppressHydrationWarning
-      className="flex items-center gap-2 rounded-full border border-bd bg-surface px-3.5 py-1.5 text-[13px]"
+      className="flex shrink-0 items-center gap-2 rounded-full border border-bd bg-surface px-3 py-1.5 text-[13px] sm:px-3.5"
     >
       <span suppressHydrationWarning>{theme === 'dark' ? '☾' : '☀'}</span>
-      <span suppressHydrationWarning>{theme === 'dark' ? 'Dark' : 'Light'}</span>
+      <span className="hidden sm:inline" suppressHydrationWarning>{theme === 'dark' ? 'Dark' : 'Light'}</span>
     </button>
   )
 }

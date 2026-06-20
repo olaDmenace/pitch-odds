@@ -53,7 +53,7 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
               </span>
               <span className="shrink-0 text-xs uppercase tracking-wider text-mut">{list.length} matches</span>
             </div>
-            <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(290px,1fr))]">
+            <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))]">
               {list.map((f) => <Card key={f.id} f={f} />)}
             </div>
           </section>

@@ -67,7 +67,8 @@ export default async function CalibrationPage() {
             the naive base-rate on that market — the bar our Phase&nbsp;2 gate holds the model to. We
             sit near the market, not above it — and we say so.
           </p>
-          <table className="mt-4 w-full border-collapse text-[14px]">
+          <div className="no-scrollbar mt-4 overflow-x-auto">
+          <table className="w-full min-w-[480px] border-collapse text-[14px]">
             <thead>
               <tr className="border-b border-bd text-[11px] uppercase tracking-wider text-mut">
                 <th className="py-2 text-left font-medium">Competition</th>
@@ -91,6 +92,7 @@ export default async function CalibrationPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </>
       )}
     </div>

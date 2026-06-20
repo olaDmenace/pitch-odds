@@ -32,7 +32,8 @@ export default async function CompetitionPage({ params }: { params: Promise<{ co
       {t.bracket && <BracketView ties={t.bracket} />}
 
       <h2 className="mt-9 font-display text-lg font-bold">Every team&apos;s odds</h2>
-      <table className="mt-3 w-full border-collapse text-[15px]">
+      <div className="no-scrollbar mt-3 overflow-x-auto">
+      <table className="w-full min-w-[440px] border-collapse text-[15px]">
         <thead>
           <tr className="border-b border-bd text-[11px] uppercase tracking-wider text-mut">
             <th className="py-2 pr-2 text-left font-medium">#</th>
@@ -54,6 +55,7 @@ export default async function CompetitionPage({ params }: { params: Promise<{ co
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   )
 }
