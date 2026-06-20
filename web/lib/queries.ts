@@ -185,7 +185,14 @@ export type ResolvedRow = {
   outcome: string
   hit: boolean
 }
-export type TrackRecord = { n: number; meanRps: number; hitRate: number; recent: ResolvedRow[] }
+export type TrackRecord = {
+  n: number
+  meanRps: number
+  hitRate: number
+  brierOver25: number
+  brierBtts: number
+  recent: ResolvedRow[]
+}
 
 // Live track record: predictions scored against actual results as fixtures resolve.
 export const getLiveTrackRecord = cache(async (): Promise<TrackRecord> => {
@@ -197,9 +204,13 @@ export const getLiveTrackRecord = cache(async (): Promise<TrackRecord> => {
     .limit(1000)
   const rows = data ?? []
   const n = rows.length
-  if (n === 0) return { n: 0, meanRps: 0, hitRate: 0, recent: [] }
-  const meanRps = rows.reduce((s, r) => s + (r.rps as number), 0) / n
+  if (n === 0)
+    return { n: 0, meanRps: 0, hitRate: 0, brierOver25: 0, brierBtts: 0, recent: [] }
+  const mean = (k: string) => rows.reduce((s, r) => s + (r[k] as number), 0) / n
+  const meanRps = mean('rps')
   const hitRate = rows.filter((r) => r.hit_1x2).length / n
+  const brierOver25 = mean('brier_over25')
+  const brierBtts = mean('brier_btts')
 
   const teams = await getTeams()
   const recentRows = rows.slice(0, 12)
@@ -225,7 +236,7 @@ export const getLiveTrackRecord = cache(async (): Promise<TrackRecord> => {
       hit: r.hit_1x2,
     }
   })
-  return { n, meanRps, hitRate, recent }
+  return { n, meanRps, hitRate, brierOver25, brierBtts, recent }
 })
 
 export const getMatchWithPrediction = cache(

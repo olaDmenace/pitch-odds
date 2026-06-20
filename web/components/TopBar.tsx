@@ -25,6 +25,7 @@ export default async function TopBar() {
           ))}
           <Link href="/results" className="text-mut">Results</Link>
           <Link href="/calibration" className="text-mut">Calibration</Link>
+          <Link href="/about" className="text-mut">How it works</Link>
         </nav>
         <ThemeToggle />
       </div>

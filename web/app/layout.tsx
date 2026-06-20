@@ -6,9 +6,30 @@ import './globals.css'
 const bricolage = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-bricolage' })
 const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk' })
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitchodds.vercel.app'
+const DESCRIPTION =
+  'Calibrated pre-match football probabilities with shown reasoning and an honest, public track record. Not a claim to beat the bookmakers.'
+
 export const metadata: Metadata = {
-  title: 'PitchOdds — calibrated football predictions',
-  description: 'Pre-match probabilities with shown reasoning and an honest track record.',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'PitchOdds — calibrated football predictions',
+    template: '%s · PitchOdds',
+  },
+  description: DESCRIPTION,
+  applicationName: 'PitchOdds',
+  openGraph: {
+    type: 'website',
+    siteName: 'PitchOdds',
+    title: 'PitchOdds — calibrated football predictions',
+    description: DESCRIPTION,
+    url: SITE_URL,
+  },
+  twitter: {
+    card: 'summary',
+    title: 'PitchOdds — calibrated football predictions',
+    description: DESCRIPTION,
+  },
 }
 
 // Set the theme from the cookie before first paint (no flash), without forcing the whole

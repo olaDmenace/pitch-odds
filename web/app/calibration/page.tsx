@@ -1,7 +1,14 @@
+import type { Metadata } from 'next'
 import { getCalibration, type ReliabilityBin } from '@/lib/queries'
 import ReliabilityChart from '@/components/ReliabilityChart'
 
 export const revalidate = 1800
+
+export const metadata: Metadata = {
+  title: 'Calibration',
+  description:
+    'Reliability diagrams and per-competition RPS/Brier from a walk-forward backtest. When we say 60%, how often does it actually happen?',
+}
 
 function aggregate(rows: { reliability: ReliabilityBin[] }[]): ReliabilityBin[] {
   const byBin = new Map<number, { mp: number; ob: number; c: number }>()

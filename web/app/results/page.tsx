@@ -1,7 +1,14 @@
+import type { Metadata } from 'next'
 import { getCalibration, getLiveTrackRecord } from '@/lib/queries'
 import { lean1x2, pct } from '@/lib/format'
 
 export const revalidate = 1800
+
+export const metadata: Metadata = {
+  title: 'Results',
+  description:
+    'Our live track record: every published prediction scored against the real result, plus the walk-forward backtest that validates the method.',
+}
 
 const f3 = (n: number) => n.toFixed(3)
 
@@ -33,8 +40,12 @@ export default async function ResultsPage() {
         <>
           <div className="mt-4 grid grid-cols-3 gap-3">
             <Stat n={track.n.toLocaleString()} k="predictions resolved" />
-            <Stat n={f3(track.meanRps)} k="live RPS" good />
+            <Stat n={f3(track.meanRps)} k="live RPS · 1X2" good />
             <Stat n={`${Math.round(track.hitRate * 100)}%`} k="favourite hit rate" />
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <Stat n={f3(track.brierOver25)} k="Brier · Over/Under 2.5" />
+            <Stat n={f3(track.brierBtts)} k="Brier · both teams to score" />
           </div>
           <div className="mt-6">
             {track.recent.map((r) => {
