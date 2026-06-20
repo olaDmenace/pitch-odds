@@ -11,6 +11,7 @@ never touches football-data.org (HANDOVER.md §6, §9).
 from __future__ import annotations
 
 import logging
+import sys
 from datetime import UTC, datetime
 
 from supabase import Client
@@ -26,9 +27,12 @@ from pitchodds.model.dixon_coles import (
 
 logger = logging.getLogger("pitchodds.predict")
 
-# Skip competitions with too little history to fit a stable model (cold start — flagged in
-# the UI later rather than served as confident predictions).
-MIN_FINISHED_MATCHES = 50
+# Need at least this many finished matches to fit at all. Below COLD_START_FINISHED the fit
+# is cold-start: we still predict (so the fixtures appear) but regularise hard with an L2
+# ridge so a sparse tournament doesn't produce overconfident probabilities.
+MIN_FINISHED_MATCHES = 20
+COLD_START_FINISHED = 100
+COLD_START_L2 = 3.0
 UPCOMING_STATUSES = ("SCHEDULED", "TIMED")
 _PAGE = 1000
 
@@ -101,7 +105,8 @@ def predict_competition(db: Client, competition_id: int, ref_date: datetime) -> 
         )
         for m in finished
     ]
-    model = DixonColesModel.fit(results, ref_date=ref_date, xi=DEFAULT_XI)
+    l2 = COLD_START_L2 if len(results) < COLD_START_FINISHED else 0.0
+    model = DixonColesModel.fit(results, ref_date=ref_date, xi=DEFAULT_XI, l2=l2)
 
     run = (
         db.table("model_runs")
@@ -147,7 +152,11 @@ def main() -> None:
     db = make_client(settings)
     ref_date = datetime.now(UTC)
 
-    competition_ids = [c["id"] for c in db.table("competitions").select("id").execute().data]
+    all_ids = [c["id"] for c in db.table("competitions").select("id").execute().data]
+    # Optional CLI args limit the run to specific competition ids (e.g. just the World Cup),
+    # so re-predicting one competition doesn't regenerate every league's predictions.
+    arg_ids = [int(a) for a in sys.argv[1:]]
+    competition_ids = arg_ids or all_ids
     for competition_id in sorted(competition_ids):
         predict_competition(db, competition_id, ref_date)
 
