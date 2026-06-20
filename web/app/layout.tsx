@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import { cookies } from 'next/headers'
 import { Bricolage_Grotesque, Space_Grotesk } from 'next/font/google'
 import TopBar from '@/components/TopBar'
 import './globals.css'
@@ -12,11 +11,15 @@ export const metadata: Metadata = {
   description: 'Pre-match probabilities with shown reasoning and an honest track record.',
 }
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const theme = (await cookies()).get('theme')?.value === 'light' ? 'light' : 'dark'
+// Set the theme from the cookie before first paint (no flash), without forcing the whole
+// app to render dynamically — so pages stay ISR-cacheable instead of refetching every visit.
+const themeScript = `try{var m=document.cookie.match(/(?:^|; )theme=(dark|light)/);document.documentElement.dataset.theme=m?m[1]:'dark'}catch(e){}`
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme={theme} className={`${bricolage.variable} ${spaceGrotesk.variable}`}>
+    <html lang="en" data-theme="dark" suppressHydrationWarning className={`${bricolage.variable} ${spaceGrotesk.variable}`}>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <TopBar />
         <main>{children}</main>
         <footer className="mx-auto max-w-3xl px-4 py-12 text-center text-[13px] text-mut">

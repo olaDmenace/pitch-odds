@@ -1,9 +1,7 @@
 import Link from 'next/link'
-import { cookies } from 'next/headers'
 import ThemeToggle from './ThemeToggle'
 
-export default async function TopBar() {
-  const theme = (await cookies()).get('theme')?.value === 'light' ? 'light' : 'dark'
+export default function TopBar() {
   return (
     <div className="sticky top-0 z-10 border-b border-bd bg-page/85 backdrop-blur">
       <div className="mx-auto flex h-[60px] max-w-3xl items-center justify-between px-4">
@@ -15,7 +13,7 @@ export default async function TopBar() {
           <Link href="/results" className="text-mut">Results</Link>
           <Link href="/calibration" className="text-mut">Calibration</Link>
         </nav>
-        <ThemeToggle initial={theme} />
+        <ThemeToggle />
       </div>
     </div>
   )
