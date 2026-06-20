@@ -129,6 +129,50 @@ export const getTournament = cache(async (code: string): Promise<TournamentView 
   return { competition: comp as Competition, runAt: sim.run_at, nSims: sim.n_sims as number, teams: list }
 })
 
+export type ReliabilityBin = {
+  bin_lo: number
+  bin_hi: number
+  mean_predicted: number
+  observed: number
+  count: number
+}
+export type CalibrationRow = {
+  competitionId: number
+  competitionName: string
+  nTest: number
+  modelRps: number
+  baseRps: number
+  homeRps: number
+  brier1x2: number
+  brierOver25: number
+  brierBtts: number
+  logloss1x2: number
+  reliability: ReliabilityBin[]
+}
+
+// Latest backtest metrics per competition (most-tested first).
+export const getCalibration = cache(async (): Promise<CalibrationRow[]> => {
+  const { data } = await supabase().from('calibration').select('*').order('run_at', { ascending: false })
+  const comps = await getCompetitions()
+  const latest = new Map<number, Record<string, unknown>>()
+  for (const r of data ?? []) if (!latest.has(r.competition_id)) latest.set(r.competition_id, r)
+  return [...latest.values()]
+    .map((r) => ({
+      competitionId: r.competition_id as number,
+      competitionName: comps.get(r.competition_id as number)?.name ?? 'Competition',
+      nTest: (r.n_test as number) ?? 0,
+      modelRps: r.model_rps as number,
+      baseRps: r.base_rps as number,
+      homeRps: r.home_rps as number,
+      brier1x2: r.model_brier_1x2 as number,
+      brierOver25: r.model_brier_over25 as number,
+      brierBtts: r.model_brier_btts as number,
+      logloss1x2: r.model_logloss_1x2 as number,
+      reliability: (r.reliability as ReliabilityBin[]) ?? [],
+    }))
+    .sort((a, b) => b.nTest - a.nTest)
+})
+
 export const getMatchWithPrediction = cache(
   async (id: number): Promise<FixtureRow | null> => {
     const db = supabase()

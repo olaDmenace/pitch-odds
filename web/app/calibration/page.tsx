@@ -1,0 +1,89 @@
+import { getCalibration, type ReliabilityBin } from '@/lib/queries'
+import ReliabilityChart from '@/components/ReliabilityChart'
+
+export const revalidate = 1800
+
+function aggregate(rows: { reliability: ReliabilityBin[] }[]): ReliabilityBin[] {
+  const byBin = new Map<number, { mp: number; ob: number; c: number }>()
+  for (const r of rows) {
+    for (const b of r.reliability) {
+      const k = Math.round(b.bin_lo * 100)
+      const e = byBin.get(k) ?? { mp: 0, ob: 0, c: 0 }
+      e.mp += b.mean_predicted * b.count
+      e.ob += b.observed * b.count
+      e.c += b.count
+      byBin.set(k, e)
+    }
+  }
+  return [...byBin.entries()]
+    .map(([k, e]) => ({
+      bin_lo: k / 100,
+      bin_hi: k / 100 + 0.1,
+      mean_predicted: e.mp / e.c,
+      observed: e.ob / e.c,
+      count: e.c,
+    }))
+    .sort((a, b) => a.bin_lo - b.bin_lo)
+}
+
+const f3 = (n: number) => n.toFixed(3)
+
+export default async function CalibrationPage() {
+  const rows = await getCalibration()
+  const overall = aggregate(rows)
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 pb-20 pt-11">
+      <div className="text-xs uppercase tracking-[0.18em] text-mut">Are the probabilities honest?</div>
+      <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">Calibration</h1>
+      <p className="mt-1.5 max-w-[60ch] text-[15px] leading-relaxed text-mut">
+        From a walk-forward backtest (fit on the past, predict the next round, roll forward — never
+        peeking at the future). For each predicted-probability bucket, how often did it actually
+        happen? Points on the dashed line are perfectly calibrated.
+      </p>
+
+      {rows.length === 0 ? (
+        <p className="mt-8 text-mut">Calibration data is being computed. Check back shortly.</p>
+      ) : (
+        <>
+          <div className="mt-7 flex flex-col items-center gap-2 rounded-2xl border border-bd bg-bg p-6">
+            <ReliabilityChart bins={overall} />
+            <p className="text-center text-xs text-mut">
+              Home-win reliability, all competitions · predicted → / observed ↑
+            </p>
+          </div>
+
+          <h2 className="mt-9 font-display text-lg font-bold">Per-competition metrics</h2>
+          <p className="mt-1 max-w-[60ch] text-[13px] text-mut">
+            RPS is the primary 1X2 metric (lower is better). The model beats the naive base-rate where
+            its RPS is the lower number. We sit near the market, not above it — and we say so.
+          </p>
+          <table className="mt-4 w-full border-collapse text-[14px]">
+            <thead>
+              <tr className="border-b border-bd text-[11px] uppercase tracking-wider text-mut">
+                <th className="py-2 text-left font-medium">Competition</th>
+                <th className="py-2 px-2 text-right font-medium">n</th>
+                <th className="py-2 px-2 text-right font-medium">RPS</th>
+                <th className="py-2 px-2 text-right font-medium">Base</th>
+                <th className="py-2 px-2 text-right font-medium">Brier O/U</th>
+                <th className="py-2 pl-2 text-right font-medium">Brier BTTS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.competitionId} className="border-b border-bd/60">
+                  <td className="py-2.5 font-semibold">{r.competitionName}</td>
+                  <td className="py-2.5 px-2 text-right tabular-nums text-mut">{r.nTest}</td>
+                  <td className={`py-2.5 px-2 text-right font-display font-bold tabular-nums ${r.modelRps < r.baseRps ? 'text-home' : ''}`}>{f3(r.modelRps)}</td>
+                  <td className="py-2.5 px-2 text-right tabular-nums text-mut">{f3(r.baseRps)}</td>
+                  <td className="py-2.5 px-2 text-right tabular-nums text-mut">{f3(r.brierOver25)}</td>
+                  <td className="py-2.5 pl-2 text-right tabular-nums text-mut">{f3(r.brierBtts)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </div>
+  )
+}
