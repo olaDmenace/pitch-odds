@@ -1,0 +1,95 @@
+'use client'
+
+import Link from 'next/link'
+import { useState } from 'react'
+import ProbBar from './ProbBar'
+import { pct } from '@/lib/format'
+
+export type FixtureVM = {
+  id: number
+  compId: number
+  iso: string
+  home: string
+  away: string
+  leanName: string
+  leanP: number
+  pHome: number
+  pDraw: number
+  pAway: number
+  pOver: number
+  pBtts: number
+}
+export type CompVM = { id: number; name: string; count: number }
+
+export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; comps: CompVM[] }) {
+  const [league, setLeague] = useState<number | 'all'>('all')
+  const shown = league === 'all' ? items : items.filter((i) => i.compId === league)
+  const groups = comps.filter((c) => league === 'all' || c.id === league)
+
+  return (
+    <>
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Chip active={league === 'all'} onClick={() => setLeague('all')} label="All" count={items.length} />
+        {comps.map((c) => (
+          <Chip key={c.id} active={league === c.id} onClick={() => setLeague(c.id)} label={c.name} count={c.count} />
+        ))}
+      </div>
+
+      {shown.length === 0 && <p className="mt-8 text-mut">No fixtures for this filter.</p>}
+
+      {groups.map((c) => {
+        const list = shown.filter((i) => i.compId === c.id)
+        if (list.length === 0) return null
+        return (
+          <section key={c.id}>
+            <div className="mb-3 mt-9 flex items-baseline justify-between">
+              <span className="font-display text-lg font-bold">{c.name}</span>
+              <span className="text-xs uppercase tracking-wider text-mut">{list.length} matches</span>
+            </div>
+            <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(290px,1fr))]">
+              {list.map((f) => <Card key={f.id} f={f} />)}
+            </div>
+          </section>
+        )
+      })}
+    </>
+  )
+}
+
+function Chip({ active, onClick, label, count }: { active: boolean; onClick: () => void; label: string; count: number }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`rounded-full border px-3.5 py-1.5 text-[13px] transition ${
+        active ? 'border-home bg-home font-semibold text-on-home' : 'border-bd bg-surface text-mut hover:text-ink'
+      }`}
+    >
+      {label} <span className="opacity-60">{count}</span>
+    </button>
+  )
+}
+
+function Card({ f }: { f: FixtureVM }) {
+  const when = new Date(f.iso)
+  const date = when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+  const time = when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return (
+    <Link
+      href={`/match/${f.id}`}
+      className="flex flex-col gap-3 rounded-2xl border border-bd bg-bg p-[18px] transition hover:-translate-y-0.5 hover:border-home/50"
+    >
+      <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.1em] text-mut">
+        <span>{date}</span>
+        <span>{time}</span>
+      </div>
+      <div className="text-[15px] font-semibold leading-snug">
+        {f.home} <span className="text-mut">vs</span> <span className="text-away-ink">{f.away}</span>
+      </div>
+      <ProbBar home={f.pHome} draw={f.pDraw} away={f.pAway} size="sm" />
+      <div className="flex items-center justify-between text-xs text-mut">
+        <span className="font-display text-ink">{f.leanName} {pct(f.leanP)}</span>
+        <span>O2.5 {pct(f.pOver)} · BTTS {pct(f.pBtts)}</span>
+      </div>
+    </Link>
+  )
+}
