@@ -62,8 +62,10 @@ export default async function CalibrationPage() {
 
           <h2 className="mt-9 font-display text-lg font-bold">Per-competition metrics</h2>
           <p className="mt-1 max-w-[60ch] text-[13px] text-mut">
-            RPS is the primary 1X2 metric (lower is better). The model beats the naive base-rate where
-            its RPS is the lower number. We sit near the market, not above it — and we say so.
+            RPS is the primary 1X2 metric, Brier the metric for the Over/Under 2.5 and BTTS markets
+            (lower is better for all). Figures shown <span className="text-home">in green</span> beat
+            the naive base-rate on that market — the bar our Phase&nbsp;2 gate holds the model to. We
+            sit near the market, not above it — and we say so.
           </p>
           <table className="mt-4 w-full border-collapse text-[14px]">
             <thead>
@@ -83,8 +85,8 @@ export default async function CalibrationPage() {
                   <td className="py-2.5 px-2 text-right tabular-nums text-mut">{r.nTest}</td>
                   <td className={`py-2.5 px-2 text-right font-display font-bold tabular-nums ${r.modelRps < r.baseRps ? 'text-home' : ''}`}>{f3(r.modelRps)}</td>
                   <td className="py-2.5 px-2 text-right tabular-nums text-mut">{f3(r.baseRps)}</td>
-                  <td className="py-2.5 px-2 text-right tabular-nums text-mut">{f3(r.brierOver25)}</td>
-                  <td className="py-2.5 pl-2 text-right tabular-nums text-mut">{f3(r.brierBtts)}</td>
+                  <td className={`py-2.5 px-2 text-right tabular-nums ${r.brierOver25 < r.baseBrierOver25 ? 'font-semibold text-home' : 'text-mut'}`}>{f3(r.brierOver25)}</td>
+                  <td className={`py-2.5 pl-2 text-right tabular-nums ${r.brierBtts < r.baseBrierBtts ? 'font-semibold text-home' : 'text-mut'}`}>{f3(r.brierBtts)}</td>
                 </tr>
               ))}
             </tbody>

@@ -146,6 +146,8 @@ export type CalibrationRow = {
   brier1x2: number
   brierOver25: number
   brierBtts: number
+  baseBrierOver25: number
+  baseBrierBtts: number
   logloss1x2: number
   reliability: ReliabilityBin[]
 }
@@ -167,6 +169,8 @@ export const getCalibration = cache(async (): Promise<CalibrationRow[]> => {
       brier1x2: r.model_brier_1x2 as number,
       brierOver25: r.model_brier_over25 as number,
       brierBtts: r.model_brier_btts as number,
+      baseBrierOver25: (r.base_brier_over25 as number) ?? NaN,
+      baseBrierBtts: (r.base_brier_btts as number) ?? NaN,
       logloss1x2: r.model_logloss_1x2 as number,
       reliability: (r.reliability as ReliabilityBin[]) ?? [],
     }))

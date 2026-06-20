@@ -58,3 +58,13 @@ def test_model_beats_baselines_on_clean_signal():
     assert result.beats_always_home
     # And produce calibration data for the home-win event.
     assert result.reliability_home
+
+
+def test_market_gate_properties_track_brier_vs_base_rate():
+    matches = _league(cycles=8)
+    result = walk_forward(matches, warmup_matches=24, refit_every=1)
+    # The gate properties must agree with the underlying Brier comparison they summarise.
+    assert result.beats_base_rate_over25 == (
+        result.model.brier_over25 < result.base_rate.brier_over25
+    )
+    assert result.beats_base_rate_btts == (result.model.brier_btts < result.base_rate.brier_btts)

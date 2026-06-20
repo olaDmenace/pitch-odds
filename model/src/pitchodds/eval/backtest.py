@@ -54,6 +54,16 @@ class BacktestResult:
     def beats_always_home(self) -> bool:
         return self.model.rps < self.always_home_rps
 
+    @property
+    def beats_base_rate_over25(self) -> bool:
+        """Over/Under 2.5 gate: beat the base-rate forecast on Brier."""
+        return self.model.brier_over25 < self.base_rate.brier_over25
+
+    @property
+    def beats_base_rate_btts(self) -> bool:
+        """Both-teams-to-score gate: beat the base-rate forecast on Brier."""
+        return self.model.brier_btts < self.base_rate.brier_btts
+
 
 class _Accumulator:
     """Sums the three-market metrics over evaluated matches; averages at the end."""

@@ -103,9 +103,13 @@ def main() -> None:
 
     competition_ids = sorted(c["id"] for c in db.table("competitions").select("id").execute().data)
 
-    print(f"\n{'comp':>5} {'n':>5} {'model':>7} {'base':>7} {'home':>7}  vs-base  vs-home")
-    print("-" * 56)
-    pass_base = pass_home = evaluated = 0
+    header = (
+        f"\n{'comp':>5} {'n':>5} {'RPS':>7} {'base':>7} {'home':>7}  "
+        f"{'1X2':>5} {'home':>5} {'O/U':>5} {'BTTS':>5}"
+    )
+    print(header)
+    print("-" * len(header))
+    pass_base = pass_home = pass_over = pass_btts = evaluated = 0
     for cid in competition_ids:
         res = backtest_competition(db, cid)
         if res is None:
@@ -113,6 +117,8 @@ def main() -> None:
         evaluated += 1
         pass_base += res.beats_base_rate
         pass_home += res.beats_always_home
+        pass_over += res.beats_base_rate_over25
+        pass_btts += res.beats_base_rate_btts
         db.table("calibration").insert(
             {
                 "competition_id": cid,
@@ -123,27 +129,40 @@ def main() -> None:
                 "model_brier_1x2": res.model.brier_1x2,
                 "model_brier_over25": res.model.brier_over25,
                 "model_brier_btts": res.model.brier_btts,
+                "base_brier_over25": res.base_rate.brier_over25,
+                "base_brier_btts": res.base_rate.brier_btts,
                 "model_logloss_1x2": res.model.logloss_1x2,
                 "reliability": res.reliability_home,
                 "notes": f"walk-forward, refit_every={REFIT_EVERY}, warmup={WARMUP_MATCHES}",
             }
         ).execute()
+
+        def mark(ok: bool) -> str:
+            return "PASS" if ok else "FAIL"
+
         print(
             f"{cid:>5} {res.n_test_matches:>5} {res.model.rps:>7.4f} "
             f"{res.base_rate.rps:>7.4f} {res.always_home_rps:>7.4f}  "
-            f"{'PASS' if res.beats_base_rate else 'FAIL':>7}  "
-            f"{'PASS' if res.beats_always_home else 'FAIL':>7}"
+            f"{mark(res.beats_base_rate):>5} {mark(res.beats_always_home):>5} "
+            f"{mark(res.beats_base_rate_over25):>5} {mark(res.beats_base_rate_btts):>5}"
         )
 
-    print("-" * 56)
+    print("-" * len(header))
     print(
-        f"Evaluated {evaluated} competitions | beats base-rate: {pass_base}/{evaluated} "
-        f"| beats always-home: {pass_home}/{evaluated}"
+        f"Evaluated {evaluated} competitions | 1X2 vs base {pass_base}/{evaluated} "
+        f"| vs always-home {pass_home}/{evaluated} | O/U {pass_over}/{evaluated} "
+        f"| BTTS {pass_btts}/{evaluated}"
     )
-    gate = evaluated > 0 and pass_base >= (evaluated + 1) // 2 and pass_home >= (evaluated + 1) // 2
+    # Gate: the model must beat the naive baselines across MOST competitions on every market —
+    # 1X2 (RPS, vs both base-rate and always-home) plus Over/Under 2.5 and BTTS (Brier vs base).
+    majority = (evaluated + 1) // 2
+    gate = evaluated > 0 and all(
+        p >= majority for p in (pass_base, pass_home, pass_over, pass_btts)
+    )
     print(
         f"\nPHASE 2 GATE: {'PASS' if gate else 'FAIL'} "
-        f"(model beats both baselines on RPS across most competitions)\n"
+        f"(model beats naive baselines on 1X2, Over/Under 2.5 and BTTS "
+        f"across most competitions)\n"
     )
 
 
