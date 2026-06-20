@@ -9,12 +9,13 @@ export default async function CompetitionPage({ params }: { params: Promise<{ co
   const t = await getTournament(code)
   if (!t) notFound()
 
-  const maxWin = Math.max(...t.teams.map((x) => x.pWinner), 0.0001)
   const updated = new Date(t.runAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-20 pt-11">
-      <div className="text-xs uppercase tracking-[0.18em] text-mut">Tournament · simulated {t.nSims.toLocaleString()}×</div>
+      <div className="text-xs uppercase tracking-[0.18em] text-mut">
+        Tournament · simulated {t.nSims.toLocaleString()}×
+      </div>
       <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">{t.competition.name}</h1>
 
       <div className="mt-4 rounded-2xl border border-away/40 bg-away/10 px-4 py-3 text-[13px] leading-relaxed text-ink/90">
@@ -24,24 +25,28 @@ export default async function CompetitionPage({ params }: { params: Promise<{ co
         point. Updated {updated}.
       </div>
 
-      <div className="mt-7 space-y-1.5">
-        <div className="grid grid-cols-[1fr_64px_64px_64px] gap-3 px-3 pb-1 text-[11px] uppercase tracking-wider text-mut">
-          <span>Team</span><span className="text-right">Win</span><span className="text-right">Final</span><span className="text-right">Last 32</span>
-        </div>
-        {t.teams.map((x) => (
-          <div key={x.teamId} className="relative grid grid-cols-[1fr_64px_64px_64px] items-center gap-3 overflow-hidden rounded-xl border border-bd bg-bg px-3 py-2.5">
-            <span
-              aria-hidden
-              className="absolute inset-y-0 left-0"
-              style={{ width: `${(x.pWinner / maxWin) * 100}%`, background: 'var(--home)', opacity: 0.14 }}
-            />
-            <span className="relative z-10 truncate text-[15px] font-semibold">{x.name}</span>
-            <span className="relative z-10 text-right font-display font-extrabold">{pct(x.pWinner)}</span>
-            <span className="relative z-10 text-right text-sm text-mut">{pct(x.pFinal)}</span>
-            <span className="relative z-10 text-right text-sm text-mut">{pct(x.pAdvance)}</span>
-          </div>
-        ))}
-      </div>
+      <table className="mt-7 w-full border-collapse text-[15px]">
+        <thead>
+          <tr className="border-b border-bd text-[11px] uppercase tracking-wider text-mut">
+            <th className="py-2 pr-2 text-left font-medium">#</th>
+            <th className="py-2 text-left font-medium">Team</th>
+            <th className="py-2 px-3 text-right font-medium">Win</th>
+            <th className="py-2 px-3 text-right font-medium">Final</th>
+            <th className="py-2 pl-3 text-right font-medium">Last 32</th>
+          </tr>
+        </thead>
+        <tbody>
+          {t.teams.map((x, i) => (
+            <tr key={x.teamId} className="border-b border-bd/60">
+              <td className="py-2.5 pr-2 tabular-nums text-mut">{i + 1}</td>
+              <td className="py-2.5 font-semibold">{x.name}</td>
+              <td className="py-2.5 px-3 text-right font-display font-extrabold tabular-nums">{pct(x.pWinner)}</td>
+              <td className="py-2.5 px-3 text-right tabular-nums text-mut">{pct(x.pFinal)}</td>
+              <td className="py-2.5 pl-3 text-right tabular-nums text-mut">{pct(x.pAdvance)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }

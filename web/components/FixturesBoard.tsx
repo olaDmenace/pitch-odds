@@ -19,7 +19,7 @@ export type FixtureVM = {
   pOver: number
   pBtts: number
 }
-export type CompVM = { id: number; name: string; count: number }
+export type CompVM = { id: number; name: string; count: number; lowConfidence?: boolean }
 
 export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; comps: CompVM[] }) {
   const [league, setLeague] = useState<number | 'all'>('all')
@@ -42,9 +42,16 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
         if (list.length === 0) return null
         return (
           <section key={c.id}>
-            <div className="mb-3 mt-9 flex items-baseline justify-between">
-              <span className="font-display text-lg font-bold">{c.name}</span>
-              <span className="text-xs uppercase tracking-wider text-mut">{list.length} matches</span>
+            <div className="mb-3 mt-9 flex items-baseline justify-between gap-3">
+              <span className="font-display text-lg font-bold">
+                {c.name}
+                {c.lowConfidence && (
+                  <span className="ml-2 rounded-full border border-away/40 bg-away/10 px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wider text-away-ink">
+                    low confidence
+                  </span>
+                )}
+              </span>
+              <span className="shrink-0 text-xs uppercase tracking-wider text-mut">{list.length} matches</span>
             </div>
             <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(290px,1fr))]">
               {list.map((f) => <Card key={f.id} f={f} />)}

@@ -93,6 +93,12 @@ export const getTournamentCodes = cache(async (): Promise<string[]> => {
   return ids.map((id) => comps.get(id)?.code).filter((c): c is string => Boolean(c))
 })
 
+// Competition ids that have a tournament simulation (treated as cold-start / low-confidence).
+export const getSimCompetitionIds = cache(async (): Promise<Set<number>> => {
+  const { data } = await supabase().from('tournament_sim').select('competition_id')
+  return new Set((data ?? []).map((r) => r.competition_id as number))
+})
+
 // Latest tournament simulation for a competition code, with team names attached.
 export const getTournament = cache(async (code: string): Promise<TournamentView | null> => {
   const db = supabase()

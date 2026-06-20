@@ -1,4 +1,4 @@
-import { getCompetitions, getTeams, getUpcomingFixtures } from '@/lib/queries'
+import { getCompetitions, getSimCompetitionIds, getTeams, getUpcomingFixtures } from '@/lib/queries'
 import { lean1x2 } from '@/lib/format'
 import type { Team } from '@/lib/types'
 import FixturesBoard, { type CompVM, type FixtureVM } from '@/components/FixturesBoard'
@@ -8,7 +8,12 @@ export const revalidate = 1800 // refresh a few times a day
 const nameOf = (t: Team | undefined, id: number | null) => t?.short_name ?? t?.name ?? `#${id}`
 
 export default async function FixturesPage() {
-  const [rows, teams, comps] = await Promise.all([getUpcomingFixtures(), getTeams(), getCompetitions()])
+  const [rows, teams, comps, simIds] = await Promise.all([
+    getUpcomingFixtures(),
+    getTeams(),
+    getCompetitions(),
+    getSimCompetitionIds(),
+  ])
 
   const items: FixtureVM[] = rows.map(({ match: m, pred: p }) => {
     const home = nameOf(teams.get(m.home_team_id ?? -1), m.home_team_id)
@@ -41,6 +46,7 @@ export default async function FixturesPage() {
     id,
     name: comps.get(id)?.name ?? 'Competition',
     count: counts.get(id)!,
+    lowConfidence: simIds.has(id),
   }))
 
   return (
