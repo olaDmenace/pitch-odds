@@ -38,9 +38,7 @@ def _parse_dt(value: str) -> datetime:
 def _fetch_matches(db: Client, competition_id: int) -> list[dict]:
     return (
         db.table("matches")
-        .select(
-            "stage,group_name,status,home_team_id,away_team_id,home_goals,away_goals,utc_date"
-        )
+        .select("stage,group_name,status,home_team_id,away_team_id,home_goals,away_goals,utc_date")
         .eq("competition_id", competition_id)
         .limit(1000)
         .execute()
