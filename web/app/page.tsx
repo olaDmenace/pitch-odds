@@ -14,7 +14,7 @@ export default async function FixturesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-20 pt-11">
+    <div className="mx-auto max-w-5xl px-4 pb-20 pt-11">
       <div className="text-xs uppercase tracking-[0.18em] text-mut">Upcoming</div>
       <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">Fixtures</h1>
       <p className="mt-1.5 max-w-[60ch] text-[15px] leading-relaxed text-mut">
@@ -28,11 +28,13 @@ export default async function FixturesPage() {
 
       {[...byComp.entries()].map(([compId, list]) => (
         <section key={compId}>
-          <div className="mb-3 mt-8 flex items-baseline justify-between">
+          <div className="mb-3 mt-9 flex items-baseline justify-between">
             <span className="font-display text-lg font-bold">{comps.get(compId)?.name ?? 'Competition'}</span>
             <span className="text-xs uppercase tracking-wider text-mut">{list.length} matches</span>
           </div>
-          {list.map((r) => <FixtureCard key={r.match.id} row={r} teams={teams} />)}
+          <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(290px,1fr))]">
+            {list.map((r) => <FixtureCard key={r.match.id} row={r} teams={teams} />)}
+          </div>
         </section>
       ))}
     </div>
