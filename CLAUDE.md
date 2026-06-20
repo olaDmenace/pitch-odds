@@ -41,10 +41,12 @@ Build in the **phase order** from the handover (§10) — Phase 0 Foundation →
 Phase 2 Evaluation (gate) → Phase 3 Reasoning → Phase 4 Frontend. **Do not skip phases**; each
 has acceptance criteria.
 
-**Progress:** Phase 0 (ingestion + schema) ✅ and Phase 1 (Dixon–Coles fit → predictions) ✅
-are done and verified against the live `pitchodds` DB. **Next: Phase 2 — the walk-forward
-backtest gate** (`model/src/pitchodds/eval/backtest.py`); the model must beat the naive
-baselines on RPS before Phase 3/4.
+**Progress:** Phase 0 (ingestion + schema) ✅, Phase 1 (Dixon–Coles fit → predictions) ✅,
+and Phase 2 (walk-forward backtest gate, `model/src/pitchodds/eval/`) ✅ are done and
+verified against the live `pitchodds` DB — the model beats both naive baselines on RPS in
+all 10 evaluated competitions (model RPS ~0.18–0.23 vs base-rate ~0.23). **Next: Phase 3 —
+the Claude reasoning layer** (`model/src/pitchodds/reasoning/explain.py`); it explains the
+model's numbers and must never invent stats or alter probabilities.
 
 ## Architecture (big picture)
 
