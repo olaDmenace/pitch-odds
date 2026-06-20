@@ -1,26 +1,38 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+:root[data-theme="dark"] {
+  --page:#070707; --bg:#0f0f0e; --surface:#1b1b19; --bd:#2a2a27;
+  --ink:#f4f4ef; --mut:#9a9a93; --home:#c6f135; --draw:#4f86ff; --away:#ff5a4d;
+  --away-ink:#ff7468; --on-home:#0f0f0e;
+}
+:root[data-theme="light"] {
+  --page:#eceae1; --bg:#faf9f4; --surface:#fffffe; --bd:#e0ddd0;
+  --ink:#16160f; --mut:#6f6c62; --home:#b6e418; --draw:#2f6fed; --away:#e23b2e;
+  --away-ink:#cf3023; --on-home:#15180a;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-page: var(--page);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-bd: var(--bd);
+  --color-ink: var(--ink);
+  --color-mut: var(--mut);
+  --color-home: var(--home);
+  --color-draw: var(--draw);
+  --color-away: var(--away);
+  --color-away-ink: var(--away-ink);
+  --color-on-home: var(--on-home);
+  --font-display: var(--font-bricolage);
+  --font-sans: var(--font-space-grotesk);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+html { background: var(--page); color: var(--ink); }
+body { font-family: var(--font-sans), system-ui, sans-serif; }
+a { color: inherit; text-decoration: none; }
