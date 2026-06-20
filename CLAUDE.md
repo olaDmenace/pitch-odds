@@ -42,11 +42,13 @@ Phase 2 Evaluation (gate) → Phase 3 Reasoning → Phase 4 Frontend. **Do not s
 has acceptance criteria.
 
 **Progress:** Phase 0 (ingestion + schema) ✅, Phase 1 (Dixon–Coles fit → predictions) ✅,
-and Phase 2 (walk-forward backtest gate, `model/src/pitchodds/eval/`) ✅ are done and
-verified against the live `pitchodds` DB — the model beats both naive baselines on RPS in
-all 10 evaluated competitions (model RPS ~0.18–0.23 vs base-rate ~0.23). **Next: Phase 3 —
-the Claude reasoning layer** (`model/src/pitchodds/reasoning/explain.py`); it explains the
-model's numbers and must never invent stats or alter probabilities.
+Phase 2 (walk-forward backtest gate, `model/src/pitchodds/eval/`) ✅, and Phase 3 (Claude
+reasoning layer, `model/src/pitchodds/reasoning/`) ✅ are done and verified against the live
+`pitchodds` DB — the model beats both naive baselines on RPS in all 10 evaluated competitions
+(RPS ~0.18–0.23 vs base-rate ~0.23), and all 1,088 predictions carry a grounded Haiku-written
+explanation that quotes the model's own numbers. **Next: Phase 4 — the Next.js frontend**
+(`web/`): fixtures, match detail, results, and calibration pages reading from Supabase only.
+Reasoning model is `claude-haiku-4-5`, overridable via the `REASONING_MODEL` env var.
 
 ## Architecture (big picture)
 
