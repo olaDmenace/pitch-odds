@@ -113,6 +113,21 @@ def main() -> None:
         evaluated += 1
         pass_base += res.beats_base_rate
         pass_home += res.beats_always_home
+        db.table("calibration").insert(
+            {
+                "competition_id": cid,
+                "n_test": res.n_test_matches,
+                "model_rps": res.model.rps,
+                "base_rps": res.base_rate.rps,
+                "home_rps": res.always_home_rps,
+                "model_brier_1x2": res.model.brier_1x2,
+                "model_brier_over25": res.model.brier_over25,
+                "model_brier_btts": res.model.brier_btts,
+                "model_logloss_1x2": res.model.logloss_1x2,
+                "reliability": res.reliability_home,
+                "notes": f"walk-forward, refit_every={REFIT_EVERY}, warmup={WARMUP_MATCHES}",
+            }
+        ).execute()
         print(
             f"{cid:>5} {res.n_test_matches:>5} {res.model.rps:>7.4f} "
             f"{res.base_rate.rps:>7.4f} {res.always_home_rps:>7.4f}  "
