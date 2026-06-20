@@ -1,0 +1,243 @@
+"""Dixon-Coles goal model, fit per competition (HANDOVER.md §6).
+
+Goals are independent Poisson with a low-score dependency correction:
+
+    home X ~ Poisson(lambda),  lambda = exp(attack_i + defense_j + home_adv)
+    away Y ~ Poisson(mu),      mu     = exp(attack_j + defense_i)
+    P(X=x, Y=y) = tau(x, y; lambda, mu, rho) * Poisson(x; lambda) * Poisson(y; mu)
+
+Parameters (per competition): attack_k / defense_k per team, a scalar home advantage,
+and the Dixon-Coles rho. attack is constrained to sum to zero for identifiability. The fit
+maximises a recency-weighted log-likelihood, weight = exp(-xi * age_in_days), so recent
+form dominates. All three markets are derived by summing cells of the exact-score matrix
+(§6.4) — they are never modelled separately.
+
+CORRECTNESS: the caller must pass only matches played strictly before the prediction date.
+Fitting on same-or-future matches leaks the future and invalidates everything downstream
+(HANDOVER.md §11) — this module trusts the caller for that and does not re-check it.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+import numpy as np
+from scipy.optimize import minimize
+from scipy.stats import poisson
+
+MODEL_VERSION = "dixon_coles_v1"
+DEFAULT_MAX_GOALS = 10  # K in §6.4
+# Time-decay xi (per day). ~half-life of one year; tuned properly in the Phase 2 backtest.
+DEFAULT_XI = 0.0018
+
+# Clip the linear predictor before exp() to keep lambda/mu finite during optimisation.
+_LP_CLIP = (-10.0, 4.0)
+_TAU_FLOOR = 1e-10  # tau can dip <=0 for extreme rho; floor it so log is finite
+
+
+@dataclass(frozen=True)
+class MatchResult:
+    """A finished match used for fitting."""
+
+    home_team_id: int
+    away_team_id: int
+    home_goals: int
+    away_goals: int
+    utc_date: datetime
+
+
+@dataclass(frozen=True)
+class Prediction:
+    home_team_id: int
+    away_team_id: int
+    lambda_home: float
+    lambda_away: float
+    score_matrix: np.ndarray
+    markets: dict[str, Any]
+
+
+def tau(x: Any, y: Any, lam: Any, mu: Any, rho: float) -> Any:
+    """Dixon-Coles low-score correction (§6.2). Scalar or numpy-array inputs."""
+    x = np.asarray(x)
+    y = np.asarray(y)
+    result = np.ones(np.broadcast(x, y, lam, mu).shape)
+    result = np.where((x == 0) & (y == 0), 1.0 - lam * mu * rho, result)
+    result = np.where((x == 0) & (y == 1), 1.0 + lam * rho, result)
+    result = np.where((x == 1) & (y == 0), 1.0 + mu * rho, result)
+    result = np.where((x == 1) & (y == 1), 1.0 - rho, result)
+    return result
+
+
+def score_matrix(
+    lam: float, mu: float, rho: float, max_goals: int = DEFAULT_MAX_GOALS
+) -> np.ndarray:
+    """Build the normalised (K+1)x(K+1) exact-score matrix M[x][y] = P(home=x, away=y)."""
+    goals = np.arange(max_goals + 1)
+    px = poisson.pmf(goals, lam)
+    py = poisson.pmf(goals, mu)
+    matrix = np.outer(px, py)  # independent-Poisson base, matrix[x, y]
+
+    # Apply the tau correction to the four low-score cells.
+    matrix[0, 0] *= 1.0 - lam * mu * rho
+    matrix[0, 1] *= 1.0 + lam * rho
+    matrix[1, 0] *= 1.0 + mu * rho
+    matrix[1, 1] *= 1.0 - rho
+
+    # Truncation at K and the tau tweak leave the mass slightly off 1; renormalise (§6.4.3).
+    return matrix / matrix.sum()
+
+
+def derive_markets(matrix: np.ndarray, top_n: int = 5) -> dict[str, Any]:
+    """Derive all three markets + top scorelines by summing cells of the score matrix."""
+    size = matrix.shape[0]
+    x = np.arange(size)[:, None]
+    y = np.arange(size)[None, :]
+
+    p_home = float(matrix[x > y].sum())
+    p_draw = float(np.trace(matrix))
+    p_away = float(matrix[x < y].sum())
+
+    p_over_25 = float(matrix[(x + y) >= 3].sum())
+    p_btts_yes = float(matrix[1:, 1:].sum())
+
+    flat_order = np.argsort(matrix, axis=None)[::-1][:top_n]
+    top_scores = [
+        {
+            "home": int(i // size),
+            "away": int(i % size),
+            "prob": float(matrix.flat[i]),
+        }
+        for i in flat_order
+    ]
+
+    return {
+        "p_home": p_home,
+        "p_draw": p_draw,
+        "p_away": p_away,
+        "p_over_25": p_over_25,
+        "p_under_25": 1.0 - p_over_25,
+        "p_btts_yes": p_btts_yes,
+        "p_btts_no": 1.0 - p_btts_yes,
+        "top_scores": top_scores,
+    }
+
+
+class DixonColesModel:
+    """A fitted Dixon-Coles model for one competition."""
+
+    def __init__(
+        self,
+        team_ids: Sequence[int],
+        attack: dict[int, float],
+        defense: dict[int, float],
+        home_adv: float,
+        rho: float,
+        xi: float,
+        max_goals: int = DEFAULT_MAX_GOALS,
+    ) -> None:
+        self.team_ids = list(team_ids)
+        self.attack = attack
+        self.defense = defense
+        self.home_adv = home_adv
+        self.rho = rho
+        self.xi = xi
+        self.max_goals = max_goals
+
+    # --- fitting -----------------------------------------------------------------
+
+    @classmethod
+    def fit(
+        cls,
+        matches: Iterable[MatchResult],
+        *,
+        ref_date: datetime,
+        xi: float = DEFAULT_XI,
+        max_goals: int = DEFAULT_MAX_GOALS,
+    ) -> DixonColesModel:
+        """Fit per-team attack/defense, home advantage, and rho by maximising the
+        recency-weighted log-likelihood (§6.3) with L-BFGS-B."""
+        matches = list(matches)
+        if not matches:
+            raise ValueError("Cannot fit Dixon-Coles on an empty match set")
+
+        team_ids = sorted({m.home_team_id for m in matches} | {m.away_team_id for m in matches})
+        index = {tid: k for k, tid in enumerate(team_ids)}
+        n = len(team_ids)
+
+        home_idx = np.array([index[m.home_team_id] for m in matches])
+        away_idx = np.array([index[m.away_team_id] for m in matches])
+        xg = np.array([m.home_goals for m in matches], dtype=float)
+        yg = np.array([m.away_goals for m in matches], dtype=float)
+        age_days = np.array([(ref_date - m.utc_date).total_seconds() / 86400.0 for m in matches])
+        weights = np.exp(-xi * age_days)
+
+        def neg_log_likelihood(params: np.ndarray) -> float:
+            attack = params[:n]
+            attack = attack - attack.mean()  # enforce sum(attack) = 0 (identifiability)
+            defense = params[n : 2 * n]
+            home_adv = params[2 * n]
+            rho = params[2 * n + 1]
+
+            lam = np.exp(np.clip(attack[home_idx] + defense[away_idx] + home_adv, *_LP_CLIP))
+            mu = np.exp(np.clip(attack[away_idx] + defense[home_idx], *_LP_CLIP))
+
+            t = np.clip(tau(xg, yg, lam, mu, rho), _TAU_FLOOR, None)
+            ll = weights * (np.log(t) + xg * np.log(lam) - lam + yg * np.log(mu) - mu)
+            return -float(ll.sum())
+
+        x0 = np.zeros(2 * n + 2)
+        x0[2 * n] = 0.25  # home_adv init
+        x0[2 * n + 1] = -0.05  # rho init
+        bounds = [(-3.0, 3.0)] * (2 * n) + [(-1.0, 2.0), (-0.5, 0.5)]
+
+        result = minimize(neg_log_likelihood, x0, method="L-BFGS-B", bounds=bounds)
+
+        attack_arr = result.x[:n] - result.x[:n].mean()
+        defense_arr = result.x[n : 2 * n]
+        return cls(
+            team_ids=team_ids,
+            attack={tid: float(attack_arr[index[tid]]) for tid in team_ids},
+            defense={tid: float(defense_arr[index[tid]]) for tid in team_ids},
+            home_adv=float(result.x[2 * n]),
+            rho=float(result.x[2 * n + 1]),
+            xi=xi,
+            max_goals=max_goals,
+        )
+
+    # --- prediction --------------------------------------------------------------
+
+    def knows_team(self, team_id: int) -> bool:
+        return team_id in self.attack
+
+    def lambdas(self, home_team_id: int, away_team_id: int) -> tuple[float, float]:
+        lam = np.exp(self.attack[home_team_id] + self.defense[away_team_id] + self.home_adv)
+        mu = np.exp(self.attack[away_team_id] + self.defense[home_team_id])
+        return float(lam), float(mu)
+
+    def predict(self, home_team_id: int, away_team_id: int) -> Prediction:
+        lam, mu = self.lambdas(home_team_id, away_team_id)
+        matrix = score_matrix(lam, mu, self.rho, self.max_goals)
+        return Prediction(
+            home_team_id=home_team_id,
+            away_team_id=away_team_id,
+            lambda_home=lam,
+            lambda_away=mu,
+            score_matrix=matrix,
+            markets=derive_markets(matrix),
+        )
+
+    # --- persistence -------------------------------------------------------------
+
+    def to_params(self) -> dict[str, Any]:
+        """Serialise fitted parameters for the model_runs.params JSONB column."""
+        return {
+            "attack": {str(tid): v for tid, v in self.attack.items()},
+            "defense": {str(tid): v for tid, v in self.defense.items()},
+            "home_adv": self.home_adv,
+            "rho": self.rho,
+            "xi": self.xi,
+            "max_goals": self.max_goals,
+        }

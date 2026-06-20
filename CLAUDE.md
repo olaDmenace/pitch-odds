@@ -35,11 +35,16 @@ A monorepo with three top-level workspaces (decided 2026-06-20):
 
 **Vercel root directory is `web/`.** The `web/` app is still the default Next.js scaffold
 (`app/layout.tsx`, `app/page.tsx`, `app/globals.css`) — none of the prediction product UI is
-built yet. `model/` and `supabase/` are being built now in Phase 0.
+built yet. `model/` and `supabase/` hold the ingestion + model jobs.
 
 Build in the **phase order** from the handover (§10) — Phase 0 Foundation → Phase 1 Model →
 Phase 2 Evaluation (gate) → Phase 3 Reasoning → Phase 4 Frontend. **Do not skip phases**; each
-has acceptance criteria. **Currently in Phase 0** (ingestion + schema).
+has acceptance criteria.
+
+**Progress:** Phase 0 (ingestion + schema) ✅ and Phase 1 (Dixon–Coles fit → predictions) ✅
+are done and verified against the live `pitchodds` DB. **Next: Phase 2 — the walk-forward
+backtest gate** (`model/src/pitchodds/eval/backtest.py`); the model must beat the naive
+baselines on RPS before Phase 3/4.
 
 ## Architecture (big picture)
 

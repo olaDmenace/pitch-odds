@@ -4,12 +4,14 @@ version = "0.1.0"
 description = "PitchOdds — football match prediction model, ingestion, and reasoning jobs"
 requires-python = ">=3.11"
 
-# Phase 0 (ingestion) dependencies only. Model (numpy/scipy/pandas) and reasoning
-# (anthropic) deps are added in Phase 1 and Phase 3 respectively, to keep installs lean.
+# Phase 0 (ingestion) + Phase 1 (Dixon-Coles model). Reasoning (anthropic) deps are
+# added in Phase 3 to keep installs lean.
 dependencies = [
     "httpx>=0.27",
     "supabase>=2.6",
     "python-dotenv>=1.0",
+    "numpy>=2.0",
+    "scipy>=1.13",
 ]
 
 [dependency-groups]

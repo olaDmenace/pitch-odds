@@ -1,0 +1,89 @@
+"""Dixon-Coles model: tau correction, score matrix, market derivation, and fit sanity."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+import numpy as np
+
+from pitchodds.model.dixon_coles import (
+    DixonColesModel,
+    MatchResult,
+    derive_markets,
+    score_matrix,
+    tau,
+)
+
+
+def test_tau_special_cells():
+    lam, mu, rho = 1.4, 1.1, -0.05
+    assert tau(0, 0, lam, mu, rho) == 1.0 - lam * mu * rho
+    assert tau(0, 1, lam, mu, rho) == 1.0 + lam * rho
+    assert tau(1, 0, lam, mu, rho) == 1.0 + mu * rho
+    assert tau(1, 1, lam, mu, rho) == 1.0 - rho
+    # Any cell outside the 2x2 low-score corner is untouched.
+    assert tau(2, 3, lam, mu, rho) == 1.0
+    assert tau(0, 2, lam, mu, rho) == 1.0
+
+
+def test_score_matrix_normalises_to_one():
+    for lam, mu, rho in [(1.5, 1.1, -0.05), (0.8, 2.3, 0.03), (2.0, 2.0, -0.1)]:
+        m = score_matrix(lam, mu, rho, max_goals=10)
+        assert m.shape == (11, 11)
+        assert np.all(m >= 0.0)
+        assert abs(m.sum() - 1.0) < 1e-9
+
+
+def test_markets_are_consistent_partitions():
+    m = score_matrix(1.6, 1.2, -0.05, max_goals=10)
+    mk = derive_markets(m)
+    # 1X2 partitions the matrix.
+    assert abs(mk["p_home"] + mk["p_draw"] + mk["p_away"] - 1.0) < 1e-9
+    # Over/Under and BTTS are complementary pairs.
+    assert abs(mk["p_over_25"] + mk["p_under_25"] - 1.0) < 1e-12
+    assert abs(mk["p_btts_yes"] + mk["p_btts_no"] - 1.0) < 1e-12
+    # top_scores sorted descending, probabilities valid.
+    probs = [s["prob"] for s in mk["top_scores"]]
+    assert probs == sorted(probs, reverse=True)
+    assert len(mk["top_scores"]) == 5
+
+
+def test_over_25_matches_explicit_cell_sum():
+    m = score_matrix(1.7, 1.3, -0.04, max_goals=10)
+    explicit = sum(m[x, y] for x in range(11) for y in range(11) if x + y >= 3)
+    assert abs(derive_markets(m)["p_over_25"] - explicit) < 1e-12
+
+
+def _synthetic_league() -> list[MatchResult]:
+    """STRONG beats WEAK home and away, repeatedly. Includes a mid team for identifiability."""
+    d = datetime(2026, 1, 1, tzinfo=UTC)
+    STRONG, MID, WEAK = 1, 2, 3
+    games = []
+    for _ in range(12):
+        games += [
+            MatchResult(STRONG, WEAK, 3, 0, d),
+            MatchResult(WEAK, STRONG, 0, 2, d),
+            MatchResult(STRONG, MID, 2, 1, d),
+            MatchResult(MID, STRONG, 1, 2, d),
+            MatchResult(MID, WEAK, 2, 0, d),
+            MatchResult(WEAK, MID, 1, 1, d),
+        ]
+    return games
+
+
+def test_fit_recovers_team_ordering_and_home_edge():
+    model = DixonColesModel.fit(_synthetic_league(), ref_date=datetime(2026, 1, 2, tzinfo=UTC))
+    # Attack strength ordering reflects the data.
+    assert model.attack[1] > model.attack[2] > model.attack[3]
+    # Home advantage is positive (home teams outscored away across the set).
+    assert model.home_adv > 0
+    # A strong home side is favoured over a weak away side.
+    mk = model.predict(1, 3).markets
+    assert mk["p_home"] > mk["p_away"]
+
+
+def test_to_params_roundtrips_team_keys_as_strings():
+    model = DixonColesModel.fit(_synthetic_league(), ref_date=datetime(2026, 1, 2, tzinfo=UTC))
+    params = model.to_params()
+    assert set(params["attack"].keys()) == {"1", "2", "3"}
+    assert "home_adv" in params and "rho" in params and "xi" in params
