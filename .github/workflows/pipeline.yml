@@ -1,0 +1,71 @@
+name: pipeline
+
+# Batch model pipeline. Daily: ingest -> predict -> reason -> tournament sim.
+# Weekly (Mon): also run the walk-forward backtest that feeds the calibration page.
+# The web app only ever READS Supabase, so all the secrets live here, not in Vercel.
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # daily 06:00 UTC — data refresh
+    - cron: "0 5 * * 1" # Monday 05:00 UTC — backtest
+  workflow_dispatch:
+    inputs:
+      run_backtest:
+        description: "Also run the walk-forward backtest"
+        type: boolean
+        default: false
+
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: model
+    env:
+      FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Ingest (throttled football-data -> Supabase)
+        run: uv run python scripts/run_ingest.py
+
+      - name: Predict (fit Dixon-Coles, write predictions)
+        run: uv run python scripts/run_predict.py
+
+      - name: Reasoning (Claude explanations)
+        run: uv run python scripts/run_reasoning.py
+
+      - name: Tournament simulation (in-progress cups)
+        run: uv run python scripts/run_tournament.py
+
+      - name: Backtest (weekly or manual)
+        if: github.event.schedule == '0 5 * * 1' || github.event.inputs.run_backtest == 'true'
+        run: uv run python scripts/run_backtest.py
+
+      # Optional: redeploy the Vercel site immediately so ISR doesn't wait its 30m window.
+      # Add a VERCEL_DEPLOY_HOOK secret (Vercel → Project → Settings → Git → Deploy Hooks).
+      - name: Refresh the site (optional Vercel deploy hook)
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$HOOK" ]; then
+            curl -fsSL -X POST "$HOOK" && echo "Triggered Vercel redeploy."
+          else
+            echo "No VERCEL_DEPLOY_HOOK secret set; relying on the 30m ISR window."
+          fi
