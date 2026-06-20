@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from pitchodds.model.brackets import BracketTemplate, GroupSlot
+from pitchodds.model.brackets import TEMPLATES, BracketTemplate, GroupSlot
 from pitchodds.model.dixon_coles import DixonColesModel
 from pitchodds.model.tournament import advance_prob, simulate_tournament
 
@@ -117,6 +117,66 @@ def test_template_gives_dominant_team_its_seeded_path():
     )
     random_draw = simulate_tournament(_tournament(), _model(), n_sims=4000, seed=11)
     assert seeded[1]["p_winner"] >= random_draw[1]["p_winner"] - 0.02
+
+
+def _euro_model() -> DixonColesModel:
+    # 24 teams (1..24) with gently descending attack strength; team 1 strongest.
+    attack = {tid: (24 - tid) * 0.06 for tid in range(1, 25)}
+    defense = {tid: (tid - 12) * 0.02 for tid in range(1, 25)}
+    return DixonColesModel(
+        team_ids=list(range(1, 25)),
+        attack=attack,
+        defense=defense,
+        home_adv=0.2,
+        rho=-0.05,
+        xi=0.0018,
+    )
+
+
+def _euro_tournament() -> list[dict]:
+    # Six groups of four (24 teams) + Round of 16 (16 slots), QFs, SFs — the Euro 2024 shape.
+    rr = [(0, 1), (2, 3), (0, 2), (1, 3), (0, 3), (1, 2)]  # round-robin pairings by index
+    matches: list[dict] = []
+    for gi in range(6):
+        name = chr(ord("A") + gi)
+        teams = [4 * gi + 1, 4 * gi + 2, 4 * gi + 3, 4 * gi + 4]
+        for i, j in rr:
+            matches.append(
+                {
+                    "stage": "GROUP_STAGE",
+                    "group_name": f"GROUP_{name}",
+                    "home_team_id": teams[i],
+                    "away_team_id": teams[j],
+                    "status": "SCHEDULED",
+                    "home_goals": None,
+                    "away_goals": None,
+                }
+            )
+    for stage, count in (("LAST_16", 8), ("QUARTER_FINALS", 4), ("SEMI_FINALS", 2), ("FINAL", 1)):
+        for _ in range(count):
+            matches.append(
+                {
+                    "stage": stage,
+                    "group_name": None,
+                    "home_team_id": None,
+                    "away_team_id": None,
+                    "status": "TIMED",
+                    "home_goals": None,
+                    "away_goals": None,
+                }
+            )
+    return matches
+
+
+def test_euros_template_runs_end_to_end_with_thirds_table():
+    # Exercises the Euros template's exact best-thirds table through the full simulator.
+    out = simulate_tournament(
+        _euro_tournament(), _euro_model(), n_sims=400, seed=2, template=TEMPLATES["EC"]
+    )
+    assert set(out) == set(range(1, 25))
+    assert math.isclose(sum(p["p_winner"] for p in out.values()), 1.0, abs_tol=1e-9)
+    assert math.isclose(sum(p["p_advance"] for p in out.values()), 16.0, abs_tol=1e-9)  # 16 qualify
+    assert out[1]["p_winner"] == max(p["p_winner"] for p in out.values())  # strongest wins most
 
 
 def test_mismatched_template_falls_back_to_random_draw():

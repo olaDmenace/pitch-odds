@@ -27,7 +27,13 @@ from typing import Any
 
 import numpy as np
 
-from .brackets import BracketTemplate, GroupSlot, build_bracket_order, normalize_group
+from .brackets import (
+    BracketTemplate,
+    GroupSlot,
+    build_bracket_order,
+    normalize_group,
+    order_thirds,
+)
 from .dixon_coles import DixonColesModel, score_matrix
 
 # Knockout stages from football-data, ordered earliest -> latest.
@@ -211,7 +217,7 @@ def simulate_tournament(
             _award(pts, h, a, idx // K, idx % K)
 
         qualifiers: list[int] = []
-        thirds: list[int] = []
+        third_candidates: list[tuple[str, int]] = []  # (normalised group, team)
         finishers: dict[str, list[int]] = {}
         for raw, teams in groups.items():
             ranked = sorted(
@@ -221,17 +227,25 @@ def simulate_tournament(
                 finishers[raw_to_norm[raw]] = ranked
             qualifiers.extend(ranked[:2])
             if len(ranked) >= 3:
-                thirds.append(ranked[2])
-        qualifying_thirds: list[int] = []
+                third_candidates.append((raw_to_norm[raw], ranked[2]))
+        qualifying_thirds: list[tuple[str, int]] = []
         if thirds_needed > 0:
-            thirds.sort(key=lambda t: (pts[t][0], pts[t][1], pts[t][2], rng.random()), reverse=True)
-            qualifying_thirds = thirds[:thirds_needed]
-            qualifiers.extend(qualifying_thirds)
+            third_candidates.sort(
+                key=lambda gt: (pts[gt[1]][0], pts[gt[1]][1], pts[gt[1]][2], rng.random()),
+                reverse=True,
+            )
+            qualifying_thirds = third_candidates[:thirds_needed]
+            qualifiers.extend(t for _, t in qualifying_thirds)
         for t in qualifiers:
             adv[t] += 1
 
         if use_template:
-            bracket = build_bracket_order(template, finishers, qualifying_thirds)
+            ordered_thirds = order_thirds(
+                template,
+                [g for g, _ in qualifying_thirds],
+                {g: t for g, t in qualifying_thirds},
+            )
+            bracket = build_bracket_order(template, finishers, ordered_thirds)
         else:
             bracket = qualifiers[:]
             rng.shuffle(bracket)

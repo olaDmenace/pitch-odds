@@ -12,6 +12,7 @@ from pitchodds.model.brackets import (
     build_bracket_order,
     get_template,
     normalize_group,
+    order_thirds,
     project_bracket,
 )
 
@@ -76,6 +77,48 @@ def test_build_bracket_order_fills_third_slots_by_rank():
     finishers = {"A": [1, 2], "B": [3, 4]}
     order = build_bracket_order(tmpl, finishers, thirds=[99, 98])
     assert order == [1, 99, 3, 98]
+
+
+def test_get_template_euros():
+    assert get_template("EC", n_groups=6, knockout_slots=16, thirds_needed=4) is not None
+    assert get_template("EC", n_groups=8, knockout_slots=16, thirds_needed=4) is None
+
+
+def test_euros_template_is_structurally_complete():
+    """Groups A-F each appear once as winner and once as runner-up; four third slots ranked 1-4;
+    and the 15-row allocation table is valid — every row a permutation of its qualifying groups
+    that never sends a third to its own group's winner (slots face B, F, E, C)."""
+    ec = TEMPLATES["EC"]
+    assert len(ec.first_round) == 8
+    assert ec.knockout_slots == 16
+    assert ec.third_slots == 4
+
+    slots = [s for tie in ec.first_round for s in tie]
+    group_positions = Counter((s.group, s.position) for s in slots if isinstance(s, GroupSlot))
+    for letter in "ABCDEF":
+        assert group_positions[(letter, 1)] == 1
+        assert group_positions[(letter, 2)] == 1
+    assert sorted(s.rank for s in slots if isinstance(s, ThirdSlot)) == [1, 2, 3, 4]
+
+    faces = ["B", "F", "E", "C"]  # the group each ThirdSlot rank 1-4 plays
+    assert ec.thirds_combinations is not None
+    assert len(ec.thirds_combinations) == 15  # C(6, 4)
+    for key, assignment in ec.thirds_combinations.items():
+        assert len(assignment) == 4
+        assert set(assignment) == set(key)  # a permutation of the qualifying groups
+        for face, group in zip(faces, assignment, strict=True):
+            assert group != face  # never a third against its own group's winner
+
+
+def test_order_thirds_uses_exact_table_then_ranked_fill():
+    ec = TEMPLATES["EC"]
+    by_group = {"A": 10, "B": 20, "C": 30, "D": 40}
+    # {A,B,C,D} -> (A, C, B, D) -> teams [10, 30, 20, 40]; key is a set so arg order is irrelevant.
+    assert order_thirds(ec, ["A", "B", "C", "D"], by_group) == [10, 30, 20, 40]
+    assert order_thirds(ec, ["D", "C", "B", "A"], by_group) == [10, 30, 20, 40]
+    # A template with no table ranked-fills in the given (best-first) order.
+    wc = TEMPLATES["WC"]
+    assert order_thirds(wc, ["B", "A", "C"], {"A": 1, "B": 2, "C": 3}) == [2, 1, 3]
 
 
 def test_project_bracket_picks_marginal_favourites():

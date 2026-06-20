@@ -12,12 +12,12 @@ entries, then adjacent winners, …). So a template only needs to specify the FI
 round as an ordered list of ties — flattening it in order yields the initial bracket array,
 and the existing tree does the rest.
 
-Best-thirds handling is a documented approximation (Phase A): the exact rule assigns each
-qualifying third to a slot via a large combination table (495 scenarios for the 48-team World
-Cup). We instead fill the third slots with the globally best-ranked qualifying thirds. The
-top-two pairings — the bulk of the structure and the strongest signal — are exact; thirds land
-in plausible, strength-ordered slots. This can occasionally pair a third with a winner from its
-own group (the real table forbids that); it is a minor, disclosed realism gap.
+Best-thirds handling: where the official allocation table is encoded (``thirds_combinations``,
+e.g. the Euros' 15 scenarios) thirds are placed exactly. Otherwise — currently the 48-team World
+Cup, whose table has 495 scenarios — we ranked-fill the third slots with the globally best
+qualifying thirds. Ranked-fill keeps the top-two pairings (the bulk of the structure) exact but
+can occasionally pair a third with a winner from its own group, which the real table forbids; it
+is a minor, disclosed realism gap that an encoded table removes.
 """
 
 from __future__ import annotations
@@ -49,6 +49,10 @@ class BracketTemplate:
     n_groups: int
     # First knockout round as ORDERED ties; flattening yields the initial bracket array.
     first_round: tuple[tuple[SlotRef, SlotRef], ...]
+    # Exact best-thirds allocation: maps the set of qualifying third-placed group letters to the
+    # group whose third fills each ThirdSlot, in rank order (index 0 -> rank 1, …). When the
+    # qualifying set isn't found (or this is None), the simulator ranked-fills instead.
+    thirds_combinations: dict[frozenset[str], tuple[str, ...]] | None = None
 
     @property
     def knockout_slots(self) -> int:
@@ -103,8 +107,50 @@ def _world_cup_2026() -> BracketTemplate:
     return BracketTemplate("WC", 12, first_round)
 
 
+def _euro() -> BracketTemplate:
+    """UEFA European Championship (football-data code 'EC'): 24 teams, 6 groups, Round of 16.
+
+    R16 ties ordered so adjacent ties feed the same quarter-final (UEFA's fixed bracket: the
+    eight R16 winners pair 1+2, 3+4, 5+6, 7+8 into the four QFs). The four third-place slots
+    face the winners of groups B, F, E and C and are allocated exactly via the official UEFA
+    third-placed combination table (15 scenarios, one per set of four qualifying thirds).
+    """
+    g = GroupSlot
+    t = ThirdSlot
+    first_round = (
+        (g("B", 1), t(1)),  # 1B v 3rd  (T1 faces group B)
+        (g("A", 1), g("C", 2)),  # 1A v 2C
+        (g("F", 1), t(2)),  # 1F v 3rd  (T2 faces group F)
+        (g("D", 2), g("E", 2)),  # 2D v 2E
+        (g("E", 1), t(3)),  # 1E v 3rd  (T3 faces group E)
+        (g("D", 1), g("F", 2)),  # 1D v 2F
+        (g("C", 1), t(4)),  # 1C v 3rd  (T4 faces group C)
+        (g("A", 2), g("B", 2)),  # 2A v 2B
+    )
+    # Official UEFA allocation, reordered to (T1=1B's, T2=1F's, T3=1E's, T4=1C's third). Verified:
+    # every row is a permutation of its four groups and never sends a third to its own group's slot.
+    combos: dict[frozenset[str], tuple[str, ...]] = {
+        frozenset("ABCD"): ("A", "C", "B", "D"),
+        frozenset("ABCE"): ("A", "C", "B", "E"),
+        frozenset("ABCF"): ("A", "C", "B", "F"),
+        frozenset("ABDE"): ("D", "B", "A", "E"),
+        frozenset("ABDF"): ("D", "B", "A", "F"),
+        frozenset("ABEF"): ("E", "A", "B", "F"),
+        frozenset("ACDE"): ("E", "A", "C", "D"),
+        frozenset("ACDF"): ("F", "A", "C", "D"),
+        frozenset("ACEF"): ("E", "A", "C", "F"),
+        frozenset("ADEF"): ("E", "A", "D", "F"),
+        frozenset("BCDE"): ("E", "C", "B", "D"),
+        frozenset("BCDF"): ("F", "B", "C", "D"),
+        frozenset("BCEF"): ("F", "B", "C", "E"),
+        frozenset("BDEF"): ("F", "B", "D", "E"),
+        frozenset("CDEF"): ("F", "C", "D", "E"),
+    }
+    return BracketTemplate("EC", 6, first_round, combos)
+
+
 # Registry keyed by football-data competition code. A missing code -> random-draw fallback.
-TEMPLATES: dict[str, BracketTemplate] = {"WC": _world_cup_2026()}
+TEMPLATES: dict[str, BracketTemplate] = {"WC": _world_cup_2026(), "EC": _euro()}
 
 
 def get_template(
@@ -128,6 +174,26 @@ def get_template(
     ):
         return None
     return tmpl
+
+
+def order_thirds(
+    template: BracketTemplate,
+    qualifying_groups: list[str],
+    thirds_by_group: dict[str, int],
+) -> list[int]:
+    """Order the qualifying third-placed teams into ThirdSlot rank order (index 0 = rank 1).
+
+    Uses the template's exact combination table when the qualifying set is present; otherwise
+    ranked-fills in the supplied ``qualifying_groups`` order (which the caller ranks best-first).
+    """
+    combo = (
+        template.thirds_combinations.get(frozenset(qualifying_groups))
+        if template.thirds_combinations
+        else None
+    )
+    if combo is not None and all(g in thirds_by_group for g in combo):
+        return [thirds_by_group[g] for g in combo]
+    return [thirds_by_group[g] for g in qualifying_groups]
 
 
 def _resolve(ref: SlotRef, finishers: dict[str, list[int]], thirds: list[int]) -> int | None:
@@ -182,15 +248,19 @@ def project_bracket(
         return probabilities.get(team_id, {}).get("p_advance", 0.0)
 
     finishers: dict[str, list[int]] = {}
-    top2: set[int] = set()
+    third_by_group: dict[str, int] = {}
     for grp, members in group_members.items():
         ranked = sorted(members, key=p_adv, reverse=True)
         finishers[grp] = ranked
-        top2.update(ranked[:2])
+        if len(ranked) >= 3:
+            third_by_group[grp] = ranked[2]
 
-    rest = [t for members in group_members.values() for t in members if t not in top2]
-    rest.sort(key=p_adv, reverse=True)
-    thirds = rest[:thirds_needed]
+    # Projected qualifying thirds: the best-p_advance third-placed teams, ranked best-first.
+    ranked_third_groups = sorted(
+        third_by_group, key=lambda grp: p_adv(third_by_group[grp]), reverse=True
+    )
+    qualifying_groups = ranked_third_groups[:thirds_needed]
+    thirds = order_thirds(template, qualifying_groups, third_by_group)
 
     def proj(ref: SlotRef) -> ProjectedSlot:
         return ProjectedSlot(slot_label(ref), _resolve(ref, finishers, thirds))

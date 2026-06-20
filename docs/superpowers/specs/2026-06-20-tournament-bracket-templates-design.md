@@ -1,7 +1,9 @@
 # Tournament Bracket Templates — Design Spec
 
 **Date:** 2026-06-20
-**Status:** Approved approach (#1 from the bracket-improvement feedback), ready for an implementation plan.
+**Status:** Implemented. World Cup (ranked-fill thirds) and Euros (exact UEFA thirds table) templates
+are live; the exact-thirds mechanism (`thirds_combinations`) shipped alongside the Euros. Remaining
+optional follow-ups: the World Cup's 495-row exact table, and improvement #2 (ingesting real draws).
 **Owner:** model/ (Monte Carlo tournament simulator)
 
 ---
