@@ -79,6 +79,50 @@ export const getH2H = cache(
   }
 )
 
+export type TeamOdds = { teamId: number; name: string; pWinner: number; pFinal: number; pAdvance: number }
+export type TournamentView = { competition: Competition; runAt: string; nSims: number; teams: TeamOdds[] }
+
+type SimProbs = Record<string, { p_advance: number; p_final: number; p_winner: number }>
+
+// Codes of competitions that currently have a simulation (for nav links).
+export const getTournamentCodes = cache(async (): Promise<string[]> => {
+  const { data } = await supabase().from('tournament_sim').select('competition_id')
+  const ids = [...new Set((data ?? []).map((r) => r.competition_id as number))]
+  if (ids.length === 0) return []
+  const comps = await getCompetitions()
+  return ids.map((id) => comps.get(id)?.code).filter((c): c is string => Boolean(c))
+})
+
+// Latest tournament simulation for a competition code, with team names attached.
+export const getTournament = cache(async (code: string): Promise<TournamentView | null> => {
+  const db = supabase()
+  const { data: comp } = await db.from('competitions').select('*').eq('code', code).single()
+  if (!comp) return null
+  const { data: sims } = await db
+    .from('tournament_sim')
+    .select('*')
+    .eq('competition_id', comp.id)
+    .order('run_at', { ascending: false })
+    .limit(1)
+  if (!sims || sims.length === 0) return null
+  const sim = sims[0]
+  const teams = await getTeams()
+  const probs = sim.probabilities as SimProbs
+  const list: TeamOdds[] = Object.entries(probs)
+    .map(([tid, p]) => {
+      const t = teams.get(Number(tid))
+      return {
+        teamId: Number(tid),
+        name: t?.short_name ?? t?.name ?? `#${tid}`,
+        pWinner: p.p_winner,
+        pFinal: p.p_final,
+        pAdvance: p.p_advance,
+      }
+    })
+    .sort((a, b) => b.pWinner - a.pWinner)
+  return { competition: comp as Competition, runAt: sim.run_at, nSims: sim.n_sims as number, teams: list }
+})
+
 export const getMatchWithPrediction = cache(
   async (id: number): Promise<FixtureRow | null> => {
     const db = supabase()
