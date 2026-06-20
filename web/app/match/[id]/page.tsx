@@ -1,7 +1,14 @@
 import { notFound } from 'next/navigation'
-import { getCompetitions, getMatchWithPrediction, getTeams } from '@/lib/queries'
+import {
+  getCompetitions,
+  getH2H,
+  getMatchWithPrediction,
+  getRecentForm,
+  getTeams,
+  type FinishedMatch,
+} from '@/lib/queries'
 import type { Team } from '@/lib/types'
-import { pct } from '@/lib/format'
+import { outcomeChar, pct } from '@/lib/format'
 import ProbBar from '@/components/ProbBar'
 import Heatmap from '@/components/Heatmap'
 import MatchTabs from '@/components/MatchTabs'
@@ -12,17 +19,41 @@ const nm = (t: Team | undefined, id: number | null) => t?.short_name ?? t?.name 
 
 export default async function MatchPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const [row, teams, comps] = await Promise.all([
-    getMatchWithPrediction(Number(id)), getTeams(), getCompetitions(),
-  ])
+  const row = await getMatchWithPrediction(Number(id))
   if (!row) notFound()
   const { match: m, pred: p } = row
-  const home = nm(teams.get(m.home_team_id ?? -1), m.home_team_id)
-  const away = nm(teams.get(m.away_team_id ?? -1), m.away_team_id)
+  const homeId = m.home_team_id ?? -1
+  const awayId = m.away_team_id ?? -1
+
+  const [teams, comps, homeForm, awayForm, h2h] = await Promise.all([
+    getTeams(),
+    getCompetitions(),
+    getRecentForm(m.competition_id, homeId, m.utc_date),
+    getRecentForm(m.competition_id, awayId, m.utc_date),
+    getH2H(homeId, awayId, m.utc_date),
+  ])
+  const home = nm(teams.get(homeId), m.home_team_id)
+  const away = nm(teams.get(awayId), m.away_team_id)
   const comp = comps.get(m.competition_id)?.name ?? 'Competition'
 
   const panels = {
-    'Head-to-head': <p className="text-[15px] text-mut">Head-to-head meetings appear here once both teams share finished matches.</p>,
+    'Head-to-head': h2h.length === 0 ? (
+      <p className="text-[15px] text-mut">No previous meetings on record in the data we hold.</p>
+    ) : (
+      <div>
+        {h2h.map((mm, i) => {
+          const hn = nm(teams.get(mm.home_team_id ?? -1), mm.home_team_id)
+          const an = nm(teams.get(mm.away_team_id ?? -1), mm.away_team_id)
+          const when = new Date(mm.utc_date).toLocaleDateString(undefined, { year: 'numeric', month: 'short' })
+          return (
+            <div key={i} className="flex items-center justify-between border-t border-bd py-3 text-[15px] first:border-t-0">
+              <span>{hn} <b className="font-display">{mm.home_goals}–{mm.away_goals}</b> {an}</span>
+              <span className="text-xs text-mut">{when}</span>
+            </div>
+          )
+        })}
+      </div>
+    ),
     'Scorelines': (
       <div>
         <div className="mb-4 flex flex-wrap gap-2.5">
@@ -36,7 +67,13 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
         {p.score_matrix && <Heatmap matrix={p.score_matrix} homeName={home} awayName={away} />}
       </div>
     ),
-    'Form': <p className="text-[15px] text-mut">Last-five form appears here.</p>,
+    'Form': (
+      <div>
+        <FormRow name={home} teamId={homeId} matches={homeForm} />
+        <FormRow name={away} teamId={awayId} matches={awayForm} />
+        <p className="mt-2 text-xs text-mut">Last five in this competition, most recent first.</p>
+      </div>
+    ),
     'The model': (
       <p className="max-w-[60ch] text-base leading-relaxed text-ink/90">
         {p.reasoning ?? 'No reasoning available for this fixture yet.'}
@@ -59,6 +96,28 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
         </div>
         <MatchTabs panels={panels} />
       </div>
+    </div>
+  )
+}
+
+function FormRow({ name, teamId, matches }: { name: string; teamId: number; matches: FinishedMatch[] }) {
+  return (
+    <div className="mb-3.5 flex items-center gap-3 text-[15px]">
+      <span className="w-36 shrink-0 text-mut">{name}</span>
+      {matches.length === 0 ? (
+        <span className="text-sm text-mut">no recent matches</span>
+      ) : (
+        matches.map((mm, i) => {
+          const o = outcomeChar(teamId, mm.home_team_id, mm.home_goals, mm.away_goals)
+          const bg = o === 'W' ? 'var(--home)' : o === 'D' ? 'var(--draw)' : 'var(--away)'
+          const color = o === 'W' ? 'var(--on-home)' : '#fff'
+          return (
+            <span key={i} className="grid h-7 w-7 place-items-center rounded-md text-xs font-bold" style={{ background: bg, color }}>
+              {o}
+            </span>
+          )
+        })
+      )}
     </div>
   )
 }
