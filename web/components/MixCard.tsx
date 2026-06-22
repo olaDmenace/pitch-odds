@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { MixFixtureVM } from '@/lib/fixtures'
 import { pct } from '@/lib/format'
 import ProbBar from './ProbBar'
+import TeamLogo from './TeamLogo'
 
 export default function MixCard({ f }: { f: MixFixtureVM }) {
   const when = new Date(f.iso)
@@ -25,10 +26,16 @@ export default function MixCard({ f }: { f: MixFixtureVM }) {
         )}
       </div>
 
-      <div className="text-[15px] font-semibold leading-snug">
-        {f.home} <span className="text-mut">vs</span> <span className="text-away-ink">{f.away}</span>
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[15px] font-semibold leading-snug">
+        <span className="inline-flex items-center gap-1.5">
+          <TeamLogo src={f.homeCrest} name={f.home} /> {f.home}
+        </span>
+        <span className="text-mut">vs</span>
+        <span className="inline-flex items-center gap-1.5 text-away-ink">
+          <TeamLogo src={f.awayCrest} name={f.away} /> {f.away}
+        </span>
         {f.resolved && (
-          <b className="ml-2 font-display">{f.resolved.homeGoals}–{f.resolved.awayGoals}</b>
+          <b className="font-display">{f.resolved.homeGoals}–{f.resolved.awayGoals}</b>
         )}
       </div>
 

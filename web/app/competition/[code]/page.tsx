@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { getTournament } from '@/lib/queries'
 import { pct } from '@/lib/format'
 import BracketView from '@/components/BracketView'
+import TeamLogo from '@/components/TeamLogo'
 
 export const revalidate = 1800
 
@@ -47,7 +48,11 @@ export default async function CompetitionPage({ params }: { params: Promise<{ co
           {t.teams.map((x, i) => (
             <tr key={x.teamId} className="border-b border-bd/60">
               <td className="py-2.5 pr-2 tabular-nums text-mut">{i + 1}</td>
-              <td className="py-2.5 font-semibold">{x.name}</td>
+              <td className="py-2.5 font-semibold">
+                <span className="inline-flex items-center gap-2">
+                  <TeamLogo src={x.crest} name={x.name} /> {x.name}
+                </span>
+              </td>
               <td className="py-2.5 px-3 text-right font-display font-extrabold tabular-nums">{pct(x.pWinner)}</td>
               <td className="py-2.5 px-3 text-right tabular-nums text-mut">{pct(x.pFinal)}</td>
               <td className="py-2.5 pl-3 text-right tabular-nums text-mut">{pct(x.pAdvance)}</td>

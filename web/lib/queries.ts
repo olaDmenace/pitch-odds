@@ -81,7 +81,7 @@ export const getH2H = cache(
   }
 )
 
-export type TeamOdds = { teamId: number; name: string; pWinner: number; pFinal: number; pAdvance: number }
+export type TeamOdds = { teamId: number; name: string; crest: string | null; pWinner: number; pFinal: number; pAdvance: number }
 export type BracketSlot = { label: string; team: string | null; pWinner: number | null }
 export type BracketTie = { a: BracketSlot; b: BracketSlot }
 export type TournamentView = {
@@ -132,6 +132,7 @@ export const getTournament = cache(async (code: string): Promise<TournamentView 
       return {
         teamId: Number(tid),
         name: t?.short_name ?? t?.name ?? `#${tid}`,
+        crest: t?.crest_url ?? null,
         pWinner: p.p_winner,
         pFinal: p.p_final,
         pAdvance: p.p_advance,

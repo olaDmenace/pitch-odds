@@ -12,6 +12,7 @@ import { outcomeChar, pct } from '@/lib/format'
 import ProbBar from '@/components/ProbBar'
 import Heatmap from '@/components/Heatmap'
 import MatchTabs from '@/components/MatchTabs'
+import TeamLogo from '@/components/TeamLogo'
 
 export const revalidate = 1800
 
@@ -34,6 +35,8 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
   ])
   const home = nm(teams.get(homeId), m.home_team_id)
   const away = nm(teams.get(awayId), m.away_team_id)
+  const homeCrest = teams.get(homeId)?.crest_url ?? null
+  const awayCrest = teams.get(awayId)?.crest_url ?? null
   const comp = comps.get(m.competition_id)?.name ?? 'Competition'
 
   const panels = {
@@ -87,7 +90,14 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
       <div className="rounded-2xl border border-bd bg-bg px-5 py-7 sm:rounded-3xl sm:px-8 sm:py-9">
         <div className="text-xs uppercase tracking-[0.18em] text-mut">{comp}</div>
         <h1 className="mt-2.5 font-display text-[clamp(30px,8vw,46px)] font-extrabold leading-[1.02] tracking-tight sm:leading-[0.98]">
-          {home} <em className="not-italic text-mut">vs</em><br /><span className="text-away">{away}</span>
+          <span className="inline-flex items-center gap-2.5">
+            <TeamLogo src={homeCrest} name={home} size={38} /> {home}
+          </span>{' '}
+          <em className="not-italic text-mut">vs</em>
+          <br />
+          <span className="inline-flex items-center gap-2.5 text-away">
+            <TeamLogo src={awayCrest} name={away} size={38} /> {away}
+          </span>
         </h1>
         <div className="mt-6"><ProbBar home={p.p_home} draw={p.p_draw} away={p.p_away} /></div>
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3.5">

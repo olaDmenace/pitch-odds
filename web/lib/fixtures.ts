@@ -7,6 +7,8 @@ export type FixtureVM = {
   iso: string
   home: string
   away: string
+  homeCrest: string | null
+  awayCrest: string | null
   leanName: string
   leanP: number
   pHome: number
@@ -24,8 +26,10 @@ export type MixFixtureVM = FixtureVM & {
 const nameOf = (t: Team | undefined, id: number | null) => t?.short_name ?? t?.name ?? `#${id}`
 
 export function toFixtureVM(m: Match, p: Prediction, teams: Map<number, Team>): FixtureVM {
-  const home = nameOf(teams.get(m.home_team_id ?? -1), m.home_team_id)
-  const away = nameOf(teams.get(m.away_team_id ?? -1), m.away_team_id)
+  const homeTeam = teams.get(m.home_team_id ?? -1)
+  const awayTeam = teams.get(m.away_team_id ?? -1)
+  const home = nameOf(homeTeam, m.home_team_id)
+  const away = nameOf(awayTeam, m.away_team_id)
   const lean = lean1x2(p.p_home, p.p_draw, p.p_away)
   return {
     id: m.id,
@@ -33,6 +37,8 @@ export function toFixtureVM(m: Match, p: Prediction, teams: Map<number, Team>): 
     iso: m.utc_date,
     home,
     away,
+    homeCrest: homeTeam?.crest_url ?? null,
+    awayCrest: awayTeam?.crest_url ?? null,
     leanName: lean.side === 'home' ? home : lean.side === 'away' ? away : 'Draw',
     leanP: lean.p,
     pHome: p.p_home,

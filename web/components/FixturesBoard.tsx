@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import ProbBar from './ProbBar'
+import TeamLogo from './TeamLogo'
 import { pct } from '@/lib/format'
 import type { FixtureVM } from '@/lib/fixtures'
 
@@ -77,8 +78,14 @@ function Card({ f }: { f: FixtureVM }) {
         <span>{date}</span>
         <span>{time}</span>
       </div>
-      <div className="text-[15px] font-semibold leading-snug">
-        {f.home} <span className="text-mut">vs</span> <span className="text-away-ink">{f.away}</span>
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[15px] font-semibold leading-snug">
+        <span className="inline-flex items-center gap-1.5">
+          <TeamLogo src={f.homeCrest} name={f.home} /> {f.home}
+        </span>
+        <span className="text-mut">vs</span>
+        <span className="inline-flex items-center gap-1.5 text-away-ink">
+          <TeamLogo src={f.awayCrest} name={f.away} /> {f.away}
+        </span>
       </div>
       <ProbBar home={f.pHome} draw={f.pDraw} away={f.pAway} size="sm" />
       <div className="flex items-center justify-between text-xs text-mut">
