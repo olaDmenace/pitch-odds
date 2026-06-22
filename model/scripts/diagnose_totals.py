@@ -20,76 +20,14 @@ could claw back up to (uncertainty - resolution).
 from __future__ import annotations
 
 import logging
-from datetime import datetime
-
-from supabase import Client
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client
-from pitchodds.eval.backtest import BacktestResult, walk_forward
-from pitchodds.model.dixon_coles import MatchResult
+from pitchodds.eval.runner import backtest_competition
 
 logger = logging.getLogger("pitchodds.diagnose")
 
-_PAGE = 1000
-WARMUP_MATCHES = 200
-REFIT_EVERY = 3
-MIN_TEST_MATCHES = 30
 _NO_RESOLUTION = 0.0015  # resolution below this (Brier units) is treated as "no discrimination"
-
-
-def _parse_dt(value: str) -> datetime:
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
-
-
-def _fetch_finished(db: Client, competition_id: int) -> list[dict]:
-    rows: list[dict] = []
-    start = 0
-    while True:
-        page = (
-            db.table("matches")
-            .select("home_team_id, away_team_id, home_goals, away_goals, utc_date, season_year")
-            .eq("competition_id", competition_id)
-            .eq("status", "FINISHED")
-            .order("utc_date")
-            .range(start, start + _PAGE - 1)
-            .execute()
-            .data
-        )
-        rows.extend(page)
-        if len(page) < _PAGE:
-            return rows
-        start += _PAGE
-
-
-def _to_results(rows: list[dict]) -> list[MatchResult]:
-    return [
-        MatchResult(
-            home_team_id=r["home_team_id"],
-            away_team_id=r["away_team_id"],
-            home_goals=r["home_goals"],
-            away_goals=r["away_goals"],
-            utc_date=_parse_dt(r["utc_date"]),
-        )
-        for r in rows
-        if r["home_goals"] is not None and r["away_goals"] is not None
-    ]
-
-
-def _backtest(db: Client, competition_id: int) -> BacktestResult | None:
-    rows = _fetch_finished(db, competition_id)
-    results = _to_results(rows)
-    if len(results) < WARMUP_MATCHES + MIN_TEST_MATCHES:
-        return None
-    latest_season = max(r["season_year"] for r in rows)
-    test_dates = [_parse_dt(r["utc_date"]) for r in rows if r["season_year"] == latest_season]
-    res = walk_forward(
-        results,
-        warmup_matches=WARMUP_MATCHES,
-        refit_every=REFIT_EVERY,
-        min_test_date=min(test_dates),
-    )
-    return res if res.n_test_matches >= MIN_TEST_MATCHES else None
 
 
 def _verdict(decomp: dict[str, float], model_brier: float, base_brier: float) -> str:
@@ -124,7 +62,7 @@ def main() -> None:
     print(f"\n{'TOTALS DIAGNOSTIC — Murphy decomposition (read-only)':^88}")
     print("=" * 88)
     for cid in sorted(comps):
-        res = _backtest(db, cid)
+        res = backtest_competition(db, cid)
         if res is None:
             continue
         n = res.n_test_matches

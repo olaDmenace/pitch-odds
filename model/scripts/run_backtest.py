@@ -12,87 +12,12 @@ Phases 3-4 proceed. Reads Supabase only.
 from __future__ import annotations
 
 import logging
-from datetime import datetime
-
-from supabase import Client
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client
-from pitchodds.eval.backtest import BacktestResult, walk_forward
-from pitchodds.model.dixon_coles import MatchResult
+from pitchodds.eval.runner import REFIT_EVERY, WARMUP_MATCHES, backtest_competition
 
 logger = logging.getLogger("pitchodds.backtest")
-
-_PAGE = 1000
-WARMUP_MATCHES = 200  # need at least this much history before scoring anything
-REFIT_EVERY = 3  # refit every 3 date-groups — bounds runtime, never leaks future data
-MIN_TEST_MATCHES = 30  # competitions with a thinner test window are reported as skipped
-
-
-def _parse_dt(value: str) -> datetime:
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
-
-
-def _fetch_finished(db: Client, competition_id: int) -> list[dict]:
-    rows: list[dict] = []
-    start = 0
-    while True:
-        page = (
-            db.table("matches")
-            .select("home_team_id, away_team_id, home_goals, away_goals, utc_date, season_year")
-            .eq("competition_id", competition_id)
-            .eq("status", "FINISHED")
-            .order("utc_date")
-            .range(start, start + _PAGE - 1)
-            .execute()
-            .data
-        )
-        rows.extend(page)
-        if len(page) < _PAGE:
-            return rows
-        start += _PAGE
-
-
-def _to_results(rows: list[dict]) -> list[MatchResult]:
-    return [
-        MatchResult(
-            home_team_id=r["home_team_id"],
-            away_team_id=r["away_team_id"],
-            home_goals=r["home_goals"],
-            away_goals=r["away_goals"],
-            utc_date=_parse_dt(r["utc_date"]),
-        )
-        for r in rows
-        if r["home_goals"] is not None and r["away_goals"] is not None
-    ]
-
-
-def backtest_competition(db: Client, competition_id: int) -> BacktestResult | None:
-    rows = _fetch_finished(db, competition_id)
-    results = _to_results(rows)
-    if len(results) < WARMUP_MATCHES + MIN_TEST_MATCHES:
-        logger.warning(
-            "Competition %d: too little history (%d) — skipped", competition_id, len(results)
-        )
-        return None
-
-    # Hold out the most recent season as the test window; train on everything before it.
-    latest_season = max(r["season_year"] for r in rows)
-    test_dates = [_parse_dt(r["utc_date"]) for r in rows if r["season_year"] == latest_season]
-    min_test_date = min(test_dates)
-
-    result = walk_forward(
-        results,
-        warmup_matches=WARMUP_MATCHES,
-        refit_every=REFIT_EVERY,
-        min_test_date=min_test_date,
-    )
-    if result.n_test_matches < MIN_TEST_MATCHES:
-        logger.warning(
-            "Competition %d: only %d test matches — skipped", competition_id, result.n_test_matches
-        )
-        return None
-    return result
 
 
 def main() -> None:

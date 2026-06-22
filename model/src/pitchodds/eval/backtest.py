@@ -52,6 +52,9 @@ class BacktestResult:
     btts_reliability: list[dict[str, float]]
     over_decomp: dict[str, float]
     btts_decomp: dict[str, float]
+    # Ordered out-of-fold (predicted_prob, outcome) pairs, for measuring recalibration leak-free.
+    over_pairs: list[tuple[float, bool]]
+    btts_pairs: list[tuple[float, bool]]
 
     @property
     def beats_base_rate(self) -> bool:
@@ -211,4 +214,6 @@ def walk_forward(
         btts_reliability=reliability_bins(btts_pred, btts_occ),
         over_decomp=brier_decomposition(over_pred, over_occ),
         btts_decomp=brier_decomposition(btts_pred, btts_occ),
+        over_pairs=list(zip(over_pred, over_occ, strict=True)),
+        btts_pairs=list(zip(btts_pred, btts_occ, strict=True)),
     )
