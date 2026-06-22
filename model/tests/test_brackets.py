@@ -121,6 +121,26 @@ def test_order_thirds_uses_exact_table_then_ranked_fill():
     assert order_thirds(wc, ["B", "A", "C"], {"A": 1, "B": 2, "C": 3}) == [2, 1, 3]
 
 
+def test_ranked_fill_guard_never_seats_third_against_own_group():
+    # Naive ranked-fill would put both thirds against their own group's winner; the guard swaps.
+    tmpl = BracketTemplate(
+        "G2", 2, ((GroupSlot("A", 1), ThirdSlot(1)), (GroupSlot("B", 1), ThirdSlot(2)))
+    )
+    assert order_thirds(tmpl, ["A", "B"], {"A": 10, "B": 20}) == [20, 10]
+
+
+def test_wc_guard_holds_when_every_third_is_from_a_faced_group():
+    wc = TEMPLATES["WC"]
+    faced = wc.third_slot_faced  # rank -> group whose winner that slot plays
+    groups = ["E", "I", "D", "G", "A", "L", "B", "K"]  # every qualifying third from a faced group
+    by_group = {g: 100 + i for i, g in enumerate(groups)}
+    team_to_group = {v: k for k, v in by_group.items()}
+    ordered = order_thirds(wc, groups, by_group)
+    assert len(ordered) == 8 and set(ordered) == set(by_group.values())  # a permutation
+    for rank, team in enumerate(ordered, start=1):
+        assert team_to_group[team] != faced[rank]  # never its own group's winner
+
+
 def test_project_bracket_picks_marginal_favourites():
     probs = {
         10: {"p_advance": 0.9},

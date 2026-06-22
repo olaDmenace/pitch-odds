@@ -15,9 +15,10 @@ and the existing tree does the rest.
 Best-thirds handling: where the official allocation table is encoded (``thirds_combinations``,
 e.g. the Euros' 15 scenarios) thirds are placed exactly. Otherwise — currently the 48-team World
 Cup, whose table has 495 scenarios — we ranked-fill the third slots with the globally best
-qualifying thirds. Ranked-fill keeps the top-two pairings (the bulk of the structure) exact but
-can occasionally pair a third with a winner from its own group, which the real table forbids; it
-is a minor, disclosed realism gap that an encoded table removes.
+qualifying thirds, *guarded* so a third is never seated against its own group's winner (an
+impossible pairing). The top-two pairings (the bulk of the structure) are exact; the only
+remaining approximation is which legal slot each third lands in, which the encoded table pins
+down precisely.
 """
 
 from __future__ import annotations
@@ -62,6 +63,19 @@ class BracketTemplate:
     def third_slots(self) -> int:
         return sum(isinstance(s, ThirdSlot) for tie in self.first_round for s in tie)
 
+    @property
+    def third_slot_faced(self) -> dict[int, str]:
+        """ThirdSlot rank -> the group whose winner it plays. Lets ranked-fill forbid seating a
+        third against its own group's winner (an impossible pairing the real tables also forbid).
+        Slots not paired with a group winner are omitted (no constraint)."""
+        faced: dict[int, str] = {}
+        for a, b in self.first_round:
+            if isinstance(a, ThirdSlot) and isinstance(b, GroupSlot):
+                faced[a.rank] = b.group
+            elif isinstance(b, ThirdSlot) and isinstance(a, GroupSlot):
+                faced[b.rank] = a.group
+        return faced
+
 
 def normalize_group(name: str) -> str:
     """'GROUP_A' / 'Group A' / 'A' -> 'A'."""
@@ -82,7 +96,7 @@ def _world_cup_2026() -> BracketTemplate:
     FIFA's published bracket wiring (R32 matches 73-88 -> R16 matches 89-96):
         M89=W73+W75  M90=W74+W77  M91=W76+W78  M92=W79+W80
         M93=W83+W84  M94=W81+W82  M95=W86+W88  M96=W85+W87
-    The eight 3rd-place slots use ranked-fill (see module docstring).
+    The eight 3rd-place slots use guarded ranked-fill (see module docstring).
     """
     g = GroupSlot
     t = ThirdSlot
@@ -176,6 +190,32 @@ def get_template(
     return tmpl
 
 
+def _assign_avoiding(groups: list[str], faced: list[str | None]) -> list[str]:
+    """Assign ranked ``groups`` (best-first) to slots so slot i never gets group ``faced[i]``,
+    preferring the best group in the earliest legal slot. Returns groups in slot order; falls
+    back to the raw ranked order only if no legal arrangement exists (shouldn't for real draws)."""
+    n = len(faced)
+    result: list[str | None] = [None] * n
+    used = [False] * len(groups)
+
+    def solve(slot: int) -> bool:
+        if slot == n:
+            return True
+        for i, g in enumerate(groups):
+            if not used[i] and g != faced[slot]:
+                used[i] = True
+                result[slot] = g
+                if solve(slot + 1):
+                    return True
+                used[i] = False
+                result[slot] = None
+        return False
+
+    if solve(0):
+        return [g for g in result if g is not None]
+    return list(groups)
+
+
 def order_thirds(
     template: BracketTemplate,
     qualifying_groups: list[str],
@@ -184,7 +224,8 @@ def order_thirds(
     """Order the qualifying third-placed teams into ThirdSlot rank order (index 0 = rank 1).
 
     Uses the template's exact combination table when the qualifying set is present; otherwise
-    ranked-fills in the supplied ``qualifying_groups`` order (which the caller ranks best-first).
+    ranked-fills in the supplied ``qualifying_groups`` order (best-first), but guarded so no third
+    is ever seated against its own group's winner.
     """
     combo = (
         template.thirds_combinations.get(frozenset(qualifying_groups))
@@ -193,7 +234,11 @@ def order_thirds(
     )
     if combo is not None and all(g in thirds_by_group for g in combo):
         return [thirds_by_group[g] for g in combo]
-    return [thirds_by_group[g] for g in qualifying_groups]
+
+    faced = template.third_slot_faced
+    faced_by_slot = [faced.get(rank) for rank in range(1, len(qualifying_groups) + 1)]
+    assigned = _assign_avoiding(qualifying_groups, faced_by_slot)
+    return [thirds_by_group[g] for g in assigned]
 
 
 def _resolve(ref: SlotRef, finishers: dict[str, list[int]], thirds: list[int]) -> int | None:
