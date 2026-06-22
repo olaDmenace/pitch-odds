@@ -43,15 +43,12 @@ export default async function Image({ params }: { params: Promise<{ set: string 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 36, flex: 1 }}>
           {head.map((f) => (
             <div key={f.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 30 }}>
-              <div style={{ color: INK }}>
-                {f.home} v {f.away}
-              </div>
-              <div style={{ color: LIME, fontWeight: 700 }}>
-                {f.leanName} {Math.round(f.leanP * 100)}%
-              </div>
+              {/* Single text node per div — Satori treats each interpolation/literal as a child. */}
+              <div style={{ color: INK }}>{`${f.home} v ${f.away}`}</div>
+              <div style={{ color: LIME, fontWeight: 700 }}>{`${f.leanName} ${Math.round(f.leanP * 100)}%`}</div>
             </div>
           ))}
-          {more > 0 && <div style={{ fontSize: 26, color: MUT }}>+{more} more on pitchodds</div>}
+          {more > 0 && <div style={{ fontSize: 26, color: MUT }}>{`+${more} more on pitchodds`}</div>}
           {head.length === 0 && (
             <div style={{ fontSize: 30, color: MUT }}>Calibrated football probabilities</div>
           )}
