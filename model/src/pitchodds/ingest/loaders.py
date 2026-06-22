@@ -26,7 +26,17 @@ def load_competitions(fd: FootballDataClient, db: Client) -> list[dict[str, int]
     all_comps = fd.list_competitions()
     free = [c for c in all_comps if c.get("code") in FREE_COMPETITION_CODES]
     rows = [competition_to_row(c) for c in free]
-    upsert(db, "competitions", rows)
+    try:
+        upsert(db, "competitions", rows)
+    except Exception as exc:  # noqa: BLE001 - narrow check below, re-raise anything else
+        if "emblem_url" not in str(exc):
+            raise
+        # The emblem_url migration (0008) hasn't been applied yet — upsert without it so the
+        # pipeline keeps working; emblems populate on the next run once the column exists.
+        logger.warning("competitions.emblem_url column missing; upserting without it (apply 0008)")
+        for r in rows:
+            r.pop("emblem_url", None)
+        upsert(db, "competitions", rows)
     logger.info("Upserted %d competitions", len(rows))
     return [
         {"id": r["id"], "current_season_start_year": r["current_season_start_year"]} for r in rows

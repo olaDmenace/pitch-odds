@@ -25,6 +25,7 @@ export default async function FixturesPage() {
     id,
     name: comps.get(id)?.name ?? 'Competition',
     count: counts.get(id)!,
+    emblem: comps.get(id)?.emblem_url ?? null,
     lowConfidence: simIds.has(id),
   }))
 

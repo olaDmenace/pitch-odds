@@ -4,6 +4,7 @@ export type Competition = {
   name: string
   area: string | null
   current_season_start_year: number | null
+  emblem_url: string | null
 }
 
 export type Team = {

@@ -25,6 +25,7 @@ def competition_to_row(comp: dict[str, Any]) -> dict[str, Any]:
         "name": comp["name"],
         "area": area.get("name"),
         "current_season_start_year": _year(season.get("startDate")),
+        "emblem_url": comp.get("emblem"),
     }
 
 

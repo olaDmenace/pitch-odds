@@ -1,5 +1,6 @@
 import type { BracketTie, BracketSlot } from '@/lib/queries'
 import { pct } from '@/lib/format'
+import TeamLogo from './TeamLogo'
 
 // Projected Round-of-32 bracket: the real template slots, filled with each slot's most likely
 // occupant. Read-only server component. The favoured side of each tie (higher title odds) is
@@ -43,6 +44,7 @@ function Slot({ slot, fav }: { slot: BracketSlot; fav: boolean }) {
       <span className="w-7 shrink-0 rounded bg-surface py-0.5 text-center font-display text-[11px] font-bold tabular-nums text-mut">
         {slot.label}
       </span>
+      {slot.team && <TeamLogo src={slot.crest} name={slot.team} size={18} />}
       <span className={`flex-1 truncate text-[14px] ${fav ? 'font-bold text-ink' : 'text-mut'}`}>
         {slot.team ?? 'To be decided'}
       </span>

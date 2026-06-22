@@ -8,7 +8,7 @@ import { pct } from '@/lib/format'
 import type { FixtureVM } from '@/lib/fixtures'
 
 export type { FixtureVM }
-export type CompVM = { id: number; name: string; count: number; lowConfidence?: boolean }
+export type CompVM = { id: number; name: string; count: number; emblem?: string | null; lowConfidence?: boolean }
 
 export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; comps: CompVM[] }) {
   const [league, setLeague] = useState<number | 'all'>('all')
@@ -32,7 +32,8 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
         return (
           <section key={c.id}>
             <div className="mb-3 mt-9 flex items-baseline justify-between gap-3">
-              <span className="font-display text-lg font-bold">
+              <span className="inline-flex items-center gap-2 font-display text-lg font-bold">
+                <TeamLogo src={c.emblem ?? null} name={c.name} size={22} />
                 {c.name}
                 {c.lowConfidence && (
                   <span className="ml-2 rounded-full border border-away/40 bg-away/10 px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wider text-away-ink">

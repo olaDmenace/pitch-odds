@@ -82,7 +82,7 @@ export const getH2H = cache(
 )
 
 export type TeamOdds = { teamId: number; name: string; crest: string | null; pWinner: number; pFinal: number; pAdvance: number }
-export type BracketSlot = { label: string; team: string | null; pWinner: number | null }
+export type BracketSlot = { label: string; team: string | null; crest: string | null; pWinner: number | null }
 export type BracketTie = { a: BracketSlot; b: BracketSlot }
 export type TournamentView = {
   competition: Competition
@@ -142,13 +142,17 @@ export const getTournament = cache(async (code: string): Promise<TournamentView 
 
   const nameOf = (tid: number | null) =>
     tid != null ? (teams.get(tid)?.short_name ?? teams.get(tid)?.name ?? `#${tid}`) : null
+  const crestOf = (tid: number | null) => (tid != null ? (teams.get(tid)?.crest_url ?? null) : null)
+  const slot = (s: StoredSlot): BracketSlot => ({
+    label: s.label,
+    team: nameOf(s.team_id),
+    crest: crestOf(s.team_id),
+    pWinner: probs[String(s.team_id)]?.p_winner ?? null,
+  })
   const stored = sim.bracket as StoredBracket | null
   const bracket: BracketTie[] | null =
     stored && stored.draw_mode === 'template' && Array.isArray(stored.ties)
-      ? stored.ties.map(({ a, b }) => ({
-          a: { label: a.label, team: nameOf(a.team_id), pWinner: probs[String(a.team_id)]?.p_winner ?? null },
-          b: { label: b.label, team: nameOf(b.team_id), pWinner: probs[String(b.team_id)]?.p_winner ?? null },
-        }))
+      ? stored.ties.map(({ a, b }) => ({ a: slot(a), b: slot(b) }))
       : null
 
   return {

@@ -15,6 +15,7 @@ PL = {
     "code": "PL",
     "area": {"name": "England"},
     "currentSeason": {"startDate": "2024-08-16"},
+    "emblem": "https://crests.football-data.org/PL.png",
 }
 
 ARSENAL = {
@@ -56,6 +57,7 @@ def test_competition_to_row():
         "name": "Premier League",
         "area": "England",
         "current_season_start_year": 2024,
+        "emblem_url": "https://crests.football-data.org/PL.png",
     }
 
 

@@ -18,7 +18,10 @@ export default async function CompetitionPage({ params }: { params: Promise<{ co
       <div className="text-xs uppercase tracking-[0.18em] text-mut">
         Tournament · simulated {t.nSims.toLocaleString()}×
       </div>
-      <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">{t.competition.name}</h1>
+      <h1 className="mt-2 flex items-center gap-3 font-display text-[34px] font-extrabold tracking-tight">
+        <TeamLogo src={t.competition.emblem_url} name={t.competition.name} size={36} />
+        {t.competition.name}
+      </h1>
 
       <div className="mt-4 rounded-2xl border border-away/40 bg-away/10 px-4 py-3 text-[13px] leading-relaxed text-ink/90">
         <b>Low confidence — read as a wide-open field, not a prediction.</b> These odds come from a
