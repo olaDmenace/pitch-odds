@@ -49,6 +49,53 @@ def log_loss(forecast: Sequence[float], outcome_index: int) -> float:
     return -math.log(max(forecast[outcome_index], _EPS))
 
 
+def brier_decomposition(
+    predicted: Sequence[float], occurred: Sequence[bool], n_bins: int = 10
+) -> dict[str, float]:
+    """Murphy decomposition of a binary Brier: ``brier = reliability - resolution + uncertainty``.
+
+    - **reliability** (calibration error, lower better): mean squared gap between each bin's mean
+      forecast and its observed frequency. A monotonic recalibration (Platt/isotonic) only ever
+      reduces this term.
+    - **resolution** (discrimination, higher better): how far the bins' observed frequencies sit
+      from the overall base rate. This is *information*; recalibration cannot increase it.
+    - **uncertainty**: base-rate variance ``p(1-p)`` — equals the base-rate forecast's Brier.
+
+    So the model beats the base rate (Brier < uncertainty) iff ``resolution > reliability``, and the
+    best any recalibration could do is ``uncertainty - resolution`` (driving reliability to 0).
+    ``brier`` here is the binned reconstruction; the caller can compare it to the exact mean Brier.
+    """
+    preds = np.asarray(predicted, dtype=float)
+    obs = np.asarray(occurred, dtype=float)
+    n = preds.size
+    if n == 0:
+        return {"reliability": 0.0, "resolution": 0.0, "uncertainty": 0.0, "brier": 0.0, "n": 0}
+    base = float(obs.mean())
+    uncertainty = base * (1.0 - base)
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    reliability = 0.0
+    resolution = 0.0
+    for b in range(n_bins):
+        lo, hi = edges[b], edges[b + 1]
+        mask = (preds >= lo) & (preds < hi) if b < n_bins - 1 else (preds >= lo) & (preds <= hi)
+        nk = int(mask.sum())
+        if nk == 0:
+            continue
+        fk = float(preds[mask].mean())
+        ok = float(obs[mask].mean())
+        reliability += nk * (fk - ok) ** 2
+        resolution += nk * (ok - base) ** 2
+    reliability /= n
+    resolution /= n
+    return {
+        "reliability": reliability,
+        "resolution": resolution,
+        "uncertainty": uncertainty,
+        "brier": reliability - resolution + uncertainty,
+        "n": float(n),
+    }
+
+
 def reliability_bins(
     predicted: Sequence[float], occurred: Sequence[bool], n_bins: int = 10
 ) -> list[dict[str, float]]:

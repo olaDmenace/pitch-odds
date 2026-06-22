@@ -4,7 +4,39 @@ from __future__ import annotations
 
 import math
 
-from pitchodds.eval.metrics import brier, log_loss, reliability_bins, rps
+from pitchodds.eval.metrics import (
+    brier,
+    brier_decomposition,
+    log_loss,
+    reliability_bins,
+    rps,
+)
+
+
+def test_brier_decomposition_constant_forecast_is_pure_uncertainty():
+    # Forecast always the base rate (0.4): no calibration error, no discrimination.
+    predicted = [0.4] * 100
+    occurred = [True] * 40 + [False] * 60
+    d = brier_decomposition(predicted, occurred)
+    assert abs(d["reliability"]) < 1e-9
+    assert abs(d["resolution"]) < 1e-9
+    assert abs(d["uncertainty"] - 0.24) < 1e-9  # 0.4 * 0.6
+
+
+def test_brier_decomposition_rewards_resolution():
+    # Calibrated and discriminating: 0.9 happens 90%, 0.1 happens 10%.
+    predicted = [0.9] * 100 + [0.1] * 100
+    occurred = [True] * 90 + [False] * 10 + [True] * 10 + [False] * 90
+    d = brier_decomposition(predicted, occurred)
+    assert d["reliability"] < 1e-6
+    assert d["resolution"] > 0.1
+    assert d["resolution"] > d["reliability"]  # => beats the base rate on Brier
+    assert math.isclose(d["brier"], d["reliability"] - d["resolution"] + d["uncertainty"])
+
+
+def test_brier_decomposition_empty_is_zero():
+    d = brier_decomposition([], [])
+    assert d["n"] == 0 and d["resolution"] == 0.0 and d["uncertainty"] == 0.0
 
 
 def test_rps_perfect_and_worst():

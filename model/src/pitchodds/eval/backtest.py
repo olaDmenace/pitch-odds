@@ -22,7 +22,7 @@ from .baselines import (
     is_over_25,
     result_1x2_index,
 )
-from .metrics import brier, log_loss, reliability_bins, rps
+from .metrics import brier, brier_decomposition, log_loss, reliability_bins, rps
 
 
 @dataclass(frozen=True)
@@ -45,6 +45,13 @@ class BacktestResult:
     base_rate: MetricSet
     always_home_rps: float
     reliability_home: list[dict[str, float]]
+    # Totals diagnostics: reliability curves + Murphy decompositions (reliability/resolution/
+    # uncertainty) for the Over/Under 2.5 and BTTS markets. A market beats the base rate on Brier
+    # iff its resolution exceeds its reliability term.
+    over_reliability: list[dict[str, float]]
+    btts_reliability: list[dict[str, float]]
+    over_decomp: dict[str, float]
+    btts_decomp: dict[str, float]
 
     @property
     def beats_base_rate(self) -> bool:
@@ -132,6 +139,10 @@ def walk_forward(
     ah_rps_sum = 0.0
     rel_pred: list[float] = []
     rel_occ: list[bool] = []
+    over_pred: list[float] = []
+    over_occ: list[bool] = []
+    btts_pred: list[float] = []
+    btts_occ: list[bool] = []
     n_skipped = 0
 
     train: list[MatchResult] = []
@@ -180,6 +191,10 @@ def walk_forward(
                 ah_rps_sum += rps(ALWAYS_HOME_1X2, idx)
                 rel_pred.append(mk["p_home"])
                 rel_occ.append(idx == 0)
+                over_pred.append(mk["p_over_25"])
+                over_occ.append(over_idx == 0)
+                btts_pred.append(mk["p_btts_yes"])
+                btts_occ.append(btts_idx == 0)
 
         # The whole group is now history for every later group.
         train.extend(group)
@@ -192,4 +207,8 @@ def walk_forward(
         base_rate=base_acc.result(),
         always_home_rps=ah_rps_sum / max(model_metrics.n, 1),
         reliability_home=reliability_bins(rel_pred, rel_occ),
+        over_reliability=reliability_bins(over_pred, over_occ),
+        btts_reliability=reliability_bins(btts_pred, btts_occ),
+        over_decomp=brier_decomposition(over_pred, over_occ),
+        btts_decomp=brier_decomposition(btts_pred, btts_occ),
     )
