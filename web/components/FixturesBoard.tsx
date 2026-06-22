@@ -4,21 +4,9 @@ import Link from 'next/link'
 import { useState } from 'react'
 import ProbBar from './ProbBar'
 import { pct } from '@/lib/format'
+import type { FixtureVM } from '@/lib/fixtures'
 
-export type FixtureVM = {
-  id: number
-  compId: number
-  iso: string
-  home: string
-  away: string
-  leanName: string
-  leanP: number
-  pHome: number
-  pDraw: number
-  pAway: number
-  pOver: number
-  pBtts: number
-}
+export type { FixtureVM }
 export type CompVM = { id: number; name: string; count: number; lowConfidence?: boolean }
 
 export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; comps: CompVM[] }) {

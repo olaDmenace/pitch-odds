@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Bricolage_Grotesque, Space_Grotesk } from 'next/font/google'
+import { Analytics } from '@vercel/analytics/next'
 import TopBar from '@/components/TopBar'
 import './globals.css'
 
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="mx-auto max-w-3xl px-4 py-12 text-center text-[13px] text-mut">
           PitchOdds · shown reasoning + an honest record · not betting advice
         </footer>
+        <Analytics />
       </body>
     </html>
   )

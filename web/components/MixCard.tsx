@@ -1,0 +1,46 @@
+import Link from 'next/link'
+import type { MixFixtureVM } from '@/lib/fixtures'
+import { pct } from '@/lib/format'
+import ProbBar from './ProbBar'
+
+export default function MixCard({ f }: { f: MixFixtureVM }) {
+  const when = new Date(f.iso)
+  return (
+    <Link
+      href={`/match/${f.id}`}
+      className="flex flex-col gap-3 rounded-2xl border border-bd bg-bg p-[18px] transition hover:-translate-y-0.5 hover:border-home/50"
+    >
+      <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.1em] text-mut">
+        <span>{when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+        {f.resolved ? (
+          <span
+            className={`grid h-5 w-5 place-items-center rounded text-[11px] font-extrabold ${
+              f.resolved.hit ? 'bg-home text-on-home' : 'bg-away/20 text-away-ink'
+            }`}
+          >
+            {f.resolved.hit ? '✓' : '✕'}
+          </span>
+        ) : (
+          <span>{when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+        )}
+      </div>
+
+      <div className="text-[15px] font-semibold leading-snug">
+        {f.home} <span className="text-mut">vs</span> <span className="text-away-ink">{f.away}</span>
+        {f.resolved && (
+          <b className="ml-2 font-display">{f.resolved.homeGoals}–{f.resolved.awayGoals}</b>
+        )}
+      </div>
+
+      <ProbBar home={f.pHome} draw={f.pDraw} away={f.pAway} size="sm" />
+
+      <div className="flex items-center justify-between text-xs text-mut">
+        <span className="font-display text-ink">{f.leanName} {pct(f.leanP)}</span>
+        <span>
+          O2.5 {pct(f.pOver)} · BTTS {pct(f.pBtts)}
+          <span className="ml-1 rounded bg-surface px-1 py-0.5 text-[10px] uppercase tracking-wide">low-conf</span>
+        </span>
+      </div>
+    </Link>
+  )
+}

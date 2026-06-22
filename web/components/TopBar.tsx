@@ -13,6 +13,7 @@ export default async function TopBar() {
   const codes = await getTournamentCodes()
   const links: NavLink[] = [
     { href: '/', label: 'Fixtures' },
+    { href: '/mix', label: 'The Mix' },
     ...codes.map((c) => ({ href: `/competition/${c}`, label: TOURNAMENT_LABEL[c] ?? c })),
     { href: '/results', label: 'Results' },
     { href: '/calibration', label: 'Calibration' },

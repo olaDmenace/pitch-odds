@@ -1,5 +1,7 @@
 import { cache } from 'react'
 import { supabase } from './supabase'
+import { toFixtureVM, type MixFixtureVM } from './fixtures'
+import { MAX_MIX } from './mix'
 import type { Competition, Match, Prediction, Team } from './types'
 
 export const getCompetitions = cache(async (): Promise<Map<number, Competition>> => {
@@ -269,6 +271,52 @@ export const getLiveTrackRecord = cache(async (): Promise<TrackRecord> => {
     }
   })
   return { n, meanRps, hitRate, brierOver25, brierBtts, recent }
+})
+
+// Fixtures for an explicit id list, in the requested order. Resolved (finished + scored) matches
+// use their leak-free pre-match probabilities from prediction_scores and carry a result; pending
+// matches use their latest live prediction. Ids with neither are dropped.
+export const getFixturesByIds = cache(async (ids: number[]): Promise<MixFixtureVM[]> => {
+  const wanted = ids.slice(0, MAX_MIX)
+  if (wanted.length === 0) return []
+  const db = supabase()
+  const teams = await getTeams()
+
+  const [{ data: matches }, { data: scores }, { data: preds }] = await Promise.all([
+    db.from('matches').select('*').in('id', wanted),
+    db.from('prediction_scores').select('*').in('match_id', wanted),
+    db.from('predictions').select('*').in('match_id', wanted).order('created_at', { ascending: false }),
+  ])
+
+  const scoreById = new Map((scores ?? []).map((s) => [s.match_id, s]))
+  const latestPred = new Map<number, Prediction>()
+  for (const p of preds ?? []) if (!latestPred.has(p.match_id)) latestPred.set(p.match_id, p as Prediction)
+  const matchById = new Map((matches ?? []).map((m) => [m.id, m as Match]))
+
+  const out: MixFixtureVM[] = []
+  for (const id of wanted) {
+    const m = matchById.get(id)
+    if (!m) continue
+    const s = scoreById.get(id)
+    if (s) {
+      const pred = {
+        match_id: id,
+        p_home: s.p_home,
+        p_draw: s.p_draw,
+        p_away: s.p_away,
+        p_over_25: s.p_over_25,
+        p_btts_yes: s.p_btts_yes,
+      } as unknown as Prediction
+      out.push({
+        ...toFixtureVM(m, pred, teams),
+        resolved: { homeGoals: s.home_goals, awayGoals: s.away_goals, hit: s.hit_1x2 },
+      })
+      continue
+    }
+    const p = latestPred.get(id)
+    if (p) out.push(toFixtureVM(m, p, teams))
+  }
+  return out
 })
 
 export const getMatchWithPrediction = cache(

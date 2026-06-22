@@ -1,11 +1,8 @@
 import { getCompetitions, getSimCompetitionIds, getTeams, getUpcomingFixtures } from '@/lib/queries'
-import { lean1x2 } from '@/lib/format'
-import type { Team } from '@/lib/types'
-import FixturesBoard, { type CompVM, type FixtureVM } from '@/components/FixturesBoard'
+import { toFixtureVM, type FixtureVM } from '@/lib/fixtures'
+import FixturesBoard, { type CompVM } from '@/components/FixturesBoard'
 
 export const revalidate = 1800 // refresh a few times a day
-
-const nameOf = (t: Team | undefined, id: number | null) => t?.short_name ?? t?.name ?? `#${id}`
 
 export default async function FixturesPage() {
   const [rows, teams, comps, simIds] = await Promise.all([
@@ -15,25 +12,7 @@ export default async function FixturesPage() {
     getSimCompetitionIds(),
   ])
 
-  const items: FixtureVM[] = rows.map(({ match: m, pred: p }) => {
-    const home = nameOf(teams.get(m.home_team_id ?? -1), m.home_team_id)
-    const away = nameOf(teams.get(m.away_team_id ?? -1), m.away_team_id)
-    const lean = lean1x2(p.p_home, p.p_draw, p.p_away)
-    return {
-      id: m.id,
-      compId: m.competition_id,
-      iso: m.utc_date,
-      home,
-      away,
-      leanName: lean.side === 'home' ? home : lean.side === 'away' ? away : 'Draw',
-      leanP: lean.p,
-      pHome: p.p_home,
-      pDraw: p.p_draw,
-      pAway: p.p_away,
-      pOver: p.p_over_25,
-      pBtts: p.p_btts_yes,
-    }
-  })
+  const items: FixtureVM[] = rows.map(({ match, pred }) => toFixtureVM(match, pred, teams))
 
   // Competitions in first-appearance (chronological) order, with counts, for the filter chips.
   const order: number[] = []
