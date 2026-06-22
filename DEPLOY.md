@@ -45,16 +45,8 @@ Migrations to date: `0001` schema · `0002` match stage/group · `0003` tourname
 `0004` calibration · `0005` prediction_scores · `0006` calibration base-Brier ·
 `0007` tournament_sim bracket · `0008` competition emblem.
 
-> **⚠️ `0008` (competition emblem) is NOT yet applied** to the live `pitchodds` DB — it was
-> authored when MCP/CLI DDL access was unavailable. Apply it before competition emblems will
-> populate (the ingest tolerates the missing column until then, and the UI degrades gracefully):
->
-> ```sql
-> alter table competitions add column if not exists emblem_url text;
-> ```
->
-> Then run the competitions ingest (`uv run python scripts/run_ingest.py`, or just the daily
-> pipeline) so `competitions.emblem_url` fills in.
+All eight migrations are applied to the live `pitchodds` DB, and `competitions.emblem_url` is
+populated (re-run the competitions ingest if you ever need to refresh emblem/metadata).
 
 ---
 
