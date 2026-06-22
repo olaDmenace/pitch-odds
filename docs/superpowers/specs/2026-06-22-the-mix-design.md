@@ -31,8 +31,12 @@ The product's value is calibrated probabilities + an honest record, never tips. 
   smaller with a "lower-confidence" tag, consistent with the calibration page.
 - **Disclaimer present** on the page and in the share caption: "Calibrated probabilities, not
   betting advice." A link to `/about` (the methodology) sits on the page.
-- **No login, no tracking, no persistence** — consistent with the public-by-design decision; a Mix
-  lives entirely in its URL.
+- **No login, no persistence** — consistent with the public-by-design decision; a Mix lives entirely
+  in its URL. (Privacy-friendly, cookieless analytics is in scope — see §6.)
+- **Resolved Mixes show our misses too.** When a shared Mix's matches have finished, the card shows
+  the actual score and a ✓/✕ against our pre-match 1X2 lean (from the leak-free `prediction_scores`
+  record). Surfacing the wrong calls is itself part of the honesty contract — a Mix is not a
+  highlight reel.
 
 ## 3. User flow
 
@@ -85,8 +89,15 @@ web/components/TopBar.tsx             + "The Mix" nav link.
 - `/mix` reuses **`getUpcomingFixtures()`** (already returns upcoming matches with their latest
   prediction) → maps to the existing `FixtureVM` shape. The full pool is sent to the client so
   shuffling is instant and offline-free.
-- New **`getFixturesByIds(ids: number[])`**: fetch matches whose id ∈ ids (cap at 20) + each one's
-  latest prediction + resolve team names; return `FixtureVM[]` **preserving the requested order**.
+- New **`getFixturesByIds(ids: number[])`**: fetch matches whose id ∈ ids (cap at 20), resolve team
+  names, and return a **`MixFixtureVM[]`** in the requested order. For each id:
+  - **Resolved** (a row exists in `prediction_scores`): build the card from that row's stored
+    *pre-match* probabilities (no leakage) and attach `resolved: { homeGoals, awayGoals, hit }`
+    (`hit` = our 1X2 favourite matched the actual result, i.e. `hit_1x2`).
+  - **Pending** (upcoming, has a current prediction): build from the latest prediction, `resolved`
+    undefined.
+  - Neither → drop the id.
+- `MixFixtureVM` = `FixtureVM & { resolved?: { homeGoals: number; awayGoals: number; hit: boolean } }`.
 - Factor the `match+pred -> FixtureVM` mapping (currently inline in `app/page.tsx`) into a shared
   `toFixtureVM(match, pred, teams)` so the home page, `/mix`, and `/mix/[set]` agree.
 
@@ -125,27 +136,43 @@ Caption (no betting language): `"My PitchOdds Mix — calibrated probabilities f
   (current shuffled subset, lazy `useState` initialiser — no setState-in-effect, per the React 19
   lint rule). `surprise()` = pick `size` random items (Fisher–Yates over a copy). `shareUrl()` =
   build `/mix/<ids>` from `shown`. Renders the responsive card grid + `<ShareBar>`.
-- **MixCard:** one `FixtureVM`. Reuses `ProbBar` for 1X2; shows favourite name + %, then a muted row
-  `O2.5 {pct} · BTTS {pct}` with a small "lower-confidence" tag. Links to `/match/{id}`.
+- **MixCard:** one `MixFixtureVM`. Reuses `ProbBar` for 1X2; shows favourite name + %, then a muted
+  row `O2.5 {pct} · BTTS {pct}` with a small "lower-confidence" tag. Links to `/match/{id}`. When
+  `resolved` is set, it also shows the final score and a ✓/✕ badge on the favourite (✓ if
+  `resolved.hit`), reusing the result styling from `/results`.
 - **ShareBar (client):** pure presentational + the handlers in §4.3. No app state.
 - **/mix/[set] page (server):** parse ids → `getFixturesByIds` → render the same `MixCard` grid
   (read-only, no shuffle) + `ShareBar` + a "🎲 Make your own Mix" CTA to `/mix`. Honesty note + the
   `/about` link. `revalidate = 1800`.
 
-## 6. Edge cases
+## 6. Analytics
+
+Privacy-friendly, cookieless, no-login — consistent with the public-by-design decision. Use
+**Vercel Web Analytics** (`@vercel/analytics`):
+- Drop `<Analytics />` in the root layout (`app/layout.tsx`) for automatic, cookieless page views
+  across the whole site (Fixtures, match, results, The Mix, etc.). No consent banner required.
+- **Custom events** for The Mix via `track()` (client-side, no PII):
+  - `mix_surprise` — `{ size }` when a user shuffles / changes the set size.
+  - `mix_share` — `{ target: 'x' | 'facebook' | 'whatsapp' | 'native' | 'copy', size }` on share.
+  - `mix_open_shared` — fired once on load of a `/mix/[set]` view (how often shared links convert).
+- No event carries fixture ids, IP-derived identity, or anything user-identifying — only counts and
+  coarse parameters. This is the only telemetry in the app and it stays anonymous.
+
+## 7. Edge cases
 - **Fewer upcoming fixtures than the chosen size:** use all available; if the pool is tiny, the size
   buttons above the pool size are disabled.
 - **Empty pool** (no upcoming fixtures with predictions): friendly empty state, reuse the fixtures
   page's wording.
 - **Shared set with finished/missing matches:** `getFixturesByIds` returns only matches that still
-  exist and have a prediction; finished ones are included but shown with their pre-match read (v1
-  does not show results — see §9). If **none** resolve, the shared page shows "This Mix has kicked
+  exist and have a prediction or score; finished ones render in **resolved** mode (score + ✓/✕).
+  A finished match that was never scored (no `prediction_scores` row, no pre-match prediction) is
+  dropped. If **nothing** in the set resolves to a card, the shared page shows "This Mix has kicked
   off — make a new one" with the CTA.
 - **Malformed `<set>`:** the shared parser drops junk; if nothing valid remains → the same empty
   state. The OG route renders a generic "The Mix" card rather than erroring.
 - **Abuse / huge ids list:** hard cap 20 ids everywhere.
 
-## 7. Testing & acceptance criteria
+## 8. Testing & acceptance criteria
 1. `/mix` renders a random set of 5 on load; size buttons change the count; **Surprise me**
    reshuffles without a network call.
 2. **Share builds `/mix/<ids>` from the current set**, and opening that URL renders **exactly**
@@ -154,18 +181,22 @@ Caption (no betting language): `"My PitchOdds Mix — calibrated probabilities f
    URL; native share button only appears when `navigator.share` exists.
 4. The OG image route returns a 1200×630 PNG for a valid set and a generic card for an empty/invalid
    one (verified by fetching the route in a build).
-5. **Honesty checks:** totals carry the lower-confidence tag; no betting-language strings anywhere in
+5. **Resolved rendering:** a `/mix/<ids>` set containing a finished, scored match shows that match's
+   final score and a ✓/✕ on our pre-match lean (probabilities come from `prediction_scores`, never
+   the post-match model). Pending matches in the same set still render their forward read.
+6. **Honesty checks:** totals carry the lower-confidence tag; no betting-language strings anywhere in
    the feature; the disclaimer + `/about` link are present on both `/mix` and `/mix/[set]`.
-6. Responsive (cards reflow, share bar wraps) and keyboard-accessible (the global focus ring
+7. **Analytics:** `<Analytics />` is mounted; `mix_surprise`, `mix_share`, and `mix_open_shared`
+   fire with their parameters and carry no fixture ids or user-identifying data.
+8. Responsive (cards reflow, share bar wraps) and keyboard-accessible (the global focus ring
    applies); `npm run lint`, `tsc --noEmit`, and `npm run build` pass.
 
-## 8. Out of scope (YAGNI)
-- Accounts, saved mixes, or any server persistence (a Mix lives in its URL).
-- Analytics / share-count tracking.
+## 9. Out of scope (YAGNI)
+- Accounts, sign-in, or any user identity.
+- Saved mixes / server persistence (a Mix lives in its URL).
 - Socials beyond the four targets + copy.
 - Editing a shared set on the `/mix/[set]` page (you make a new one on `/mix`).
 
-## 9. Possible follow-ups (not now)
-- **Results in shared sets:** for a Mix whose matches have since finished, show the actual score and
-  a ✓/✕ vs our lean — a natural tie-in to the live track record and a strong honesty signal.
+## 10. Possible follow-ups (not now)
 - A "Mix of the day" deterministic-by-date set for a recurring shareable.
+- Per-share OG variants (e.g. a results-recap card once a Mix's matches have all finished).
