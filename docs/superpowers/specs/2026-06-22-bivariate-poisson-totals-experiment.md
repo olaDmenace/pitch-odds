@@ -1,8 +1,9 @@
 # Goal-Totals Model Experiment (Bivariate-Poisson / Overdispersion)
 
 **Date:** 2026-06-22
-**Status:** Scoped for review. This is an **experiment**, not a feature — its deliverable is a
-ship-or-learn decision backed by out-of-fold evidence, not necessarily new production code.
+**Status:** **Complete (2026-06-23) — negative result, DO NOT SHIP** (see §10). This is an
+**experiment**, not a feature — its deliverable is a ship-or-learn decision backed by out-of-fold
+evidence, not necessarily new production code.
 **Owner:** model/ (per-competition scoreline model + eval harness)
 
 ---
@@ -115,5 +116,43 @@ treated as failures, not "close enough."
 - Changing the 1X2 methodology or the strength model (time decay / home advantage / ridge).
 - Re-running the live gate (this experiment is offline; if a model wins, a separate plan adopts it).
 
-## 10. Findings (filled in after Phase 5)
-_TBD — the experiment's output: the comparison table, the per-market verdict, and ship-or-stop._
+## 10. Findings (Phase 5 — 2026-06-23)
+
+**Verdict: DO NOT SHIP. Neither candidate clears the §6 rule. The totals line of work is closed;
+Dixon–Coles stays.** This is the pre-registered negative outcome from §1 — recorded, not buried.
+
+Ran `scripts/experiment_totals.py` out-of-fold across the 10 competitions with enough history (the
+same leak-free walk-forward as the gate, swapping only the `fitter`). Headline comparison:
+
+| arm | wtd 1X2 RPS | O/U 2.5 beats base | BTTS beats base |
+|---|---|---|---|
+| Dixon–Coles (control) | 0.2069 | 2/10 | 1/10 |
+| Bivariate-Poisson | 0.2070 (+0.0001) | 2/10 | 1/10 |
+| Negative-Binomial | 0.2069 (±0.0000) | 2/10 | 1/10 |
+
+- **§6(1) totals win — FAILS.** Both arms beat base on O/U in 2/10 and BTTS in 1/10 competitions —
+  identical to the control and far short of the 6/10 majority. Not a single competition flipped to
+  beating base under either model.
+- **§6(2) no 1X2 regression — passes** (BP +0.0001, NB ±0.0000; both within the ±0.002 tolerance) —
+  but moot, since (1) already fails.
+- **§6(3) consistency — moot.** Per-competition Brier deltas are near-identical across all three
+  arms (e.g. O/U delta differs by ≤0.001 in 9/10 competitions). BP nudges BTTS in the right
+  direction in a few leagues (comp 2001: 0.0537→0.0491; 2014: 0.0060→0.0038) since correlation acts
+  directly on the joint BTTS event — but it's both too small to flip any competition and offset by
+  small regressions elsewhere (2002, 2015). NB is essentially indistinguishable from the control.
+
+**Why it failed (confirms the §2 diagnosis).** The totals are **resolution-limited, not
+shape-limited.** Both arms are *mean-preserving* by construction (BP's λ₃ reshapes correlation, NB's
+φ reshapes the tails — neither moves the marginal scoring rates the O/U 2.5 / BTTS boundaries sit
+on). The recency-weighted MLEs land on near-zero λ₃ and near-Poisson φ because free-data,
+per-competition samples carry little correlation/overdispersion signal, so both models collapse back
+toward Dixon–Coles. Adding distributional richness cannot manufacture the discrimination
+(*resolution = information*) that the data doesn't contain — exactly what §1 said would make this a
+publishable floor result. The §4 stretch arm (BP+NB) is **not pursued**: combining two levers that
+each moved nothing is not worth the complexity (§4 hard cap, §8 scope-creep guard).
+
+**What ships from this experiment:** nothing to production predictions — but the `ScorelineModel` /
+`ScorelineFitter` seam (Phase 1), the two candidate models, and this harness are kept in the tree as
+the reusable apparatus for any future scoreline-model question. The honest public takeaway: on free
+football data, our goal-totals forecasts sit at their irreducible floor, and we don't claim an edge
+we can't evidence.
