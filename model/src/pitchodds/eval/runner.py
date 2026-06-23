@@ -11,7 +11,8 @@ from datetime import datetime
 
 from supabase import Client
 
-from ..model.dixon_coles import MatchResult
+from ..model.dixon_coles import DixonColesModel, MatchResult
+from ..model.scoreline import ScorelineFitter
 from .backtest import BacktestResult, walk_forward
 
 logger = logging.getLogger("pitchodds.backtest")
@@ -60,9 +61,12 @@ def to_results(rows: list[dict]) -> list[MatchResult]:
     ]
 
 
-def backtest_competition(db: Client, competition_id: int) -> BacktestResult | None:
+def backtest_competition(
+    db: Client, competition_id: int, *, fitter: ScorelineFitter = DixonColesModel.fit
+) -> BacktestResult | None:
     """Walk-forward the competition, holding out its most recent season. ``None`` if the
-    competition has too little history or too thin a test window to evaluate."""
+    competition has too little history or too thin a test window to evaluate. ``fitter`` selects
+    the candidate scoreline model (default: Dixon-Coles)."""
     rows = fetch_finished(db, competition_id)
     results = to_results(rows)
     if len(results) < WARMUP_MATCHES + MIN_TEST_MATCHES:
@@ -78,6 +82,7 @@ def backtest_competition(db: Client, competition_id: int) -> BacktestResult | No
         warmup_matches=WARMUP_MATCHES,
         refit_every=REFIT_EVERY,
         min_test_date=min(test_dates),
+        fitter=fitter,
     )
     if result.n_test_matches < MIN_TEST_MATCHES:
         logger.warning(

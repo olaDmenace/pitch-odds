@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from pitchodds.eval.backtest import walk_forward
-from pitchodds.model.dixon_coles import MatchResult
+from pitchodds.model.dixon_coles import DixonColesModel, MatchResult
 
 # Four teams, A > B > C > D, with consistent home-edged scorelines.
 _CYCLE = [
@@ -47,6 +47,15 @@ def test_min_test_date_in_future_yields_no_test_matches():
     future = datetime(2030, 1, 1, tzinfo=UTC)
     result = walk_forward(matches, warmup_matches=10, min_test_date=future)
     assert result.n_test_matches == 0
+
+
+def test_walk_forward_fitter_passthrough_is_identity():
+    # Passing the default fitter explicitly must reproduce the default behaviour byte-for-byte.
+    matches = _league(cycles=8)
+    default = walk_forward(matches, warmup_matches=24, refit_every=1)
+    explicit = walk_forward(matches, warmup_matches=24, refit_every=1, fitter=DixonColesModel.fit)
+    assert default == explicit
+    assert default.beats_base_rate  # sanity: still the same working result
 
 
 def test_model_beats_baselines_on_clean_signal():

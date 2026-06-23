@@ -15,6 +15,7 @@ from datetime import datetime
 from itertools import groupby
 
 from ..model.dixon_coles import DEFAULT_MAX_GOALS, DEFAULT_XI, DixonColesModel, MatchResult
+from ..model.scoreline import ScorelineFitter, ScorelineModel
 from .baselines import (
     ALWAYS_HOME_1X2,
     BaseRates,
@@ -123,6 +124,7 @@ def walk_forward(
     warmup_matches: int = 380,
     refit_every: int = 1,
     min_test_date: datetime | None = None,
+    fitter: ScorelineFitter = DixonColesModel.fit,
 ) -> BacktestResult:
     """Run the walk-forward evaluation over ``matches`` (a single competition).
 
@@ -149,7 +151,7 @@ def walk_forward(
     n_skipped = 0
 
     train: list[MatchResult] = []
-    model: DixonColesModel | None = None
+    model: ScorelineModel | None = None
     rates: BaseRates | None = None
     groups_since_fit = 0
 
@@ -160,7 +162,7 @@ def walk_forward(
 
         if in_test_window and ready:
             if model is None or groups_since_fit >= refit_every:
-                model = DixonColesModel.fit(train, ref_date=group_date, xi=xi, max_goals=max_goals)
+                model = fitter(train, ref_date=group_date, xi=xi, max_goals=max_goals)
                 rates = BaseRates.from_matches(train)
                 groups_since_fit = 0
             groups_since_fit += 1
