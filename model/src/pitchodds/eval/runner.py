@@ -33,7 +33,7 @@ def fetch_finished(db: Client, competition_id: int) -> list[dict]:
     while True:
         page = (
             db.table("matches")
-            .select("home_team_id, away_team_id, home_goals, away_goals, utc_date, season_year")
+            .select("id, home_team_id, away_team_id, home_goals, away_goals, utc_date, season_year")
             .eq("competition_id", competition_id)
             .eq("status", "FINISHED")
             .order("utc_date")
@@ -47,28 +47,60 @@ def fetch_finished(db: Client, competition_id: int) -> list[dict]:
         start += _PAGE
 
 
-def to_results(rows: list[dict]) -> list[MatchResult]:
-    return [
-        MatchResult(
-            home_team_id=r["home_team_id"],
-            away_team_id=r["away_team_id"],
-            home_goals=r["home_goals"],
-            away_goals=r["away_goals"],
-            utc_date=parse_dt(r["utc_date"]),
+def fetch_match_xg(db: Client, match_ids: list[int]) -> dict[int, tuple[float, float]]:
+    """match_id -> (xg_home, xg_away) for the given matches (empty if the table is empty)."""
+    out: dict[int, tuple[float, float]] = {}
+    for i in range(0, len(match_ids), 200):
+        chunk = match_ids[i : i + 200]
+        rows = (
+            db.table("match_xg")
+            .select("match_id, xg_home, xg_away")
+            .in_("match_id", chunk)
+            .execute()
+            .data
         )
-        for r in rows
-        if r["home_goals"] is not None and r["away_goals"] is not None
-    ]
+        for r in rows:
+            out[r["match_id"]] = (r["xg_home"], r["xg_away"])
+    return out
+
+
+def to_results(
+    rows: list[dict], xg: dict[int, tuple[float, float]] | None = None
+) -> list[MatchResult]:
+    xg = xg or {}
+    out: list[MatchResult] = []
+    for r in rows:
+        if r["home_goals"] is None or r["away_goals"] is None:
+            continue
+        xh, xa = xg.get(r["id"], (None, None))
+        out.append(
+            MatchResult(
+                home_team_id=r["home_team_id"],
+                away_team_id=r["away_team_id"],
+                home_goals=r["home_goals"],
+                away_goals=r["away_goals"],
+                utc_date=parse_dt(r["utc_date"]),
+                xg_home=xh,
+                xg_away=xa,
+            )
+        )
+    return out
 
 
 def backtest_competition(
-    db: Client, competition_id: int, *, fitter: ScorelineFitter = DixonColesModel.fit
+    db: Client,
+    competition_id: int,
+    *,
+    fitter: ScorelineFitter = DixonColesModel.fit,
+    with_xg: bool = False,
 ) -> BacktestResult | None:
     """Walk-forward the competition, holding out its most recent season. ``None`` if the
     competition has too little history or too thin a test window to evaluate. ``fitter`` selects
-    the candidate scoreline model (default: Dixon-Coles)."""
+    the candidate scoreline model (default: Dixon-Coles). ``with_xg`` attaches each match's xG from
+    ``match_xg`` onto the ``MatchResult`` (needed by the xG-blend fitter)."""
     rows = fetch_finished(db, competition_id)
-    results = to_results(rows)
+    xg = fetch_match_xg(db, [r["id"] for r in rows]) if with_xg else None
+    results = to_results(rows, xg)
     if len(results) < WARMUP_MATCHES + MIN_TEST_MATCHES:
         logger.warning(
             "Competition %d: too little history (%d) — skipped", competition_id, len(results)

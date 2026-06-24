@@ -47,6 +47,8 @@ class MatchResult:
     home_goals: int
     away_goals: int
     utc_date: datetime
+    xg_home: float | None = None
+    xg_away: float | None = None
 
 
 @dataclass(frozen=True)
