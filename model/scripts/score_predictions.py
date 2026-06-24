@@ -11,6 +11,7 @@ it's safe to run after every ingest. Reads/writes Supabase only.
 from __future__ import annotations
 
 import logging
+import os
 from datetime import datetime
 
 from supabase import Client
@@ -73,10 +74,17 @@ def main() -> None:
     )
     db = make_client(Settings.from_env())
 
-    scored = {
-        (r["match_id"], r["model_run_id"])
-        for r in db.table("prediction_scores").select("match_id, model_run_id").execute().data
-    }
+    # RESCORE=1 re-scores every resolved prediction (upsert overwrites), needed after a change to
+    # the scoring definition. The daily run leaves it unset and only scores newly-resolved matches.
+    rescore = os.getenv("RESCORE") == "1"
+    scored = (
+        set()
+        if rescore
+        else {
+            (r["match_id"], r["model_run_id"])
+            for r in db.table("prediction_scores").select("match_id, model_run_id").execute().data
+        }
+    )
 
     preds = _all_predictions(db)
     finished = _finished_matches(db, sorted({p["match_id"] for p in preds}))

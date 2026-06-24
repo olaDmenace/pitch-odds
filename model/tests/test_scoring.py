@@ -8,6 +8,10 @@ from pitchodds.eval.scoring import score_prediction
 
 # PSV-style heavy home favourite.
 PRED = {"p_home": 0.86, "p_draw": 0.09, "p_away": 0.05, "p_over_25": 0.86, "p_btts_yes": 0.61}
+# Near-even match: home edges it (argmax) but by < TIGHT_GAP -> shown as "too close to call".
+TIGHT = {"p_home": 0.39, "p_draw": 0.34, "p_away": 0.27, "p_over_25": 0.5, "p_btts_yes": 0.5}
+# The draw genuinely leads by a clear margin.
+DRAW_LED = {"p_home": 0.25, "p_draw": 0.45, "p_away": 0.30, "p_over_25": 0.5, "p_btts_yes": 0.5}
 
 
 def test_scores_a_correct_high_confidence_home_win():
@@ -37,3 +41,16 @@ def test_draw_outcome_and_under_no_btts():
     # 0 goals -> under 2.5 (over_idx=1), no BTTS (btts_idx=1)
     assert math.isclose(s["brier_over25"], 2 * 0.86**2)
     assert math.isclose(s["brier_btts"], 2 * 0.61**2)
+
+
+def test_too_close_to_call_hits_only_on_a_draw():
+    # We declined to name a winner: a draw vindicates the call, a win does not.
+    assert score_prediction(TIGHT, home_goals=1, away_goals=1)["hit_1x2"] is True
+    assert score_prediction(TIGHT, home_goals=2, away_goals=1)["hit_1x2"] is False
+    # The marginal (home) favourite winning is NOT credited — this is the home-skew we removed.
+    assert score_prediction(TIGHT, home_goals=1, away_goals=0)["hit_1x2"] is False
+
+
+def test_draw_led_call_hits_on_a_draw():
+    assert score_prediction(DRAW_LED, home_goals=0, away_goals=0)["hit_1x2"] is True
+    assert score_prediction(DRAW_LED, home_goals=2, away_goals=0)["hit_1x2"] is False

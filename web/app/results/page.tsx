@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { getCalibration, getLiveTrackRecord } from '@/lib/queries'
-import { lean1x2, pct } from '@/lib/format'
+import { lean1x2, leanText } from '@/lib/format'
 
 export const revalidate = 1800
 
@@ -41,7 +41,7 @@ export default async function ResultsPage() {
           <div className="mt-4 grid grid-cols-3 gap-3">
             <Stat n={track.n.toLocaleString()} k="predictions resolved" />
             <Stat n={f3(track.meanRps)} k="live RPS · 1X2" good />
-            <Stat n={`${Math.round(track.hitRate * 100)}%`} k="favourite hit rate" />
+            <Stat n={`${Math.round(track.hitRate * 100)}%`} k="1X2 call hit rate" />
           </div>
           <div className="mt-3 grid grid-cols-2 gap-3">
             <Stat n={f3(track.brierOver25)} k="Brier · Over/Under 2.5" />
@@ -50,7 +50,14 @@ export default async function ResultsPage() {
           <div className="mt-6">
             {track.recent.map((r) => {
               const lean = lean1x2(r.pHome, r.pDraw, r.pAway)
-              const leanName = lean.side === 'home' ? r.home : lean.side === 'away' ? r.away : 'Draw'
+              const leanName =
+                lean.kind === 'tight'
+                  ? 'Too close to call'
+                  : lean.side === 'home'
+                    ? r.home
+                    : lean.side === 'away'
+                      ? r.away
+                      : 'Draw'
               return (
                 <div key={r.matchId} className="flex items-center justify-between border-t border-bd py-3 first:border-t-0">
                   <div>
@@ -58,7 +65,7 @@ export default async function ResultsPage() {
                       {r.home} <b className="font-display">{r.homeGoals}–{r.awayGoals}</b> {r.away}
                     </div>
                     <div className="mt-0.5 text-[13px] text-mut">
-                      We said <b className="text-ink">{leanName} {pct(lean.p)}</b>
+                      We said <b className="text-ink">{leanText(leanName, lean.p, lean.kind)}</b>
                     </div>
                   </div>
                   <span
