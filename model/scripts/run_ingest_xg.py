@@ -20,18 +20,12 @@ from pitchodds.config import Settings
 from pitchodds.db import make_client, upsert
 from pitchodds.ingest.crosswalk import load_crosswalk
 from pitchodds.ingest.fbref import FbrefClient
-from pitchodds.ingest.fbref_paths import FBREF_COMPS, match_log_path
+from pitchodds.ingest.fbref_paths import FBREF_COMPS, match_log_path, recent_seasons
 from pitchodds.ingest.xg_join import OurMatch, join_xg
 
 logger = logging.getLogger("pitchodds.ingest_xg")
 _XREF = Path(__file__).resolve().parents[1] / "data" / "fbref_team_xref.csv"
 _CACHE = Path(__file__).resolve().parents[1] / ".fbref_cache"
-
-
-def _seasons(n: int) -> list[str]:
-    now = datetime.now(UTC)
-    start = now.year if now.month >= 8 else now.year - 1
-    return [f"{y}-{y + 1}" for y in range(start - n + 1, start + 1)]
 
 
 def _our_matches(db: Client, competition_id: int) -> list[OurMatch]:
@@ -74,7 +68,8 @@ def main() -> None:
             ours = _our_matches(db, cid)
             rows: list[dict] = []
             unmatched_total = 0
-            for season in _seasons(n_seasons):
+            now = datetime.now(UTC)
+            for season in recent_seasons(cid, n_seasons, year=now.year, month=now.month):
                 fb_rows = fb.match_log(match_log_path(fbref_comp_id, slug, season))
                 matched, unmatched = join_xg(fb_rows, ours, xref, competition_id=cid)
                 rows.extend(matched)

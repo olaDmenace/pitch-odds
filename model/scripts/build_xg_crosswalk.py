@@ -19,16 +19,10 @@ from pitchodds.config import Settings
 from pitchodds.db import make_client
 from pitchodds.ingest.crosswalk import propose_crosswalk
 from pitchodds.ingest.fbref import FbrefClient
-from pitchodds.ingest.fbref_paths import FBREF_COMPS, match_log_path
+from pitchodds.ingest.fbref_paths import FBREF_COMPS, match_log_path, recent_seasons
 
 _XREF = Path(__file__).resolve().parents[1] / "data" / "fbref_team_xref.csv"
 _CACHE = Path(__file__).resolve().parents[1] / ".fbref_cache"
-
-
-def _recent_season_label() -> str:
-    now = datetime.now(UTC)
-    start = now.year if now.month >= 8 else now.year - 1
-    return f"{start}-{start + 1}"
 
 
 def main() -> None:
@@ -60,7 +54,9 @@ def main() -> None:
                 t["id"]: t["name"] for t in db.table("teams").select("id, name").execute().data
             }
             fbref_comp_id, slug = FBREF_COMPS[cid]
-            rows = fb.match_log(match_log_path(fbref_comp_id, slug, _recent_season_label()))
+            now = datetime.now(UTC)
+            season = recent_seasons(cid, 1, year=now.year, month=now.month)[-1]
+            rows = fb.match_log(match_log_path(fbref_comp_id, slug, season))
             names = sorted({n for r in rows for n in (r.home_team, r.away_team)})
             for p in propose_crosswalk(names, teams, competition_id=cid):
                 if (cid, p.fbref_name) in existing:
