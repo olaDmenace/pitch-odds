@@ -1,0 +1,176 @@
+"""Goals<->xG blend scoreline model -- the xG experiment arm.
+
+Strengths are estimated from a per-match blended target ``t = w*xG + (1-w)*goals`` (a match with
+no xG contributes its goals, so it never biases the blend). At ``w=0`` we DELEGATE to
+DixonColesModel so the control is reproduced exactly. For ``w>0`` we fit attack/defence/home
+advantage on the continuous blended targets by the same recency-weighted Poisson likelihood
+(``t*log lam - lam`` is valid for continuous t), then fit the Dixon-Coles rho on the ACTUAL integer
+goals with the strengths held fixed (the low-score correction must reflect real scorelines). All
+markets are still summed from the exact-score matrix. See spec:
+docs/superpowers/specs/2026-06-24-xg-features-design.md.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+from datetime import datetime
+from typing import Any
+
+import numpy as np
+from scipy.optimize import minimize, minimize_scalar
+
+from .dixon_coles import (
+    _LP_CLIP,
+    DEFAULT_MAX_GOALS,
+    DEFAULT_XI,
+    DixonColesModel,
+    MatchResult,
+    Prediction,
+    derive_markets,
+    score_matrix,
+    tau,
+)
+
+
+def _blended_targets(matches: Sequence[MatchResult], w: float) -> tuple[np.ndarray, np.ndarray]:
+    """Per-match (home, away) targets: w*xG + (1-w)*goals, falling back to goals when xG is None."""
+    th = np.empty(len(matches))
+    ta = np.empty(len(matches))
+    for i, m in enumerate(matches):
+        if m.xg_home is None or m.xg_away is None:
+            th[i], ta[i] = m.home_goals, m.away_goals
+        else:
+            th[i] = w * m.xg_home + (1 - w) * m.home_goals
+            ta[i] = w * m.xg_away + (1 - w) * m.away_goals
+    return th, ta
+
+
+class XgBlendModel:
+    """A fitted goals<->xG blend model for one competition (satisfies ScorelineModel)."""
+
+    def __init__(
+        self,
+        attack: dict[int, float],
+        defense: dict[int, float],
+        home_adv: float,
+        rho: float,
+        xi: float,
+        max_goals: int = DEFAULT_MAX_GOALS,
+    ) -> None:
+        self.attack = attack
+        self.defense = defense
+        self.home_adv = home_adv
+        self.rho = rho
+        self.xi = xi
+        self.max_goals = max_goals
+        self.team_ids = sorted(attack)
+
+    @classmethod
+    def fit(
+        cls,
+        matches: Iterable[MatchResult],
+        *,
+        ref_date: datetime,
+        xi: float = DEFAULT_XI,
+        max_goals: int = DEFAULT_MAX_GOALS,
+        l2: float = 0.0,
+        w: float = 0.0,
+    ) -> Any:
+        matches = list(matches)
+        if w <= 0.0:
+            return DixonColesModel.fit(
+                matches, ref_date=ref_date, xi=xi, max_goals=max_goals, l2=l2
+            )
+
+        team_ids = sorted({m.home_team_id for m in matches} | {m.away_team_id for m in matches})
+        index = {tid: k for k, tid in enumerate(team_ids)}
+        n = len(team_ids)
+        home_idx = np.array([index[m.home_team_id] for m in matches])
+        away_idx = np.array([index[m.away_team_id] for m in matches])
+        th, ta = _blended_targets(matches, w)
+        xg_int = np.array([m.home_goals for m in matches], dtype=float)  # real goals for rho
+        yg_int = np.array([m.away_goals for m in matches], dtype=float)
+        age = np.array([(ref_date - m.utc_date).total_seconds() / 86400.0 for m in matches])
+        weights = np.exp(-xi * age)
+
+        def neg_ll(params: np.ndarray) -> float:
+            attack = params[:n] - params[:n].mean()
+            defense = params[n : 2 * n]
+            home_adv = params[2 * n]
+            lam = np.exp(np.clip(attack[home_idx] + defense[away_idx] + home_adv, *_LP_CLIP))
+            mu = np.exp(np.clip(attack[away_idx] + defense[home_idx], *_LP_CLIP))
+            # Poisson log-lik on continuous blended targets (no tau here).
+            ll = weights * (th * np.log(lam) - lam + ta * np.log(mu) - mu)
+            penalty = l2 * float(attack @ attack + defense @ defense) if l2 else 0.0
+            return -float(ll.sum()) + penalty
+
+        x0 = np.zeros(2 * n + 1)
+        x0[2 * n] = 0.25
+        bounds = [(-3.0, 3.0)] * (2 * n) + [(-1.0, 2.0)]
+        res = minimize(neg_ll, x0, method="L-BFGS-B", bounds=bounds)
+        attack_arr = res.x[:n] - res.x[:n].mean()
+        defense_arr = res.x[n : 2 * n]
+        home_adv = float(res.x[2 * n])
+        attack = {tid: float(attack_arr[index[tid]]) for tid in team_ids}
+        defense = {tid: float(defense_arr[index[tid]]) for tid in team_ids}
+
+        # Fit rho on ACTUAL integer goals with strengths fixed (1-D MLE, like bivariate_poisson).
+        lam_g = np.exp(
+            np.clip(
+                np.array(
+                    [attack[m.home_team_id] + defense[m.away_team_id] + home_adv for m in matches]
+                ),
+                *_LP_CLIP,
+            )
+        )
+        mu_g = np.exp(
+            np.clip(
+                np.array([attack[m.away_team_id] + defense[m.home_team_id] for m in matches]),
+                *_LP_CLIP,
+            )
+        )
+
+        def neg_ll_rho(rho: float) -> float:
+            t = np.clip(tau(xg_int, yg_int, lam_g, mu_g, rho), 1e-10, None)
+            return -float((weights * np.log(t)).sum())
+
+        rho = float(minimize_scalar(neg_ll_rho, bounds=(-0.5, 0.5), method="bounded").x)
+        return cls(attack, defense, home_adv, rho, xi, max_goals)
+
+    def knows_team(self, team_id: int) -> bool:
+        return team_id in self.attack
+
+    def lambdas(self, home_team_id: int, away_team_id: int) -> tuple[float, float]:
+        lam = np.exp(self.attack[home_team_id] + self.defense[away_team_id] + self.home_adv)
+        mu = np.exp(self.attack[away_team_id] + self.defense[home_team_id])
+        return float(lam), float(mu)
+
+    def predict(self, home_team_id: int, away_team_id: int) -> Prediction:
+        lam, mu = self.lambdas(home_team_id, away_team_id)
+        matrix = score_matrix(lam, mu, self.rho, self.max_goals)
+        return Prediction(home_team_id, away_team_id, lam, mu, matrix, derive_markets(matrix))
+
+    def to_params(self) -> dict[str, Any]:
+        return {
+            "attack": {str(t): v for t, v in self.attack.items()},
+            "defense": {str(t): v for t, v in self.defense.items()},
+            "home_adv": self.home_adv,
+            "rho": self.rho,
+            "xi": self.xi,
+            "max_goals": self.max_goals,
+        }
+
+
+def make_xg_blend_fitter(w: float) -> Any:
+    """Return a ScorelineFitter bound to blend weight ``w`` (for walk_forward / backtest)."""
+
+    def fitter(
+        matches: Iterable[MatchResult],
+        *,
+        ref_date: datetime,
+        xi: float = DEFAULT_XI,
+        max_goals: int = DEFAULT_MAX_GOALS,
+    ) -> Any:
+        return XgBlendModel.fit(matches, ref_date=ref_date, xi=xi, max_goals=max_goals, w=w)
+
+    return fitter
