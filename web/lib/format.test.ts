@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lean1x2, leanText, pct, TIGHT_GAP } from './format'
+import { lean1x2, leanExplanation, leanText, pct, TIGHT_GAP } from './format'
 
 describe('lean1x2', () => {
   it('names a team when one side is a clear favourite', () => {
@@ -49,5 +49,31 @@ describe('leanText', () => {
 describe('pct', () => {
   it('rounds to whole percent', () => {
     expect(pct(0.544)).toBe('54%')
+  })
+})
+
+describe('leanExplanation', () => {
+  it('credits home advantage when the home side is favoured', () => {
+    const s = leanExplanation('Arsenal', 'Chelsea', 0.54, 0.27, 0.19, lean1x2(0.54, 0.27, 0.19))
+    expect(s).toContain('Arsenal (54%)')
+    expect(s).toContain('home advantage')
+  })
+
+  it('notes an away favourite overcame home advantage', () => {
+    const s = leanExplanation('Burnley', 'Man City', 0.2, 0.28, 0.52, lean1x2(0.2, 0.28, 0.52))
+    expect(s).toContain('Man City (52%)')
+    expect(s).toContain('away from home')
+  })
+
+  it('explains a tight match without naming a winner', () => {
+    const s = leanExplanation('A', 'B', 0.38, 0.34, 0.28, lean1x2(0.38, 0.34, 0.28))
+    expect(s).toContain('Too close to call')
+    expect(s).not.toContain('We lean')
+  })
+
+  it('explains a draw-led match', () => {
+    const s = leanExplanation('A', 'B', 0.25, 0.45, 0.3, lean1x2(0.25, 0.45, 0.3))
+    expect(s).toContain('Evenly matched')
+    expect(s).toContain('45%')
   })
 })

@@ -1,4 +1,4 @@
-import { lean1x2, type LeanKind } from './format'
+import { lean1x2, leanExplanation, type LeanKind } from './format'
 import type { Match, Prediction, Team } from './types'
 
 export type FixtureVM = {
@@ -12,6 +12,7 @@ export type FixtureVM = {
   leanName: string
   leanP: number
   leanKind: LeanKind
+  leanWhy: string
   pHome: number
   pDraw: number
   pAway: number
@@ -51,6 +52,7 @@ export function toFixtureVM(m: Match, p: Prediction, teams: Map<number, Team>): 
     leanName,
     leanP: lean.p,
     leanKind: lean.kind,
+    leanWhy: leanExplanation(home, away, p.p_home, p.p_draw, p.p_away, lean),
     pHome: p.p_home,
     pDraw: p.p_draw,
     pAway: p.p_away,

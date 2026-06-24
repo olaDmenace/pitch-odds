@@ -93,6 +93,7 @@ function Card({ f }: { f: FixtureVM }) {
         <span className="font-display text-ink">{leanText(f.leanName, f.leanP, f.leanKind)}</span>
         <span>O2.5 {pct(f.pOver)} · BTTS {pct(f.pBtts)}</span>
       </div>
+      <p className="text-[12px] leading-snug text-mut">{f.leanWhy}</p>
     </Link>
   )
 }

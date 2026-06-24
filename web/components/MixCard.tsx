@@ -48,6 +48,7 @@ export default function MixCard({ f }: { f: MixFixtureVM }) {
           <span className="ml-1 rounded bg-surface px-1 py-0.5 text-[10px] uppercase tracking-wide">low-conf</span>
         </span>
       </div>
+      <p className="text-[12px] leading-snug text-mut">{f.leanWhy}</p>
     </Link>
   )
 }

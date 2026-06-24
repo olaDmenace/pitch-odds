@@ -8,7 +8,7 @@ import {
   type FinishedMatch,
 } from '@/lib/queries'
 import type { Team } from '@/lib/types'
-import { outcomeChar, pct } from '@/lib/format'
+import { lean1x2, leanExplanation, outcomeChar, pct } from '@/lib/format'
 import ProbBar from '@/components/ProbBar'
 import Heatmap from '@/components/Heatmap'
 import MatchTabs from '@/components/MatchTabs'
@@ -100,6 +100,9 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
           </span>
         </h1>
         <div className="mt-6"><ProbBar home={p.p_home} draw={p.p_draw} away={p.p_away} /></div>
+        <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-mut">
+          {leanExplanation(home, away, p.p_home, p.p_draw, p.p_away, lean1x2(p.p_home, p.p_draw, p.p_away))}
+        </p>
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3.5">
           <Market k="Over / Under 2.5" yes={p.p_over_25} yesLabel="Over" noLabel="Under" color="--home" />
           <Market k="Both teams to score" yes={p.p_btts_yes} yesLabel="Yes" noLabel="No" color="--draw" />
