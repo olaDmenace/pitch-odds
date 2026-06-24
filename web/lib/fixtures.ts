@@ -1,4 +1,4 @@
-import { lean1x2 } from './format'
+import { lean1x2, type LeanKind } from './format'
 import type { Match, Prediction, Team } from './types'
 
 export type FixtureVM = {
@@ -11,6 +11,7 @@ export type FixtureVM = {
   awayCrest: string | null
   leanName: string
   leanP: number
+  leanKind: LeanKind
   pHome: number
   pDraw: number
   pAway: number
@@ -31,6 +32,14 @@ export function toFixtureVM(m: Match, p: Prediction, teams: Map<number, Team>): 
   const home = nameOf(homeTeam, m.home_team_id)
   const away = nameOf(awayTeam, m.away_team_id)
   const lean = lean1x2(p.p_home, p.p_draw, p.p_away)
+  const leanName =
+    lean.kind === 'tight'
+      ? 'Too close to call'
+      : lean.side === 'home'
+        ? home
+        : lean.side === 'away'
+          ? away
+          : 'Draw'
   return {
     id: m.id,
     compId: m.competition_id,
@@ -39,8 +48,9 @@ export function toFixtureVM(m: Match, p: Prediction, teams: Map<number, Team>): 
     away,
     homeCrest: homeTeam?.crest_url ?? null,
     awayCrest: awayTeam?.crest_url ?? null,
-    leanName: lean.side === 'home' ? home : lean.side === 'away' ? away : 'Draw',
+    leanName,
     leanP: lean.p,
+    leanKind: lean.kind,
     pHome: p.p_home,
     pDraw: p.p_draw,
     pAway: p.p_away,

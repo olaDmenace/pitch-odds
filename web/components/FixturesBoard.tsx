@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import ProbBar from './ProbBar'
 import TeamLogo from './TeamLogo'
-import { pct } from '@/lib/format'
+import { leanText, pct } from '@/lib/format'
 import type { FixtureVM } from '@/lib/fixtures'
 
 export type { FixtureVM }
@@ -90,7 +90,7 @@ function Card({ f }: { f: FixtureVM }) {
       </div>
       <ProbBar home={f.pHome} draw={f.pDraw} away={f.pAway} size="sm" />
       <div className="flex items-center justify-between text-xs text-mut">
-        <span className="font-display text-ink">{f.leanName} {pct(f.leanP)}</span>
+        <span className="font-display text-ink">{leanText(f.leanName, f.leanP, f.leanKind)}</span>
         <span>O2.5 {pct(f.pOver)} · BTTS {pct(f.pBtts)}</span>
       </div>
     </Link>

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { MixFixtureVM } from '@/lib/fixtures'
-import { pct } from '@/lib/format'
+import { leanText, pct } from '@/lib/format'
 import ProbBar from './ProbBar'
 import TeamLogo from './TeamLogo'
 
@@ -42,7 +42,7 @@ export default function MixCard({ f }: { f: MixFixtureVM }) {
       <ProbBar home={f.pHome} draw={f.pDraw} away={f.pAway} size="sm" />
 
       <div className="flex items-center justify-between text-xs text-mut">
-        <span className="font-display text-ink">{f.leanName} {pct(f.leanP)}</span>
+        <span className="font-display text-ink">{leanText(f.leanName, f.leanP, f.leanKind)}</span>
         <span>
           O2.5 {pct(f.pOver)} · BTTS {pct(f.pBtts)}
           <span className="ml-1 rounded bg-surface px-1 py-0.5 text-[10px] uppercase tracking-wide">low-conf</span>
