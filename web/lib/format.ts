@@ -28,10 +28,10 @@ export function leanText(name: string, p: number, kind: LeanKind): string {
 }
 
 // One plain-language sentence explaining the 1X2 deduction, grounded ONLY in the model's own
-// probabilities (no invented facts — the honesty contract). It also makes our home-advantage
-// "bias" explicit: a home lean credits home advantage, an away lean notes it was overcome, and a
-// tight/draw game explains why we don't name a winner (a draw rarely tops the three-way pick even
-// though draws are common).
+// probabilities (no invented facts — the honesty contract). It names the lean and states all three
+// outcome probabilities, but deliberately makes NO causal claim about *why* (e.g. "because of home
+// advantage"): the model doesn't decompose a lean into strength-vs-venue, so asserting a cause would
+// be editorializing beyond the numbers. A tight/draw game explains why we don't name a winner.
 export function leanExplanation(
   home: string,
   away: string,
@@ -50,8 +50,8 @@ export function leanExplanation(
       return `Evenly matched: a draw (${D}) is the single most likely result, so we don't favour either side.`
     case 'team':
       return lean.side === 'home'
-        ? `We lean ${home} (${H}), helped by home advantage — draw ${D}, ${away} ${A}.`
-        : `We lean ${away} (${A}) even away from home, where their edge outweighs ${home}'s home advantage — draw ${D}.`
+        ? `We lean ${home} (${H}) — draw ${D}, ${away} ${A}.`
+        : `We lean ${away} (${A}) — ${home} ${H}, draw ${D}.`
   }
 }
 

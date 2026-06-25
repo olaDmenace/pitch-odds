@@ -49,6 +49,20 @@ def test_blend_shifts_strength_toward_xg():
     assert lam1 > lam0
 
 
+def test_neutral_venue_drops_home_advantage_for_blend():
+    # w=1 takes the blend's own lambdas() (not the DC delegate), so it needs the neutral path too.
+    matches = _league(xg_scale_home=1.5)
+    ref = matches[-1].utc_date + timedelta(days=1)
+    model = XgBlendModel.fit(matches, ref_date=ref, w=1.0)
+    assert model.home_adv > 0
+    lam_home = model.lambdas(1, 2)[0]
+    lam_neutral, mu_neutral = model.lambdas(1, 2, neutral=True)
+    assert lam_neutral < lam_home
+    # Symmetric without a venue effect: (1 vs 2) mirrors (2 vs 1).
+    lam_ba, mu_ba = model.lambdas(2, 1, neutral=True)
+    assert np.isclose(lam_neutral, mu_ba) and np.isclose(mu_neutral, lam_ba)
+
+
 def test_blended_target_uses_goals_when_xg_missing_else_blends():
     start = datetime(2025, 1, 1, tzinfo=UTC)
     matches = [

@@ -142,13 +142,17 @@ class XgBlendModel:
     def knows_team(self, team_id: int) -> bool:
         return team_id in self.attack
 
-    def lambdas(self, home_team_id: int, away_team_id: int) -> tuple[float, float]:
-        lam = np.exp(self.attack[home_team_id] + self.defense[away_team_id] + self.home_adv)
+    def lambdas(
+        self, home_team_id: int, away_team_id: int, *, neutral: bool = False
+    ) -> tuple[float, float]:
+        # Neutral venue (World Cup / Euros): drop the home advantage — see DixonColesModel.lambdas.
+        home_adv = 0.0 if neutral else self.home_adv
+        lam = np.exp(self.attack[home_team_id] + self.defense[away_team_id] + home_adv)
         mu = np.exp(self.attack[away_team_id] + self.defense[home_team_id])
         return float(lam), float(mu)
 
-    def predict(self, home_team_id: int, away_team_id: int) -> Prediction:
-        lam, mu = self.lambdas(home_team_id, away_team_id)
+    def predict(self, home_team_id: int, away_team_id: int, *, neutral: bool = False) -> Prediction:
+        lam, mu = self.lambdas(home_team_id, away_team_id, neutral=neutral)
         matrix = score_matrix(lam, mu, self.rho, self.max_goals)
         return Prediction(home_team_id, away_team_id, lam, mu, matrix, derive_markets(matrix))
 

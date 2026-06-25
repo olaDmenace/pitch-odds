@@ -90,6 +90,22 @@ def test_fit_recovers_team_ordering_and_home_edge():
     assert mk["p_home"] > mk["p_away"]
 
 
+def test_neutral_venue_drops_home_advantage():
+    model = DixonColesModel.fit(_synthetic_league(), ref_date=datetime(2026, 1, 2, tzinfo=UTC))
+    assert model.home_adv > 0
+    lam_home, mu_home = model.lambdas(1, 3)
+    lam_neutral, mu_neutral = model.lambdas(1, 3, neutral=True)
+    # Dropping the home boost lowers the home scoring rate; the away rate is unchanged.
+    assert lam_neutral < lam_home
+    assert mu_neutral == mu_home
+    # With no venue effect the matchup is symmetric: (A vs B) mirrors (B vs A).
+    lam_ba, mu_ba = model.lambdas(3, 1, neutral=True)
+    assert abs(lam_neutral - mu_ba) < 1e-12
+    assert abs(mu_neutral - lam_ba) < 1e-12
+    # predict() threads the flag through to the matrix-derived markets.
+    assert model.predict(1, 3, neutral=True).lambda_home < model.predict(1, 3).lambda_home
+
+
 def test_l2_shrinks_attack_coefficients():
     league = _synthetic_league()
     ref = datetime(2026, 1, 2, tzinfo=UTC)

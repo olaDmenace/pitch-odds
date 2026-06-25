@@ -53,16 +53,19 @@ describe('pct', () => {
 })
 
 describe('leanExplanation', () => {
-  it('credits home advantage when the home side is favoured', () => {
+  it('names the home lean with all three numbers and makes no causal claim', () => {
     const s = leanExplanation('Arsenal', 'Chelsea', 0.54, 0.27, 0.19, lean1x2(0.54, 0.27, 0.19))
-    expect(s).toContain('Arsenal (54%)')
-    expect(s).toContain('home advantage')
+    expect(s).toContain('We lean Arsenal (54%)')
+    expect(s).toContain('Chelsea 19%')
+    expect(s).not.toContain('home advantage')
   })
 
-  it('notes an away favourite overcame home advantage', () => {
+  it('names an away lean with all three numbers and makes no causal claim', () => {
     const s = leanExplanation('Burnley', 'Man City', 0.2, 0.28, 0.52, lean1x2(0.2, 0.28, 0.52))
-    expect(s).toContain('Man City (52%)')
-    expect(s).toContain('away from home')
+    expect(s).toContain('We lean Man City (52%)')
+    expect(s).toContain('Burnley 20%')
+    expect(s).not.toContain('home advantage')
+    expect(s).not.toContain('away from home')
   })
 
   it('explains a tight match without naming a winner', () => {

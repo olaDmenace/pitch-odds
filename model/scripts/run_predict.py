@@ -53,6 +53,12 @@ COLD_START_L2 = 3.0
 UPCOMING_STATUSES = ("SCHEDULED", "TIMED")
 _PAGE = 1000
 
+# Competitions played at neutral venues, where the "home" label is only seeding/scheduling — the
+# fitted home advantage must not be applied to their fixtures (FIFA World Cup, UEFA Euros). The
+# tournament simulator already zeroes home advantage for knockout ties; this does the same for the
+# per-match predictions the fixtures and match pages read.
+NEUTRAL_VENUE_COMPETITIONS = frozenset({2000, 2018})
+
 
 def _parse_dt(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -158,13 +164,14 @@ def predict_competition(
     )
     model_run_id = run["id"]
 
+    neutral = competition_id in NEUTRAL_VENUE_COMPETITIONS
     upcoming = _fetch_matches(db, competition_id, UPCOMING_STATUSES)
     rows, skipped = [], 0
     for m in upcoming:
         if not (model.knows_team(m["home_team_id"]) and model.knows_team(m["away_team_id"])):
             skipped += 1  # a team with no fitted history yet (cold start)
             continue
-        pred = model.predict(m["home_team_id"], m["away_team_id"])
+        pred = model.predict(m["home_team_id"], m["away_team_id"], neutral=neutral)
         rows.append(_prediction_row(m["id"], model_run_id, pred))
 
     upsert(db, "predictions", rows, on_conflict="match_id,model_run_id")
