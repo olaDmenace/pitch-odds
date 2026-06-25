@@ -83,10 +83,17 @@ jobs:
       - name: Ingest (throttled football-data -> Supabase)
         run: uv run python scripts/run_ingest.py
 
+      - name: Refresh xG (Understat current season -> match_xg)
+        # Understat serves match xG from a plain-HTTP JSON endpoint, so this runs unattended.
+        # Current season only (--seasons 1) keeps newly-finished matches' xG fresh for the
+        # adopted leagues; the 3-season backfill was a one-time job. Best-effort: a transient
+        # Understat hiccup must not block the prediction pipeline.
+        run: uv run python scripts/run_ingest_xg.py --seasons 1 || echo "xG refresh failed; continuing with existing match_xg"
+
       - name: Score resolved predictions (live track record)
         run: uv run python scripts/score_predictions.py
 
-      - name: Predict (fit Dixon-Coles, write predictions)
+      - name: Predict (fit Dixon-Coles + xG blend, write predictions)
         run: uv run python scripts/run_predict.py
 
       - name: Reasoning (Claude explanations)

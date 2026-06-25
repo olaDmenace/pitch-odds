@@ -1,0 +1,36 @@
+{
+  "teams": {},
+  "players": [],
+  "dates": [
+    {
+      "id": "1",
+      "isResult": true,
+      "datetime": "2024-08-17 14:00:00",
+      "h": {"id": "88", "title": "Manchester City", "short_title": "MCI"},
+      "a": {"id": "80", "title": "Chelsea", "short_title": "CHE"},
+      "goals": {"h": "2", "a": "0"},
+      "xG": {"h": "2.31", "a": "0.74"},
+      "forecast": {"w": "0.7", "d": "0.2", "l": "0.1"}
+    },
+    {
+      "id": "2",
+      "isResult": true,
+      "datetime": "2024-08-18 16:30:00",
+      "h": {"id": "138", "title": "Atlético Madrid", "short_title": "ATL"},
+      "a": {"id": "148", "title": "Sevilla", "short_title": "SEV"},
+      "goals": {"h": "1", "a": "1"},
+      "xG": {"h": "1.10", "a": "1.42"},
+      "forecast": {"w": "0.4", "d": "0.3", "l": "0.3"}
+    },
+    {
+      "id": "3",
+      "isResult": false,
+      "datetime": "2025-05-01 19:00:00",
+      "h": {"id": "88", "title": "Manchester City", "short_title": "MCI"},
+      "a": {"id": "148", "title": "Sevilla", "short_title": "SEV"},
+      "goals": {"h": null, "a": null},
+      "xG": {"h": null, "a": null},
+      "forecast": null
+    }
+  ]
+}

@@ -10,22 +10,39 @@ never touches football-data.org (HANDOVER.md §6, §9).
 
 from __future__ import annotations
 
+import json
 import logging
 import sys
 from datetime import UTC, datetime
+from pathlib import Path
 
 from supabase import Client
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client, upsert
+from pitchodds.eval.runner import fetch_match_xg
 from pitchodds.model.dixon_coles import (
     DEFAULT_XI,
     MODEL_VERSION,
     DixonColesModel,
     MatchResult,
 )
+from pitchodds.model.xg_blend import XgBlendModel
 
 logger = logging.getLogger("pitchodds.predict")
+
+# Per-competition goals<->xG blend weights, chosen by the pre-registered §6 experiment
+# (scripts/experiment_xg.py -> data/xg_weights.json). Only competitions whose blend cleared the
+# RPS + Brier gate carry w>0; everything else fits the plain Dixon-Coles control.
+_XG_WEIGHTS = Path(__file__).resolve().parents[1] / "data" / "xg_weights.json"
+
+
+def _load_xg_weights() -> dict[int, float]:
+    if not _XG_WEIGHTS.exists():
+        return {}
+    raw = json.loads(_XG_WEIGHTS.read_text(encoding="utf-8"))
+    return {int(k): float(v) for k, v in raw.items() if float(v) > 0.0}
+
 
 # Need at least this many finished matches to fit at all. Below COLD_START_FINISHED the fit
 # is cold-start: we still predict (so the fixtures appear) but regularise hard with an L2
@@ -82,7 +99,9 @@ def _prediction_row(match_id: int, model_run_id: int, pred) -> dict:
     }
 
 
-def predict_competition(db: Client, competition_id: int, ref_date: datetime) -> None:
+def predict_competition(
+    db: Client, competition_id: int, ref_date: datetime, blend_w: float = 0.0
+) -> None:
     finished = _fetch_matches(db, competition_id, ("FINISHED",))
     finished = [m for m in finished if m["home_goals"] is not None and m["away_goals"] is not None]
 
@@ -95,6 +114,9 @@ def predict_competition(db: Client, competition_id: int, ref_date: datetime) -> 
         )
         return
 
+    # For an adopted competition, attach each training match's xG so the blend can fit on
+    # w*xG + (1-w)*goals. Upcoming (unplayed) matches need no xG — predict() uses only strengths.
+    xg = fetch_match_xg(db, [m["id"] for m in finished]) if blend_w > 0.0 else {}
     results = [
         MatchResult(
             home_team_id=m["home_team_id"],
@@ -102,11 +124,24 @@ def predict_competition(db: Client, competition_id: int, ref_date: datetime) -> 
             home_goals=m["home_goals"],
             away_goals=m["away_goals"],
             utc_date=_parse_dt(m["utc_date"]),
+            xg_home=xg.get(m["id"], (None, None))[0],
+            xg_away=xg.get(m["id"], (None, None))[1],
         )
         for m in finished
     ]
     l2 = COLD_START_L2 if len(results) < COLD_START_FINISHED else 0.0
-    model = DixonColesModel.fit(results, ref_date=ref_date, xi=DEFAULT_XI, l2=l2)
+    if blend_w > 0.0:
+        n_xg = sum(1 for r in results if r.xg_home is not None)
+        model = XgBlendModel.fit(results, ref_date=ref_date, xi=DEFAULT_XI, l2=l2, w=blend_w)
+        logger.info(
+            "Competition %d: xG blend w=%.2f (%d/%d training matches have xG)",
+            competition_id,
+            blend_w,
+            n_xg,
+            len(results),
+        )
+    else:
+        model = DixonColesModel.fit(results, ref_date=ref_date, xi=DEFAULT_XI, l2=l2)
 
     run = (
         db.table("model_runs")
@@ -157,8 +192,9 @@ def main() -> None:
     # so re-predicting one competition doesn't regenerate every league's predictions.
     arg_ids = [int(a) for a in sys.argv[1:]]
     competition_ids = arg_ids or all_ids
+    xg_weights = _load_xg_weights()
     for competition_id in sorted(competition_ids):
-        predict_competition(db, competition_id, ref_date)
+        predict_competition(db, competition_id, ref_date, xg_weights.get(competition_id, 0.0))
 
 
 if __name__ == "__main__":

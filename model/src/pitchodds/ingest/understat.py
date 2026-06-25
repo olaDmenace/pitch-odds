@@ -1,18 +1,18 @@
-"""Throttled Understat client + pure datesData parser (xG per match).
+"""Throttled Understat client + JSON parser (xG per match).
 
-Understat embeds each league-season's matches in a script as ``var datesData = JSON.parse('...')``.
-The string is a JS string literal that escapes quotes and non-ASCII bytes as ``\\xHH``; we decode
-those (unicode_escape then re-interpret as UTF-8) before json.loads. Each played match
-(``isResult``) yields one source-neutral XgRow. Plain HTTP, so this runs unattended in CI -- the
-whole reason we use Understat over FBref. The client throttles politely and caches pages on disk.
+Understat serves each league-season's matches from a JSON endpoint,
+``GET /getLeagueData/{league}/{year}``, which returns ``{teams, players, dates}``. The endpoint
+only answers requests carrying the ``X-Requested-With: XMLHttpRequest`` header its own front-end
+sends (otherwise it 404s), so the client always sends it. Each played match (``isResult``) in
+``dates`` yields one source-neutral XgRow. Plain HTTP -> runs unattended in CI, the whole reason
+we use Understat over FBref. The client throttles politely and caches responses on disk.
 """
 
 from __future__ import annotations
 
 import json
-import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -21,21 +21,10 @@ import httpx
 from .xg_types import XgRow
 
 UNDERSTAT_BASE = "https://understat.com"
-_DATES = re.compile(r"datesData\s*=\s*JSON\.parse\('(.+?)'\)\s*;", re.DOTALL)
 
 
-def _decode(raw: str) -> str:
-    """Decode Understat's \\xHH-escaped JS string literal into real UTF-8 text."""
-    return raw.encode("utf-8").decode("unicode_escape").encode("latin-1").decode("utf-8")
-
-
-def parse_dates_data(html: str) -> list[XgRow]:
-    """Parse an Understat league page into played-match XgRows."""
-    m = _DATES.search(html)
-    if not m:
-        return []
-    data: Any = json.loads(_decode(m.group(1)))
-    matches = data if isinstance(data, list) else [x for v in data.values() for x in v]
+def parse_matches(matches: Iterable[dict[str, Any]]) -> list[XgRow]:
+    """Turn Understat ``dates`` match dicts into played-match XgRows."""
     out: list[XgRow] = []
     for mt in matches:
         if not mt.get("isResult"):
@@ -53,6 +42,13 @@ def parse_dates_data(html: str) -> list[XgRow]:
         except (KeyError, TypeError, ValueError):
             continue
     return out
+
+
+def parse_league_data(text: str) -> list[XgRow]:
+    """Parse a ``getLeagueData`` JSON payload into played-match XgRows."""
+    data: Any = json.loads(text)
+    dates = data["dates"] if isinstance(data, dict) else data
+    return parse_matches(dates)
 
 
 class UnderstatClient:
@@ -76,7 +72,10 @@ class UnderstatClient:
         self._last_request_at: float | None = None
         self._http = httpx.Client(
             base_url=UNDERSTAT_BASE,
-            headers={"User-Agent": "pitchodds/1.0 (+research; contact via repo)"},
+            headers={
+                "User-Agent": "pitchodds/1.0 (+research; contact via repo)",
+                "X-Requested-With": "XMLHttpRequest",
+            },
             timeout=30.0,
             transport=transport,
             follow_redirects=True,
@@ -95,10 +94,10 @@ class UnderstatClient:
                 self._sleep(wait)
         self._last_request_at = self._monotonic()
 
-    def get_html(self, path: str) -> str:
+    def get_text(self, path: str) -> str:
         cache_file = None
         if self._cache_dir is not None:
-            cache_file = self._cache_dir / (path.strip("/").replace("/", "_") + ".html")
+            cache_file = self._cache_dir / (path.strip("/").replace("/", "_") + ".json")
             if cache_file.exists():
                 return cache_file.read_text(encoding="utf-8")
         for attempt in range(self._max_retries + 1):
@@ -118,4 +117,4 @@ class UnderstatClient:
         raise RuntimeError(f"Exhausted retries for {path}")  # pragma: no cover
 
     def league_season(self, league: str, year: int) -> list[XgRow]:
-        return parse_dates_data(self.get_html(f"/league/{league}/{year}"))
+        return parse_league_data(self.get_text(f"/getLeagueData/{league}/{year}"))

@@ -24,6 +24,28 @@ _XREF = Path(__file__).resolve().parents[1] / "data" / "xg_team_xref.csv"
 _CACHE = Path(__file__).resolve().parents[1] / ".understat_cache"
 
 
+def _competition_teams(db, competition_id: int) -> dict[int, str]:
+    """{team_id: name} restricted to teams that actually play in this competition.
+
+    Matching against *all* teams produces cross-competition mismaps (e.g. Serie A "Inter"
+    fuzzed to a Brazilian club). The roster is exactly the team ids appearing in this
+    competition's matches.
+    """
+    rows = (
+        db.table("matches")
+        .select("home_team_id, away_team_id")
+        .eq("competition_id", competition_id)
+        .execute()
+        .data
+    )
+    ids = {r["home_team_id"] for r in rows} | {r["away_team_id"] for r in rows}
+    ids.discard(None)
+    if not ids:
+        return {}
+    teams = db.table("teams").select("id, name").in_("id", list(ids)).execute().data
+    return {t["id"]: t["name"] for t in teams}
+
+
 def main() -> None:
     db = make_client(Settings.from_env())
     arg_ids = [int(a) for a in sys.argv[1:]]
@@ -51,9 +73,7 @@ def main() -> None:
         for cid in comp_ids:
             if cid not in UNDERSTAT_LEAGUES:
                 continue
-            teams = {
-                t["id"]: t["name"] for t in db.table("teams").select("id, name").execute().data
-            }
+            teams = _competition_teams(db, cid)
             rows = us.league_season(UNDERSTAT_LEAGUES[cid], year)
             names = sorted({n for r in rows for n in (r.home_team, r.away_team)})
             for p in propose_crosswalk(names, teams, competition_id=cid):

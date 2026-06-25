@@ -1,0 +1,97 @@
+football_data_id,source_name,competition_id,our_name,score
+57,Arsenal,2021,Arsenal FC,1.0
+58,Aston Villa,2021,Aston Villa FC,1.0
+1044,Bournemouth,2021,AFC Bournemouth,0.846
+402,Brentford,2021,Brentford FC,1.0
+397,Brighton,2021,Brighton & Hove Albion FC,0.533
+328,Burnley,2021,Burnley FC,1.0
+61,Chelsea,2021,Chelsea FC,1.0
+354,Crystal Palace,2021,Crystal Palace FC,1.0
+62,Everton,2021,Everton FC,1.0
+63,Fulham,2021,Fulham FC,1.0
+341,Leeds,2021,Leeds United FC,0.588
+64,Liverpool,2021,Liverpool FC,1.0
+65,Manchester City,2021,Manchester City FC,1.0
+66,Manchester United,2021,Manchester United FC,1.0
+67,Newcastle United,2021,Newcastle United FC,1.0
+351,Nottingham Forest,2021,Nottingham Forest FC,1.0
+71,Sunderland,2021,Sunderland AFC,1.0
+73,Tottenham,2021,Tottenham Hotspur FC,0.692
+563,West Ham,2021,West Ham United FC,0.696
+76,Wolverhampton Wanderers,2021,Wolverhampton Wanderers FC,1.0
+263,Alaves,2014,Deportivo Alavés,0.545
+77,Athletic Club,2014,Athletic Club,1.0
+78,Atletico Madrid,2014,Club Atlético de Madrid,0.789
+81,Barcelona,2014,FC Barcelona,0.857
+558,Celta Vigo,2014,RC Celta de Vigo,0.769
+285,Elche,2014,Elche CF,1.0
+80,Espanyol,2014,RCD Espanyol de Barcelona,0.485
+82,Getafe,2014,Getafe CF,1.0
+298,Girona,2014,Girona FC,1.0
+88,Levante,2014,Levante UD,0.824
+89,Mallorca,2014,RCD Mallorca,0.8
+79,Osasuna,2014,CA Osasuna,0.824
+87,Rayo Vallecano,2014,Rayo Vallecano de Madrid,0.737
+90,Real Betis,2014,Real Betis Balompié,0.69
+86,Real Madrid,2014,Real Madrid CF,1.0
+1048,Real Oviedo,2014,Real Oviedo,1.0
+92,Real Sociedad,2014,Real Sociedad de Fútbol,1.0
+559,Sevilla,2014,Sevilla FC,1.0
+95,Valencia,2014,Valencia CF,1.0
+94,Villarreal,2014,Villarreal CF,1.0
+16,Augsburg,2002,FC Augsburg,0.842
+3,Bayer Leverkusen,2002,Bayer 04 Leverkusen,0.914
+5,Bayern Munich,2002,FC Bayern München,0.8
+4,Borussia Dortmund,2002,Borussia Dortmund,1.0
+18,Borussia M.Gladbach,2002,Borussia Mönchengladbach,0.837
+19,Eintracht Frankfurt,2002,Eintracht Frankfurt,1.0
+1,FC Cologne,2002,1. FC Köln,0.6
+44,FC Heidenheim,2002,1. FC Heidenheim 1846,0.765
+17,Freiburg,2002,SC Freiburg,0.842
+7,Hamburger SV,2002,Hamburger SV,1.0
+2,Hoffenheim,2002,TSG 1899 Hoffenheim,0.69
+15,Mainz 05,2002,1. FSV Mainz 05,0.696
+721,RasenBallsport Leipzig,2002,RB Leipzig,0.625
+20,St. Pauli,2002,FC St. Pauli 1910,0.692
+28,Union Berlin,2002,1. FC Union Berlin,0.8
+10,VfB Stuttgart,2002,VfB Stuttgart,1.0
+12,Werder Bremen,2002,SV Werder Bremen,0.897
+11,Wolfsburg,2002,VfL Wolfsburg,0.818
+98,AC Milan,2019,AC Milan,1.0
+102,Atalanta,2019,Atalanta BC,0.842
+103,Bologna,2019,Bologna FC 1909,0.636
+104,Cagliari,2019,Cagliari Calcio,0.696
+7397,Como,2019,Como 1907,0.615
+457,Cremonese,2019,US Cremonese,0.857
+99,Fiorentina,2019,ACF Fiorentina,0.833
+107,Genoa,2019,Genoa CFC,0.714
+108,Inter,2019,FC Internazionale Milano,1.0
+109,Juventus,2019,Juventus FC,1.0
+110,Lazio,2019,SS Lazio,0.769
+5890,Lecce,2019,US Lecce,0.769
+113,Napoli,2019,SSC Napoli,0.75
+112,Parma Calcio 1913,2019,Parma Calcio 1913,1.0
+487,Pisa,2019,AC Pisa 1909,0.5
+100,Roma,2019,AS Roma,0.727
+471,Sassuolo,2019,US Sassuolo Calcio,0.615
+586,Torino,2019,Torino FC,1.0
+115,Udinese,2019,Udinese Calcio,0.667
+450,Verona,2019,Hellas Verona FC,0.632
+532,Angers,2015,Angers SCO,0.75
+519,Auxerre,2015,AJ Auxerre,0.824
+512,Brest,2015,Stade Brestois 29,0.455
+533,Le Havre,2015,Le Havre AC,0.842
+546,Lens,2015,Racing Club de Lens,1.0
+521,Lille,2015,Lille OSC,0.714
+525,Lorient,2015,FC Lorient,0.824
+523,Lyon,2015,Olympique Lyonnais,1.0
+516,Marseille,2015,Olympique de Marseille,0.581
+545,Metz,2015,FC Metz,0.727
+548,Monaco,2015,AS Monaco FC,0.8
+543,Nantes,2015,FC Nantes,0.8
+522,Nice,2015,OGC Nice,0.667
+1045,Paris FC,2015,Paris FC,1.0
+524,Paris Saint Germain,2015,Paris Saint-Germain FC,0.947
+529,Rennes,2015,Stade Rennais FC 1901,1.0
+576,Strasbourg,2015,RC Strasbourg Alsace,0.667
+511,Toulouse,2015,Toulouse FC,1.0

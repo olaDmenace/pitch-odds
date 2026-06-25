@@ -56,6 +56,7 @@ class XgBlendModel:
         rho: float,
         xi: float,
         max_goals: int = DEFAULT_MAX_GOALS,
+        w: float = 1.0,
     ) -> None:
         self.attack = attack
         self.defense = defense
@@ -63,6 +64,7 @@ class XgBlendModel:
         self.rho = rho
         self.xi = xi
         self.max_goals = max_goals
+        self.w = w
         self.team_ids = sorted(attack)
 
     @classmethod
@@ -135,7 +137,7 @@ class XgBlendModel:
             return -float((weights * np.log(t)).sum())
 
         rho = float(minimize_scalar(neg_ll_rho, bounds=(-0.5, 0.5), method="bounded").x)
-        return cls(attack, defense, home_adv, rho, xi, max_goals)
+        return cls(attack, defense, home_adv, rho, xi, max_goals, w=w)
 
     def knows_team(self, team_id: int) -> bool:
         return team_id in self.attack
@@ -158,6 +160,7 @@ class XgBlendModel:
             "rho": self.rho,
             "xi": self.xi,
             "max_goals": self.max_goals,
+            "blend_w": self.w,
         }
 
 
