@@ -1,3 +1,4 @@
 
 # FBref page cache (manually-fetched HTML; not source)
 .fbref_cache/
+.understat_cache/

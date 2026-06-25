@@ -1,10 +1,10 @@
-"""Ingest FBref xG -> match_xg (idempotent on match_id).
+"""Ingest Understat xG -> match_xg (idempotent on match_id).
 
 Run from model/:  uv run python scripts/run_ingest_xg.py [--seasons N] [competition_id ...]
 
-For each competition and season, scrape the FBref match-log, map squad names via the verified
-crosswalk, join to our FINISHED matches by team-pair + date (+/-1 day), and upsert match_xg. Every
-unmapped/unmatched FBref row is logged (count + a sample) so coverage gaps are visible.
+For each Understat-covered league and season, fetch the league page, map titles via the verified
+crosswalk, join to our FINISHED matches by team-pair + date (+/-1 day), and upsert match_xg
+(source='understat'). Every unmapped/unmatched row is logged. Plain HTTP -> runs unattended in CI.
 """
 
 from __future__ import annotations
@@ -19,13 +19,13 @@ from supabase import Client
 from pitchodds.config import Settings
 from pitchodds.db import make_client, upsert
 from pitchodds.ingest.crosswalk import load_crosswalk
-from pitchodds.ingest.fbref import FbrefClient
-from pitchodds.ingest.fbref_paths import FBREF_COMPS, match_log_path, recent_seasons
+from pitchodds.ingest.understat import UnderstatClient
+from pitchodds.ingest.understat_leagues import UNDERSTAT_LEAGUES, season_start_year
 from pitchodds.ingest.xg_join import OurMatch, join_xg
 
 logger = logging.getLogger("pitchodds.ingest_xg")
-_XREF = Path(__file__).resolve().parents[1] / "data" / "fbref_team_xref.csv"
-_CACHE = Path(__file__).resolve().parents[1] / ".fbref_cache"
+_XREF = Path(__file__).resolve().parents[1] / "data" / "xg_team_xref.csv"
+_CACHE = Path(__file__).resolve().parents[1] / ".understat_cache"
 
 
 def _our_matches(db: Client, competition_id: int) -> list[OurMatch]:
@@ -56,41 +56,39 @@ def main() -> None:
         i = args.index("--seasons")
         n_seasons = int(args[i + 1])
         args = args[:i] + args[i + 2 :]
-    comp_ids = [int(a) for a in args] or list(FBREF_COMPS)
+    comp_ids = [int(a) for a in args] or list(UNDERSTAT_LEAGUES)
 
     xref = load_crosswalk(_XREF)
     db = make_client(Settings.from_env())
-    with FbrefClient(cache_dir=_CACHE) as fb:
+    now = datetime.now(UTC)
+    latest = season_start_year(year=now.year, month=now.month)
+    with UnderstatClient(cache_dir=_CACHE) as us:
         for cid in comp_ids:
-            if cid not in FBREF_COMPS:
+            if cid not in UNDERSTAT_LEAGUES:
                 continue
-            fbref_comp_id, slug = FBREF_COMPS[cid]
+            league = UNDERSTAT_LEAGUES[cid]
             ours = _our_matches(db, cid)
             rows: list[dict] = []
             unmatched_total = 0
-            now = datetime.now(UTC)
-            for season in recent_seasons(cid, n_seasons, year=now.year, month=now.month):
-                fb_rows = fb.match_log(match_log_path(fbref_comp_id, slug, season))
-                matched, unmatched = join_xg(fb_rows, ours, xref, competition_id=cid)
+            for year in range(latest - n_seasons + 1, latest + 1):
+                xg_rows = us.league_season(league, year)
+                matched, unmatched = join_xg(xg_rows, ours, xref, competition_id=cid)
                 rows.extend(matched)
                 unmatched_total += len(unmatched)
                 if unmatched:
-                    sample = unmatched[0]["row"]
+                    s = unmatched[0]["row"]
                     logger.warning(
-                        "comp %d %s: %d unmatched (e.g. %s vs %s %s)",
+                        "comp %d %d: %d unmatched (e.g. %s vs %s %s)",
                         cid,
-                        season,
+                        year,
                         len(unmatched),
-                        sample.home_team,
-                        sample.away_team,
-                        sample.date,
+                        s.home_team,
+                        s.away_team,
+                        s.date,
                     )
             n = upsert(db, "match_xg", rows, on_conflict="match_id")
             logger.info(
-                "comp %d: upserted %d xG rows (%d unmatched across seasons)",
-                cid,
-                n,
-                unmatched_total,
+                "comp %d (%s): upserted %d xG rows (%d unmatched)", cid, league, n, unmatched_total
             )
 
 

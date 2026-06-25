@@ -22,7 +22,8 @@ def test_propose_matches_obvious_names():
 def test_load_crosswalk_round_trips(tmp_path):
     csv = tmp_path / "xref.csv"
     csv.write_text(
-        "football_data_id,source_name,competition_id\n65,Manchester City,2021\n57,Arsenal FC,2021\n",
+        "football_data_id,source_name,competition_id\n"
+        "65,Manchester City,2021\n57,Arsenal FC,2021\n",
         encoding="utf-8",
     )
     xref = load_crosswalk(csv)
