@@ -56,9 +56,9 @@ def propose_crosswalk(
 
 
 def load_crosswalk(path: str | Path) -> dict[tuple[int, str], int]:
-    """Load the verified CSV into {(competition_id, fbref_name): football_data_id}."""
+    """Load the verified CSV into {(competition_id, source_name): football_data_id}."""
     xref: dict[tuple[int, str], int] = {}
     with open(path, newline="", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
-            xref[(int(row["competition_id"]), row["fbref_name"])] = int(row["football_data_id"])
+            xref[(int(row["competition_id"]), row["source_name"])] = int(row["football_data_id"])
     return xref
