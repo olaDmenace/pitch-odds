@@ -14,13 +14,51 @@ on:
         description: "Also run the walk-forward backtest"
         type: boolean
         default: false
+      probe_xg_source:
+        description: "Probe whether Understat xG is fetchable from GitHub runners (Cloudflare check)"
+        type: boolean
+        default: false
 
 concurrency:
   group: pipeline
   cancel-in-progress: false
 
 jobs:
+  # Opt-in diagnostic: does Understat (Cloudflare-fronted) serve real xG data to GitHub's runner
+  # IPs? Plain HTTP gets a stripped page from some IPs. This decides whether the xG ingest can run
+  # unattended in CI or needs a residential-IP / proxy fetch. Run via "Run workflow" with the box ticked.
+  xg-source-probe:
+    if: github.event.inputs.probe_xg_source == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: model
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync
+      - name: Probe Understat reachability
+        run: |
+          uv run python -c "
+          from pitchodds.ingest.understat import UnderstatClient
+          rows = UnderstatClient().league_season('EPL', 2024)
+          print(f'Understat EPL 2024-25: {len(rows)} matches parsed')
+          if rows:
+              r = rows[0]
+              print(f'  sample: {r.date} {r.home_team} {r.xg_home}-{r.xg_away} {r.away_team}')
+              print('RESULT: REACHABLE — xG ingest can run unattended in CI')
+          else:
+              print('RESULT: BLOCKED — Cloudflare strips data from GitHub IPs; needs another fetch path')
+          "
+
   pipeline:
+    # Skip the full pipeline when this dispatch is only probing the xG source.
+    if: github.event.inputs.probe_xg_source != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
