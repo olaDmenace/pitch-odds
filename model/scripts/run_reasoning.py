@@ -116,6 +116,9 @@ def main() -> None:
     llm = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from the environment
     names = _team_names(db)
 
+    # Newest first: every re-predict creates fresh prediction rows, so the unexplained set
+    # accumulates across runs. Highest id == latest run, which is what the site shows — explain
+    # those before older, superseded predictions no page reads.
     pending = (
         db.table("predictions")
         .select(
@@ -123,6 +126,7 @@ def main() -> None:
             "p_over_25, p_btts_yes"
         )
         .is_("reasoning", "null")
+        .order("id", desc=True)
         .limit(limit)
         .execute()
         .data
