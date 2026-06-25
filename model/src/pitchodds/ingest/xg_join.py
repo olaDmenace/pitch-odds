@@ -1,9 +1,9 @@
-"""Pure join of FBref match-log rows to our matches.
+"""Pure join of xG-source rows to our matches.
 
-Map FBref squad names -> our team ids via the crosswalk, then match each FBref row to one of our
-matches by (home_team_id, away_team_id) and a date within +/-1 day (FBref/our kickoff dates can
-differ by a day across timezones). Rows that can't be mapped or matched are returned separately so
-the caller can log them -- they are never silently dropped (correctness rule).
+Map source team names -> our team ids via the crosswalk, then match each row to one of our matches
+by (home_team_id, away_team_id) and a date within +/-1 day (source/our kickoff dates can differ by
+a day across timezones). Rows that can't be mapped or matched are returned separately so the caller
+can log them -- they are never silently dropped (correctness rule).
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 
-from .fbref import MatchLogRow
+from .xg_types import XgRow
 
 
 @dataclass(frozen=True)
@@ -29,7 +29,7 @@ def _d(s: str) -> date:
 
 
 def join_xg(
-    fbref_rows: Sequence[MatchLogRow],
+    rows: Sequence[XgRow],
     our_matches: Sequence[OurMatch],
     xref: Mapping[tuple[int, str], int],
     *,
@@ -42,7 +42,7 @@ def join_xg(
 
     matched: list[dict] = []
     unmatched: list[dict] = []
-    for r in fbref_rows:
+    for r in rows:
         hid = xref.get((competition_id, r.home_team))
         aid = xref.get((competition_id, r.away_team))
         if hid is None or aid is None:

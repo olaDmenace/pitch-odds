@@ -11,22 +11,16 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
 
 import httpx
 
+from .xg_types import XgRow
+
 FBREF_BASE = "https://fbref.com"
 
-
-@dataclass(frozen=True)
-class MatchLogRow:
-    date: str  # ISO yyyy-mm-dd as printed by FBref
-    home_team: str
-    away_team: str
-    xg_home: float
-    xg_away: float
+MatchLogRow = XgRow  # back-compat alias: FBref rows are the shared XgRow shape
 
 
 class _MatchLogParser(HTMLParser):
@@ -73,7 +67,7 @@ def parse_match_log(html: str) -> list[MatchLogRow]:
             continue  # unplayed / non-data row
         try:
             out.append(
-                MatchLogRow(
+                XgRow(
                     date=c["date"],
                     home_team=c["home_team"],
                     away_team=c["away_team"],
