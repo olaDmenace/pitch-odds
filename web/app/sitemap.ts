@@ -9,14 +9,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date()
   const [codes, fixtures] = await Promise.all([getTournamentCodes(), getUpcomingFixtures()])
 
-  const statics: MetadataRoute.Sitemap = ['', '/results', '/calibration', '/about', '/mix'].map(
-    (p) => ({
-      url: `${SITE}${p}`,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: p === '' ? 1 : 0.7,
-    }),
-  )
+  const statics: MetadataRoute.Sitemap = [
+    '',
+    '/teams',
+    '/results',
+    '/calibration',
+    '/about',
+    '/mix',
+  ].map((p) => ({
+    url: `${SITE}${p}`,
+    lastModified: now,
+    changeFrequency: 'daily',
+    priority: p === '' ? 1 : 0.7,
+  }))
+  // Team pages for sides with an upcoming fixture (the indexable, currently-relevant ones).
+  const teamIds = new Set<number>()
+  for (const { match } of fixtures) {
+    if (match.home_team_id) teamIds.add(match.home_team_id)
+    if (match.away_team_id) teamIds.add(match.away_team_id)
+  }
+  const teamPages: MetadataRoute.Sitemap = [...teamIds].map((tid) => ({
+    url: `${SITE}/team/${tid}`,
+    lastModified: now,
+    changeFrequency: 'weekly',
+    priority: 0.5,
+  }))
   const competitions: MetadataRoute.Sitemap = codes.map((c) => ({
     url: `${SITE}/competition/${c}`,
     lastModified: now,
@@ -31,5 +48,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }))
 
-  return [...statics, ...competitions, ...matches]
+  return [...statics, ...competitions, ...teamPages, ...matches]
 }

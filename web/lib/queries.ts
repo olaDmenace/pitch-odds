@@ -324,6 +324,64 @@ export const getFixturesByIds = cache(async (ids: number[]): Promise<MixFixtureV
   return out
 })
 
+export type TeamScore = {
+  match_id: number
+  p_home: number
+  p_draw: number
+  p_away: number
+  home_goals: number
+  away_goals: number
+  hit_1x2: boolean
+  outcome_1x2: string
+}
+export type TeamFixturesData = {
+  upcoming: { match: Match; pred: Prediction }[]
+  results: { match: Match; score: TeamScore }[]
+}
+
+// A team's upcoming fixtures (with their latest prediction) and recently resolved matches (with the
+// leak-free pre-match score). Powers /team/[id].
+export const getTeamFixtures = cache(async (teamId: number): Promise<TeamFixturesData> => {
+  const db = supabase()
+  const { data: matches } = await db
+    .from('matches')
+    .select('*')
+    .or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`)
+    .order('utc_date', { ascending: true })
+    .limit(800)
+  const ms = (matches ?? []) as Match[]
+  const upcomingMatches = ms.filter((m) => m.status === 'SCHEDULED' || m.status === 'TIMED')
+  const finishedMatches = ms
+    .filter((m) => m.status === 'FINISHED' && m.home_goals !== null)
+    .slice(-12)
+    .reverse()
+  const upIds = upcomingMatches.map((m) => m.id)
+  const finIds = finishedMatches.map((m) => m.id)
+
+  const [predsRes, scoresRes] = await Promise.all([
+    upIds.length
+      ? db.from('predictions').select('*').in('match_id', upIds).order('created_at', { ascending: false })
+      : Promise.resolve({ data: [] as Prediction[] }),
+    finIds.length
+      ? db.from('prediction_scores').select('*').in('match_id', finIds)
+      : Promise.resolve({ data: [] as TeamScore[] }),
+  ])
+  const latestPred = new Map<number, Prediction>()
+  for (const p of predsRes.data ?? [])
+    if (!latestPred.has(p.match_id)) latestPred.set(p.match_id, p as Prediction)
+  const scoreByMatch = new Map((scoresRes.data ?? []).map((s) => [s.match_id, s as TeamScore]))
+
+  return {
+    upcoming: upcomingMatches
+      .filter((m) => latestPred.has(m.id))
+      .slice(0, 20)
+      .map((m) => ({ match: m, pred: latestPred.get(m.id)! })),
+    results: finishedMatches
+      .filter((m) => scoreByMatch.has(m.id))
+      .map((m) => ({ match: m, score: scoreByMatch.get(m.id)! })),
+  }
+})
+
 // Timestamp of the most recent prediction write — i.e. the last successful pipeline run. Powers
 // the "Updated …" freshness stamp so a silently-broken pipeline shows as stale instead of passing
 // old numbers off as current.

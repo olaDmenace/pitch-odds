@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import {
   getCompetitions,
@@ -132,12 +133,22 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
         <div className="text-xs uppercase tracking-[0.18em] text-mut">{comp}</div>
         <h1 className="mt-2.5 font-display text-[clamp(30px,8vw,46px)] font-extrabold leading-[1.02] tracking-tight sm:leading-[0.98]">
           <span className="inline-flex items-center gap-2.5">
-            <TeamLogo src={homeCrest} name={home} size={38} /> {home}
+            <TeamLogo src={homeCrest} name={home} size={38} />{' '}
+            {m.home_team_id ? (
+              <Link href={`/team/${m.home_team_id}`} className="transition hover:text-home">{home}</Link>
+            ) : (
+              home
+            )}
           </span>{' '}
           <em className="not-italic text-mut">vs</em>
           <br />
           <span className="inline-flex items-center gap-2.5 text-away">
-            <TeamLogo src={awayCrest} name={away} size={38} /> {away}
+            <TeamLogo src={awayCrest} name={away} size={38} />{' '}
+            {m.away_team_id ? (
+              <Link href={`/team/${m.away_team_id}`} className="transition hover:opacity-70">{away}</Link>
+            ) : (
+              away
+            )}
           </span>
         </h1>
         <div className="mt-6"><ProbBar home={p.p_home} draw={p.p_draw} away={p.p_away} /></div>

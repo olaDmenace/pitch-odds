@@ -6,6 +6,7 @@ import { test, expect } from '@playwright/test'
 
 const PAGES: [path: string, heading: string][] = [
   ['/', 'Fixtures'],
+  ['/teams', 'Teams'],
   ['/results', 'Results'],
   ['/calibration', 'Calibration'],
   ['/about', 'How it works'],
@@ -35,6 +36,7 @@ test('a fixture opens its match page', async ({ page }) => {
   if ((await firstCard.count()) > 0) {
     await firstCard.click()
     await expect(page).toHaveURL(/\/match\/\d+/)
-    await expect(page.getByText('vs', { exact: true }).first()).toBeVisible()
+    // The match page is dynamic (several Supabase reads); give a cold render room.
+    await expect(page.getByText('vs', { exact: true }).first()).toBeVisible({ timeout: 20_000 })
   }
 })
