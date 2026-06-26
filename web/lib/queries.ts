@@ -324,6 +324,18 @@ export const getFixturesByIds = cache(async (ids: number[]): Promise<MixFixtureV
   return out
 })
 
+// Timestamp of the most recent prediction write — i.e. the last successful pipeline run. Powers
+// the "Updated …" freshness stamp so a silently-broken pipeline shows as stale instead of passing
+// old numbers off as current.
+export const getLastUpdated = cache(async (): Promise<string | null> => {
+  const { data } = await supabase()
+    .from('predictions')
+    .select('created_at')
+    .order('created_at', { ascending: false })
+    .limit(1)
+  return data?.[0]?.created_at ?? null
+})
+
 export const getMatchWithPrediction = cache(
   async (id: number): Promise<FixtureRow | null> => {
     const db = supabase()

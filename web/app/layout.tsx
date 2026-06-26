@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import { Bricolage_Grotesque, Space_Grotesk } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
+import { Suspense } from 'react'
 import TopBar from '@/components/TopBar'
+import DataFreshness from '@/components/DataFreshness'
 import './globals.css'
 
 const bricolage = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-bricolage' })
@@ -46,6 +48,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main>{children}</main>
         <footer className="mx-auto max-w-3xl px-4 py-12 text-center text-[13px] text-mut">
           PitchOdds · shown reasoning + an honest record · not betting advice
+          <Suspense fallback={null}>
+            <DataFreshness />
+          </Suspense>
         </footer>
         <Analytics />
       </body>

@@ -166,6 +166,15 @@ def main() -> None:
         total_out,
     )
 
+    # There was work to do and every attempt failed (e.g. Anthropic credit exhausted, bad key).
+    # Exit non-zero so the pipeline marks this run failed and the alert fires — otherwise the
+    # explanations silently stop while everything else looks healthy.
+    if pending and done == 0 and failed > 0:
+        raise SystemExit(
+            f"Reasoning failed for all {failed} pending predictions — "
+            "check the Anthropic key/credit"
+        )
+
 
 if __name__ == "__main__":
     main()
