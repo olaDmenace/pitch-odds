@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { getCalibration, type ReliabilityBin } from '@/lib/queries'
+import { getCalibration, getCalibrationHistory, type ReliabilityBin } from '@/lib/queries'
 import ReliabilityChart from '@/components/ReliabilityChart'
 
 export const revalidate = 1800
@@ -36,7 +36,7 @@ function aggregate(rows: { reliability: ReliabilityBin[] }[]): ReliabilityBin[] 
 const f3 = (n: number) => n.toFixed(3)
 
 export default async function CalibrationPage() {
-  const rows = await getCalibration()
+  const [rows, history] = await Promise.all([getCalibration(), getCalibrationHistory()])
   const overall = aggregate(rows)
 
   return (
@@ -93,6 +93,38 @@ export default async function CalibrationPage() {
             </tbody>
           </table>
           </div>
+
+          {history.length >= 2 && (
+            <>
+              <h2 className="mt-9 font-display text-lg font-bold">Recent backtests</h2>
+              <p className="mt-1 max-w-[60ch] text-[13px] text-mut">
+                Each weekly walk-forward, aggregated across competitions (matches-weighted RPS vs the
+                base rate). This grows into a calibration-over-time record as more runs accrue.
+              </p>
+              <div className="no-scrollbar mt-4 overflow-x-auto">
+                <table className="w-full min-w-[360px] border-collapse text-[14px]">
+                  <thead>
+                    <tr className="border-b border-bd text-[11px] uppercase tracking-wider text-mut">
+                      <th className="py-2 text-left font-medium">Backtest run</th>
+                      <th className="py-2 px-2 text-right font-medium">matches</th>
+                      <th className="py-2 px-2 text-right font-medium">RPS</th>
+                      <th className="py-2 pl-2 text-right font-medium">base</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {history.map((h) => (
+                      <tr key={h.date} className="border-b border-bd/60">
+                        <td className="py-2.5 font-semibold tabular-nums">{h.date}</td>
+                        <td className="py-2.5 px-2 text-right tabular-nums text-mut">{h.nTest.toLocaleString()}</td>
+                        <td className={`py-2.5 px-2 text-right font-display font-bold tabular-nums ${h.modelRps < h.baseRps ? 'text-home' : ''}`}>{f3(h.modelRps)}</td>
+                        <td className="py-2.5 pl-2 text-right tabular-nums text-mut">{f3(h.baseRps)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </>
       )}
     </div>

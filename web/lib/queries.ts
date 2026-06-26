@@ -212,6 +212,29 @@ export const getCalibration = cache(async (): Promise<CalibrationRow[]> => {
     .sort((a, b) => b.nTest - a.nTest)
 })
 
+export type BacktestRun = { date: string; modelRps: number; baseRps: number; nTest: number }
+
+// Aggregate (n-weighted) model vs base RPS per backtest run date. Each weekly walk-forward adds a
+// point, so this becomes a genuine calibration-over-time record as runs accrue.
+export const getCalibrationHistory = cache(async (): Promise<BacktestRun[]> => {
+  const { data } = await supabase()
+    .from('calibration')
+    .select('run_at, n_test, model_rps, base_rps')
+  const byDate = new Map<string, { mr: number; br: number; n: number }>()
+  for (const r of data ?? []) {
+    const d = (r.run_at as string).slice(0, 10)
+    const n = (r.n_test as number) ?? 0
+    const e = byDate.get(d) ?? { mr: 0, br: 0, n: 0 }
+    e.mr += (r.model_rps as number) * n
+    e.br += (r.base_rps as number) * n
+    e.n += n
+    byDate.set(d, e)
+  }
+  return [...byDate.entries()]
+    .map(([date, e]) => ({ date, modelRps: e.mr / e.n, baseRps: e.br / e.n, nTest: e.n }))
+    .sort((a, b) => a.date.localeCompare(b.date))
+})
+
 export type ResolvedRow = {
   matchId: number
   home: string
