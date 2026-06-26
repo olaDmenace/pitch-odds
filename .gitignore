@@ -42,6 +42,11 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# playwright (e2e smoke tests)
+test-results/
+playwright-report/
+.playwright/
+
 # python (model/)
 __pycache__/
 *.py[cod]
