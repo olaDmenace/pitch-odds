@@ -234,11 +234,6 @@ function Card({ f, comp }: { f: FixtureVM; comp?: CompVM }) {
         <span className="inline-flex items-center gap-1.5 normal-case tracking-normal">
           {comp && <TeamLogo src={comp.emblem ?? null} name={comp.name} size={15} />}
           <span className="truncate max-w-[150px]">{comp?.name ?? ''}</span>
-          {comp?.lowConfidence && (
-            <span className="rounded-full border border-away/40 bg-away/10 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wider text-away-ink">
-              low conf
-            </span>
-          )}
         </span>
         <span className="whitespace-nowrap">{date} · {time}</span>
       </div>
@@ -257,6 +252,11 @@ function Card({ f, comp }: { f: FixtureVM; comp?: CompVM }) {
         <span>O2.5 {pct(f.pOver)} · BTTS {pct(f.pBtts)}</span>
       </div>
       <p className="text-[12px] leading-snug text-mut">{f.leanWhy}</p>
+      {comp?.lowConfidence && (
+        <span className="inline-flex w-fit items-center rounded-full border border-away/40 bg-away/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-away-ink">
+          low confidence
+        </span>
+      )}
     </Link>
   )
 }
