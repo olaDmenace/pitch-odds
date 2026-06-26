@@ -1,59 +1,145 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useMemo } from 'react'
 import ProbBar from './ProbBar'
 import TeamLogo from './TeamLogo'
 import { leanText, pct } from '@/lib/format'
 import type { FixtureVM } from '@/lib/fixtures'
+import {
+  filterAndSort,
+  pageCount,
+  pageSlice,
+  parseView,
+  type FixtureView,
+} from '@/lib/fixturesView'
 
 export type { FixtureVM }
-export type CompVM = { id: number; name: string; count: number; emblem?: string | null; lowConfidence?: boolean }
+export type CompVM = {
+  id: number
+  name: string
+  count: number
+  emblem?: string | null
+  lowConfidence?: boolean
+}
 
 export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; comps: CompVM[] }) {
-  const [league, setLeague] = useState<number | 'all'>('all')
-  const shown = league === 'all' ? items : items.filter((i) => i.compId === league)
-  const groups = comps.filter((c) => league === 'all' || c.id === league)
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const view = parseView((k) => searchParams.get(k))
+  const compById = useMemo(() => new Map(comps.map((c) => [c.id, c])), [comps])
+  // Freeze "now" for the session so the today/this-week filter doesn't drift between renders.
+  const now = useMemo(() => new Date(), [])
+
+  const filtered = filterAndSort(items, view, now)
+  const total = filtered.length
+  const pages = pageCount(total)
+  const page = Math.min(view.page, pages)
+  const shown = pageSlice(filtered, page)
+
+  function update(next: Partial<FixtureView>) {
+    const v = { ...view, ...next }
+    const params = new URLSearchParams(searchParams.toString())
+    const set = (k: string, val: string, def: string) =>
+      val === def ? params.delete(k) : params.set(k, val)
+    set('league', String(v.league), 'all')
+    set('show', v.show, 'all')
+    set('when', v.when, 'all')
+    set('sort', v.sort, 'soon')
+    // Any filter change resets to page 1; only an explicit page change keeps the rest.
+    const onlyPage = 'page' in next && Object.keys(next).length === 1
+    if (onlyPage) set('page', String(v.page), '1')
+    else params.delete('page')
+    router.replace(params.toString() ? `${pathname}?${params}` : pathname, { scroll: false })
+  }
 
   return (
     <>
       <div className="mt-5 flex flex-wrap gap-2">
-        <Chip active={league === 'all'} onClick={() => setLeague('all')} label="All" count={items.length} />
+        <Chip active={view.league === 'all'} onClick={() => update({ league: 'all' })} label="All" count={items.length} />
         {comps.map((c) => (
-          <Chip key={c.id} active={league === c.id} onClick={() => setLeague(c.id)} label={c.name} count={c.count} />
+          <Chip
+            key={c.id}
+            active={view.league === c.id}
+            onClick={() => update({ league: c.id })}
+            label={c.name}
+            count={c.count}
+          />
         ))}
       </div>
 
-      {shown.length === 0 && <p className="mt-8 text-mut">No fixtures for this filter.</p>}
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+        <Segment
+          label="Show"
+          value={view.show}
+          onChange={(v) => update({ show: v as FixtureView['show'] })}
+          options={[
+            ['all', 'All'],
+            ['decisive', 'Clear pick'],
+            ['close', 'Too close'],
+          ]}
+        />
+        <Segment
+          label="When"
+          value={view.when}
+          onChange={(v) => update({ when: v as FixtureView['when'] })}
+          options={[
+            ['all', 'Any time'],
+            ['today', 'Today'],
+            ['week', 'This week'],
+          ]}
+        />
+        <Segment
+          label="Sort"
+          value={view.sort}
+          onChange={(v) => update({ sort: v as FixtureView['sort'] })}
+          options={[
+            ['soon', 'Soonest'],
+            ['confident', 'Most confident'],
+          ]}
+        />
+      </div>
 
-      {groups.map((c) => {
-        const list = shown.filter((i) => i.compId === c.id)
-        if (list.length === 0) return null
-        return (
-          <section key={c.id}>
-            <div className="mb-3 mt-9 flex items-baseline justify-between gap-3">
-              <span className="inline-flex items-center gap-2 font-display text-lg font-bold">
-                <TeamLogo src={c.emblem ?? null} name={c.name} size={22} />
-                {c.name}
-                {c.lowConfidence && (
-                  <span className="ml-2 rounded-full border border-away/40 bg-away/10 px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wider text-away-ink">
-                    low confidence
-                  </span>
-                )}
-              </span>
-              <span className="shrink-0 text-xs uppercase tracking-wider text-mut">{list.length} matches</span>
-            </div>
-            <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))]">
-              {list.map((f) => <Card key={f.id} f={f} />)}
-            </div>
-          </section>
-        )
-      })}
+      {total === 0 ? (
+        <p className="mt-8 text-mut">No fixtures match these filters. Try widening them.</p>
+      ) : (
+        <>
+          <div className="mt-6 flex items-baseline justify-between text-xs uppercase tracking-wider text-mut">
+            <span>
+              {total} match{total === 1 ? '' : 'es'}
+              {view.league !== 'all' && compById.get(view.league) ? ` · ${compById.get(view.league)!.name}` : ''}
+            </span>
+            {pages > 1 && <span>Page {page} of {pages}</span>}
+          </div>
+
+          <div className="mt-3 grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))]">
+            {shown.map((f) => (
+              <Card key={f.id} f={f} comp={compById.get(f.compId)} />
+            ))}
+          </div>
+
+          {pages > 1 && (
+            <Pager page={page} pages={pages} onGo={(p) => update({ page: p })} />
+          )}
+        </>
+      )}
     </>
   )
 }
 
-function Chip({ active, onClick, label, count }: { active: boolean; onClick: () => void; label: string; count: number }) {
+function Chip({
+  active,
+  onClick,
+  label,
+  count,
+}: {
+  active: boolean
+  onClick: () => void
+  label: string
+  count: number
+}) {
   return (
     <button
       onClick={onClick}
@@ -66,7 +152,76 @@ function Chip({ active, onClick, label, count }: { active: boolean; onClick: () 
   )
 }
 
-function Card({ f }: { f: FixtureVM }) {
+function Segment({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+  options: [string, string][]
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-[11px] uppercase tracking-wider text-mut">{label}</span>
+      <div className="inline-flex overflow-hidden rounded-lg border border-bd">
+        {options.map(([v, l], i) => (
+          <button
+            key={v}
+            onClick={() => onChange(v)}
+            className={`px-2.5 py-1 text-[12px] transition ${i > 0 ? 'border-l border-bd' : ''} ${
+              value === v ? 'bg-home font-semibold text-on-home' : 'bg-surface text-mut hover:text-ink'
+            }`}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Pager({ page, pages, onGo }: { page: number; pages: number; onGo: (p: number) => void }) {
+  // Compact window of page numbers around the current page.
+  const nums: number[] = []
+  const from = Math.max(1, page - 2)
+  const to = Math.min(pages, from + 4)
+  for (let i = Math.max(1, to - 4); i <= to; i++) nums.push(i)
+  return (
+    <div className="mt-8 flex items-center justify-center gap-1.5">
+      <PagerBtn disabled={page <= 1} onClick={() => onGo(page - 1)} label="Prev" />
+      {nums.map((n) => (
+        <button
+          key={n}
+          onClick={() => onGo(n)}
+          aria-current={n === page ? 'page' : undefined}
+          className={`min-w-9 rounded-lg border px-3 py-1.5 text-[13px] tabular-nums transition ${
+            n === page ? 'border-home bg-home font-semibold text-on-home' : 'border-bd bg-surface text-mut hover:text-ink'
+          }`}
+        >
+          {n}
+        </button>
+      ))}
+      <PagerBtn disabled={page >= pages} onClick={() => onGo(page + 1)} label="Next" />
+    </div>
+  )
+}
+
+function PagerBtn({ disabled, onClick, label }: { disabled: boolean; onClick: () => void; label: string }) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className="rounded-lg border border-bd bg-surface px-3 py-1.5 text-[13px] text-mut transition enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      {label}
+    </button>
+  )
+}
+
+function Card({ f, comp }: { f: FixtureVM; comp?: CompVM }) {
   const when = new Date(f.iso)
   const date = when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
   const time = when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -76,8 +231,16 @@ function Card({ f }: { f: FixtureVM }) {
       className="flex flex-col gap-3 rounded-2xl border border-bd bg-bg p-[18px] transition hover:-translate-y-0.5 hover:border-home/50"
     >
       <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.1em] text-mut">
-        <span>{date}</span>
-        <span>{time}</span>
+        <span className="inline-flex items-center gap-1.5 normal-case tracking-normal">
+          {comp && <TeamLogo src={comp.emblem ?? null} name={comp.name} size={15} />}
+          <span className="truncate max-w-[150px]">{comp?.name ?? ''}</span>
+          {comp?.lowConfidence && (
+            <span className="rounded-full border border-away/40 bg-away/10 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wider text-away-ink">
+              low conf
+            </span>
+          )}
+        </span>
+        <span className="whitespace-nowrap">{date} · {time}</span>
       </div>
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[15px] font-semibold leading-snug">
         <span className="inline-flex items-center gap-1.5">

@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { getCompetitions, getSimCompetitionIds, getTeams, getUpcomingFixtures } from '@/lib/queries'
 import { toFixtureVM, type FixtureVM } from '@/lib/fixtures'
 import FixturesBoard, { type CompVM } from '@/components/FixturesBoard'
@@ -41,7 +42,9 @@ export default async function FixturesPage() {
       {items.length === 0 ? (
         <p className="mt-8 text-mut">No upcoming fixtures with predictions right now. Check back soon.</p>
       ) : (
-        <FixturesBoard items={items} comps={compVMs} />
+        <Suspense fallback={<p className="mt-8 text-mut">Loading fixtures…</p>}>
+          <FixturesBoard items={items} comps={compVMs} />
+        </Suspense>
       )}
     </div>
   )
