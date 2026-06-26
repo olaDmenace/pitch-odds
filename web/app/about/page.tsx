@@ -52,6 +52,28 @@ export default function AboutPage() {
           goals, both-teams-to-score, and the most likely scorelines all come from the same place. We
           never model a market separately, and we never pool different leagues into one model.
         </p>
+        <p>
+          In the major leagues where the data exists, we sharpen those strength estimates with{' '}
+          <b className="text-ink">expected goals (xG)</b> — a measure of chance quality, not just the
+          goals that happened to go in — blending xG with actual goals only where a pre-registered
+          test showed it genuinely improves accuracy. Everywhere else the model runs on goals alone.
+        </p>
+      </Section>
+
+      <Section title="Cup competitions and neutral venues">
+        <p>
+          Tournaments like the <b className="text-ink">World Cup</b> and the{' '}
+          <b className="text-ink">Euros</b> are the model&apos;s hardest case. A team plays only a
+          couple of group games — far too few to judge its strength from results alone — and matches
+          are at neutral venues, so there is no home advantage to apply.
+        </p>
+        <p>
+          For these we do two things: we drop the home-advantage term entirely, and we anchor each
+          national side to an external strength rating (<span className="text-ink">World Football
+          Elo</span>) so an elite squad isn&apos;t mistaken for a minnow on the basis of two matches.
+          Even so, these are our least-certain numbers, and we mark them{' '}
+          <span className="text-ink">low confidence</span> rather than dress them up.
+        </p>
       </Section>
 
       <Section title="Where the words come from">

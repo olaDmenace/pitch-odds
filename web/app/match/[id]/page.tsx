@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import {
   getCompetitions,
@@ -17,6 +18,30 @@ import TeamLogo from '@/components/TeamLogo'
 export const revalidate = 1800
 
 const nm = (t: Team | undefined, id: number | null) => t?.short_name ?? t?.name ?? `#${id}`
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}): Promise<Metadata> {
+  const { id } = await params
+  const row = await getMatchWithPrediction(Number(id))
+  if (!row) return { title: 'Match prediction' }
+  const teams = await getTeams()
+  const { match: m, pred: p } = row
+  const home = nm(teams.get(m.home_team_id ?? -1), m.home_team_id)
+  const away = nm(teams.get(m.away_team_id ?? -1), m.away_team_id)
+  const title = `${home} vs ${away} — prediction`
+  const description =
+    `Calibrated pre-match probabilities — ${home} ${pct(p.p_home)}, draw ${pct(p.p_draw)}, ` +
+    `${away} ${pct(p.p_away)}. Over 2.5 ${pct(p.p_over_25)}, both teams to score ${pct(p.p_btts_yes)}.`
+  return {
+    title,
+    description,
+    openGraph: { title, description, type: 'article' },
+    twitter: { title, description },
+  }
+}
 
 export default async function MatchPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -85,8 +110,24 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
     ),
   }
 
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'SportsEvent',
+    name: `${home} vs ${away}`,
+    startDate: m.utc_date,
+    sport: 'Association football',
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    description: `${comp} — calibrated pre-match prediction.`,
+    competitor: [
+      { '@type': 'SportsTeam', name: home },
+      { '@type': 'SportsTeam', name: away },
+    ],
+  }
+
   return (
     <div className="mx-auto max-w-3xl px-4 pb-20 pt-9">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <div className="rounded-2xl border border-bd bg-bg px-5 py-7 sm:rounded-3xl sm:px-8 sm:py-9">
         <div className="text-xs uppercase tracking-[0.18em] text-mut">{comp}</div>
         <h1 className="mt-2.5 font-display text-[clamp(30px,8vw,46px)] font-extrabold leading-[1.02] tracking-tight sm:leading-[0.98]">
