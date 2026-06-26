@@ -230,7 +230,7 @@ function Card({ f, comp }: { f: FixtureVM; comp?: CompVM }) {
       href={`/match/${f.id}`}
       className="flex flex-col gap-3 rounded-2xl border border-bd bg-bg p-[18px] transition hover:-translate-y-0.5 hover:border-home/50"
     >
-      <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.1em] text-mut">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] uppercase tracking-[0.1em] text-mut">
         <span className="inline-flex items-center gap-1.5 normal-case tracking-normal">
           {comp && <TeamLogo src={comp.emblem ?? null} name={comp.name} size={15} />}
           <span className="truncate max-w-[150px]">{comp?.name ?? ''}</span>
