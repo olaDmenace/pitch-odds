@@ -11,13 +11,29 @@ Phases 3-4 proceed. Reads Supabase only.
 
 from __future__ import annotations
 
+import json
 import logging
+from pathlib import Path
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client
 from pitchodds.eval.runner import REFIT_EVERY, WARMUP_MATCHES, backtest_competition
+from pitchodds.model.xg_blend import make_xg_blend_fitter
 
 logger = logging.getLogger("pitchodds.backtest")
+
+# The published calibration MUST describe the model that actually makes the live predictions.
+# run_predict fits adopted competitions with the xG blend (data/xg_weights.json), so the backtest
+# has to evaluate the same blend for those competitions — otherwise the calibration page reports a
+# goals-only model we no longer ship. Everything else stays plain Dixon-Coles (w=0).
+_XG_WEIGHTS = Path(__file__).resolve().parents[1] / "data" / "xg_weights.json"
+
+
+def _load_xg_weights() -> dict[int, float]:
+    if not _XG_WEIGHTS.exists():
+        return {}
+    raw = json.loads(_XG_WEIGHTS.read_text(encoding="utf-8"))
+    return {int(k): float(v) for k, v in raw.items() if float(v) > 0.0}
 
 
 def main() -> None:
@@ -27,16 +43,21 @@ def main() -> None:
     db = make_client(Settings.from_env())
 
     competition_ids = sorted(c["id"] for c in db.table("competitions").select("id").execute().data)
+    xg_weights = _load_xg_weights()
 
     header = (
         f"\n{'comp':>5} {'n':>5} {'RPS':>7} {'base':>7} {'home':>7}  "
-        f"{'1X2':>5} {'home':>5} {'O/U':>5} {'BTTS':>5}"
+        f"{'1X2':>5} {'home':>5} {'O/U':>5} {'BTTS':>5} {'w':>4}"
     )
     print(header)
     print("-" * len(header))
     pass_base = pass_home = pass_over = pass_btts = evaluated = 0
     for cid in competition_ids:
-        res = backtest_competition(db, cid)
+        w = xg_weights.get(cid, 0.0)
+        if w > 0.0:
+            res = backtest_competition(db, cid, fitter=make_xg_blend_fitter(w), with_xg=True)
+        else:
+            res = backtest_competition(db, cid)
         if res is None:
             continue
         evaluated += 1
@@ -58,7 +79,10 @@ def main() -> None:
                 "base_brier_btts": res.base_rate.brier_btts,
                 "model_logloss_1x2": res.model.logloss_1x2,
                 "reliability": res.reliability_home,
-                "notes": f"walk-forward, refit_every={REFIT_EVERY}, warmup={WARMUP_MATCHES}",
+                "notes": (
+                    f"walk-forward, refit_every={REFIT_EVERY}, warmup={WARMUP_MATCHES}, "
+                    f"blend_w={w}"
+                ),
             }
         ).execute()
 
@@ -69,7 +93,7 @@ def main() -> None:
             f"{cid:>5} {res.n_test_matches:>5} {res.model.rps:>7.4f} "
             f"{res.base_rate.rps:>7.4f} {res.always_home_rps:>7.4f}  "
             f"{mark(res.beats_base_rate):>5} {mark(res.beats_always_home):>5} "
-            f"{mark(res.beats_base_rate_over25):>5} {mark(res.beats_base_rate_btts):>5}"
+            f"{mark(res.beats_base_rate_over25):>5} {mark(res.beats_base_rate_btts):>5} {w:>4}"
         )
 
     print("-" * len(header))

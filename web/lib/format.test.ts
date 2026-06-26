@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lean1x2, leanExplanation, leanText, pct, TIGHT_GAP } from './format'
+import { lean1x2, leanExplanation, leanStrength, leanText, pct, TIGHT_GAP } from './format'
 
 describe('lean1x2', () => {
   it('names a team when one side is a clear favourite', () => {
@@ -78,5 +78,31 @@ describe('leanExplanation', () => {
     const s = leanExplanation('A', 'B', 0.25, 0.45, 0.3, lean1x2(0.25, 0.45, 0.3))
     expect(s).toContain('Evenly matched')
     expect(s).toContain('45%')
+  })
+
+  it('frames a sub-50% plurality lean as narrow, not a confident call', () => {
+    // home is the clear argmax (0.45 vs 0.30 vs 0.25, margin > TIGHT_GAP) but under half.
+    const s = leanExplanation('A', 'B', 0.45, 0.3, 0.25, lean1x2(0.45, 0.3, 0.25))
+    expect(s).toContain('narrow favourites')
+    expect(s).toContain('under half')
+    expect(s).not.toContain('We lean')
+  })
+
+  it('keeps the confident "We lean" only when the favourite clears 50%', () => {
+    const s = leanExplanation('A', 'B', 0.55, 0.27, 0.18, lean1x2(0.55, 0.27, 0.18))
+    expect(s).toContain('We lean A (55%)')
+    expect(s).not.toContain('narrow favourites')
+  })
+})
+
+describe('leanStrength', () => {
+  it('marks a majority favourite clear and a plurality favourite slight', () => {
+    expect(leanStrength(lean1x2(0.55, 0.27, 0.18))).toBe('clear')
+    expect(leanStrength(lean1x2(0.45, 0.3, 0.25))).toBe('slight')
+  })
+
+  it('is null when no team is named (tight or draw)', () => {
+    expect(leanStrength(lean1x2(0.38, 0.34, 0.28))).toBeNull()
+    expect(leanStrength(lean1x2(0.25, 0.45, 0.3))).toBeNull()
   })
 })

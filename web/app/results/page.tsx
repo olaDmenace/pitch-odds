@@ -12,8 +12,14 @@ export const metadata: Metadata = {
 
 const f3 = (n: number) => n.toFixed(3)
 
+// Below this many resolved predictions, the live tally is too small to read as a track record —
+// a hit rate off a handful of games is noise. We still show it (honesty cuts both ways), but we
+// say plainly that the walk-forward backtest is the real evidence until the live sample grows.
+const MEANINGFUL_LIVE_N = 50
+
 export default async function ResultsPage() {
   const [track, rows] = await Promise.all([getLiveTrackRecord(), getCalibration()])
+  const liveThin = track.n > 0 && track.n < MEANINGFUL_LIVE_N
 
   const totalN = rows.reduce((s, r) => s + r.nTest, 0)
   const wRps = totalN ? rows.reduce((s, r) => s + r.modelRps * r.nTest, 0) / totalN : 0
@@ -38,9 +44,17 @@ export default async function ResultsPage() {
         </p>
       ) : (
         <>
+          {liveThin && (
+            <p className="mt-3 rounded-xl border border-bd bg-bg px-4 py-3 text-[13px] leading-relaxed text-mut">
+              <b className="text-ink">Early sample ({track.n} resolved).</b> Too few games to read as
+              a track record yet — treat these figures as provisional. The walk-forward backtest
+              below, run over thousands of past matches, is the honest measure until the live tally
+              grows.
+            </p>
+          )}
           <div className="mt-4 grid grid-cols-3 gap-3">
             <Stat n={track.n.toLocaleString()} k="predictions resolved" />
-            <Stat n={f3(track.meanRps)} k="live RPS · 1X2" good />
+            <Stat n={f3(track.meanRps)} k="live RPS · 1X2" good={!liveThin} />
             <Stat n={`${Math.round(track.hitRate * 100)}%`} k="1X2 call hit rate" />
           </div>
           <div className="mt-3 grid grid-cols-2 gap-3">

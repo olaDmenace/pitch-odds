@@ -9,6 +9,18 @@ export const TIGHT_GAP = 0.06
 export type LeanKind = 'team' | 'draw' | 'tight'
 export type Lean = { side: 'home' | 'draw' | 'away'; p: number; kind: LeanKind }
 
+// A team lean at or above this is a true favourite (more likely to win than not). Below it the
+// named side is only the single most likely outcome — a plurality, not a majority — so "We lean X"
+// would overstate it (the side is more likely to NOT win). We frame those as narrow leans instead.
+// This is presentation only: it does not change which side is leaned, so the hit-rate scorer
+// (eval/scoring.py) is unaffected.
+export const MAJORITY = 0.5
+
+export function leanStrength(lean: Lean): 'clear' | 'slight' | null {
+  if (lean.kind !== 'team') return null
+  return lean.p >= MAJORITY ? 'clear' : 'slight'
+}
+
 export function lean1x2(p_home: number, p_draw: number, p_away: number): Lean {
   const arr: { side: 'home' | 'draw' | 'away'; p: number }[] = [
     { side: 'home', p: p_home },
@@ -48,10 +60,17 @@ export function leanExplanation(
       return `Too close to call — ${home} ${H}, draw ${D}, ${away} ${A}. No side is clearly ahead, so we don't lean on a winner.`
     case 'draw':
       return `Evenly matched: a draw (${D}) is the single most likely result, so we don't favour either side.`
-    case 'team':
-      return lean.side === 'home'
-        ? `We lean ${home} (${H}) — draw ${D}, ${away} ${A}.`
+    case 'team': {
+      const slight = leanStrength(lean) === 'slight'
+      if (lean.side === 'home') {
+        return slight
+          ? `${home} are narrow favourites (${H}, under half) — draw ${D}, ${away} ${A}.`
+          : `We lean ${home} (${H}) — draw ${D}, ${away} ${A}.`
+      }
+      return slight
+        ? `${away} are narrow favourites (${A}, under half) — ${home} ${H}, draw ${D}.`
         : `We lean ${away} (${A}) — ${home} ${H}, draw ${D}.`
+    }
   }
 }
 
