@@ -163,6 +163,7 @@ class DixonColesModel:
         xi: float = DEFAULT_XI,
         max_goals: int = DEFAULT_MAX_GOALS,
         l2: float = 0.0,
+        prior: dict[int, tuple[float, float]] | None = None,
     ) -> DixonColesModel:
         """Fit per-team attack/defense, home advantage, and rho by maximising the
         recency-weighted log-likelihood (§6.3) with L-BFGS-B.
@@ -170,7 +171,12 @@ class DixonColesModel:
         ``l2`` adds a ridge penalty on the team attack/defense coefficients (0 = none, the
         default used for league fitting). A small positive value shrinks small-sample
         extremes toward the average — important for cold-start tournament fits where a team
-        with two big wins would otherwise get an absurd strength."""
+        with two big wins would otherwise get an absurd strength.
+
+        ``prior`` (optional) maps team_id -> (attack_prior, defense_prior); when given, the ``l2``
+        ridge shrinks each team toward its prior instead of toward zero. Used for data-starved
+        national-team competitions, where the prior carries external strength (Elo) the few group
+        games can't (see model/national_prior.py)."""
         matches = list(matches)
         if not matches:
             raise ValueError("Cannot fit Dixon-Coles on an empty match set")
@@ -178,6 +184,16 @@ class DixonColesModel:
         team_ids = sorted({m.home_team_id for m in matches} | {m.away_team_id for m in matches})
         index = {tid: k for k, tid in enumerate(team_ids)}
         n = len(team_ids)
+        # Prior means aligned to team_ids (zero where absent). Centre the attack prior so it's
+        # compatible with the sum-zero attack identifiability constraint enforced in the objective.
+        prior_attack = np.zeros(n)
+        prior_defense = np.zeros(n)
+        if prior:
+            for tid, (pa, pd_) in prior.items():
+                if tid in index:
+                    prior_attack[index[tid]] = pa
+                    prior_defense[index[tid]] = pd_
+            prior_attack = prior_attack - prior_attack.mean()
 
         home_idx = np.array([index[m.home_team_id] for m in matches])
         away_idx = np.array([index[m.away_team_id] for m in matches])
@@ -198,7 +214,12 @@ class DixonColesModel:
 
             t = np.clip(tau(xg, yg, lam, mu, rho), _TAU_FLOOR, None)
             ll = weights * (np.log(t) + xg * np.log(lam) - lam + yg * np.log(mu) - mu)
-            penalty = l2 * float(attack @ attack + defense @ defense) if l2 else 0.0
+            if l2:
+                da = attack - prior_attack
+                dd = defense - prior_defense
+                penalty = l2 * float(da @ da + dd @ dd)
+            else:
+                penalty = 0.0
             return -float(ll.sum()) + penalty
 
         x0 = np.zeros(2 * n + 2)

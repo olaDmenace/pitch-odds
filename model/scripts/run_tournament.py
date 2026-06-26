@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 from datetime import UTC, datetime
+from pathlib import Path
 
 from supabase import Client
 
@@ -22,6 +23,7 @@ from pitchodds.config import Settings
 from pitchodds.db import make_client
 from pitchodds.model.brackets import BracketTemplate, get_template, project_bracket
 from pitchodds.model.dixon_coles import DixonColesModel, MatchResult
+from pitchodds.model.national_prior import PRIOR_L2, build_prior, load_ratings
 from pitchodds.model.tournament import TournamentShape, simulate_tournament, tournament_shape
 
 logger = logging.getLogger("pitchodds.tournament")
@@ -30,6 +32,10 @@ N_SIMS = 20000
 TOURNAMENT_L2 = 5.0  # cold-start shrinkage; data dominates as more matches finish
 MIN_FINISHED = 12
 UPCOMING = ("SCHEDULED", "TIMED")
+
+# External national-team strength prior (World Football Elo) so cup title odds reflect real squad
+# strength, not a couple of sparse group games — same file and prior the per-match predictor uses.
+_RATINGS = load_ratings(Path(__file__).resolve().parents[1] / "data" / "national_ratings.csv")
 
 
 def _parse_dt(value: str) -> datetime:
@@ -111,7 +117,10 @@ def simulate_competition(db: Client, competition_id: int, code: str | None) -> N
         else None
     )
 
-    model = DixonColesModel.fit(finished, ref_date=datetime.now(UTC), l2=TOURNAMENT_L2)
+    team_ids = sorted({m.home_team_id for m in finished} | {m.away_team_id for m in finished})
+    prior = build_prior(_RATINGS, team_ids)
+    l2 = PRIOR_L2 if prior else TOURNAMENT_L2
+    model = DixonColesModel.fit(finished, ref_date=datetime.now(UTC), l2=l2, prior=prior or None)
     try:
         probs = simulate_tournament(matches, model, n_sims=N_SIMS, template=template)
     except ValueError as exc:
@@ -129,8 +138,8 @@ def simulate_competition(db: Client, competition_id: int, code: str | None) -> N
             "probabilities": {str(tid): p for tid, p in probs.items()},
             "bracket": bracket,
             "notes": (
-                f"dixon_coles l2={TOURNAMENT_L2}, fit on {len(finished)} finished matches, "
-                f"draw={draw_mode}"
+                f"dixon_coles l2={l2}, elo_prior={'yes' if prior else 'no'}, "
+                f"fit on {len(finished)} finished matches, draw={draw_mode}"
             ),
         }
     ).execute()

@@ -27,7 +27,12 @@ from pitchodds.model.dixon_coles import (
     DixonColesModel,
     MatchResult,
 )
+from pitchodds.model.national_prior import PRIOR_L2, build_prior, load_ratings
 from pitchodds.model.xg_blend import XgBlendModel
+
+# External national-team strength prior (World Football Elo). Empty for league teams, so building
+# it per fit is a no-op there; for the data-starved World Cup / Euros it steers the cold-start fit.
+_RATINGS = load_ratings(Path(__file__).resolve().parents[1] / "data" / "national_ratings.csv")
 
 logger = logging.getLogger("pitchodds.predict")
 
@@ -135,7 +140,15 @@ def predict_competition(
         )
         for m in finished
     ]
-    l2 = COLD_START_L2 if len(results) < COLD_START_FINISHED else 0.0
+    team_ids = sorted({r.home_team_id for r in results} | {r.away_team_id for r in results})
+    prior = build_prior(_RATINGS, team_ids) if blend_w == 0.0 else {}
+    if prior:
+        l2 = PRIOR_L2
+    elif len(results) < COLD_START_FINISHED:
+        l2 = COLD_START_L2
+    else:
+        l2 = 0.0
+
     if blend_w > 0.0:
         n_xg = sum(1 for r in results if r.xg_home is not None)
         model = XgBlendModel.fit(results, ref_date=ref_date, xi=DEFAULT_XI, l2=l2, w=blend_w)
@@ -147,7 +160,17 @@ def predict_competition(
             len(results),
         )
     else:
-        model = DixonColesModel.fit(results, ref_date=ref_date, xi=DEFAULT_XI, l2=l2)
+        if prior:
+            logger.info(
+                "Competition %d: national-team Elo prior on %d/%d teams (l2=%.1f)",
+                competition_id,
+                sum(1 for t in team_ids if t in _RATINGS),
+                len(team_ids),
+                l2,
+            )
+        model = DixonColesModel.fit(
+            results, ref_date=ref_date, xi=DEFAULT_XI, l2=l2, prior=prior or None
+        )
 
     run = (
         db.table("model_runs")
