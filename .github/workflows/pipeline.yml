@@ -96,7 +96,13 @@ jobs:
       - name: Predict (fit Dixon-Coles + xG blend, write predictions)
         run: uv run python scripts/run_predict.py
 
+      # Reasoning failing (e.g. Anthropic credit out) must NOT abort the data-critical steps below.
+      # continue-on-error lets the pipeline finish; a guard step at the very end re-fails the job so
+      # the alert still fires. Explanations are cosmetic — predictions, the cup sim, and the deploy
+      # are not, and shouldn't be skipped over a missing paragraph.
       - name: Reasoning (Claude explanations)
+        id: reasoning
+        continue-on-error: true
         run: uv run python scripts/run_reasoning.py
 
       - name: Tournament simulation (in-progress cups)
@@ -117,6 +123,14 @@ jobs:
           else
             echo "No VERCEL_DEPLOY_HOOK secret set; relying on the 30m ISR window."
           fi
+
+      # Surface a reasoning failure (the data steps already ran). Keeps the job red so notify-failure
+      # opens an issue, without blocking everything upstream of it.
+      - name: Flag reasoning failure
+        if: steps.reasoning.outcome == 'failure'
+        run: |
+          echo "::error::Reasoning step failed (likely Anthropic credit). Data, cup sim, and deploy completed."
+          exit 1
 
   # If the daily pipeline fails, a silently-stale site is the worst outcome for a trust product —
   # so surface it as a GitHub issue (deduped via a label) with a link to the failed run. Uses the
