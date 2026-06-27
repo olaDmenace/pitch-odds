@@ -74,6 +74,32 @@ export function leanExplanation(
   }
 }
 
+// A resolved call on a binary market: which side we leaned, at what probability, and whether it
+// landed. Both markets always have a more-likely side, so we always make a call — the probability
+// shows how confident it was (a 51% pick that hits isn't oversold; the number says it was a coin
+// flip). Lets the track record credit O/U and BTTS, not just 1X2.
+export type MarketCall = { label: string; p: number; hit: boolean }
+
+export function overCall(pOver: number, homeGoals: number, awayGoals: number): MarketCall {
+  const actualOver = homeGoals + awayGoals >= 3
+  const pickOver = pOver >= 0.5
+  return {
+    label: pickOver ? 'Over 2.5' : 'Under 2.5',
+    p: pickOver ? pOver : 1 - pOver,
+    hit: pickOver === actualOver,
+  }
+}
+
+export function bttsCall(pYes: number, homeGoals: number, awayGoals: number): MarketCall {
+  const actualYes = homeGoals > 0 && awayGoals > 0
+  const pickYes = pYes >= 0.5
+  return {
+    label: pickYes ? 'BTTS yes' : 'BTTS no',
+    p: pickYes ? pYes : 1 - pYes,
+    hit: pickYes === actualYes,
+  }
+}
+
 // Result from a team's perspective.
 export function outcomeChar(teamId: number, homeId: number | null, hg: number, ag: number): 'W' | 'D' | 'L' {
   if (hg === ag) return 'D'

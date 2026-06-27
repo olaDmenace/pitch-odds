@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { lean1x2, leanExplanation, leanStrength, leanText, pct, TIGHT_GAP } from './format'
+import {
+  bttsCall,
+  lean1x2,
+  leanExplanation,
+  leanStrength,
+  leanText,
+  overCall,
+  pct,
+  TIGHT_GAP,
+} from './format'
 
 describe('lean1x2', () => {
   it('names a team when one side is a clear favourite', () => {
@@ -92,6 +101,37 @@ describe('leanExplanation', () => {
     const s = leanExplanation('A', 'B', 0.55, 0.27, 0.18, lean1x2(0.55, 0.27, 0.18))
     expect(s).toContain('We lean A (55%)')
     expect(s).not.toContain('narrow favourites')
+  })
+})
+
+describe('overCall', () => {
+  it('picks Over when likely and lands on a high-scoring game', () => {
+    // New Zealand 1-5 Belgium: 6 goals -> Over; if we leaned Over it hits (the user example).
+    const c = overCall(0.62, 1, 5)
+    expect(c).toEqual({ label: 'Over 2.5', p: 0.62, hit: true })
+  })
+  it('picks Under when likely and reports its probability', () => {
+    // Cape Verde 0-0 Saudi Arabia: 0 goals -> Under hits.
+    const c = overCall(0.4, 0, 0)
+    expect(c.label).toBe('Under 2.5')
+    expect(c.p).toBeCloseTo(0.6)
+    expect(c.hit).toBe(true)
+  })
+  it('marks a miss when the call is wrong', () => {
+    expect(overCall(0.7, 0, 0).hit).toBe(false) // leaned Over, only 0 goals
+  })
+})
+
+describe('bttsCall', () => {
+  it('credits a BTTS-yes hit even when the 1X2 call missed', () => {
+    // New Zealand 1-5 Belgium: both scored -> BTTS yes hits.
+    const c = bttsCall(0.58, 1, 5)
+    expect(c).toEqual({ label: 'BTTS yes', p: 0.58, hit: true })
+  })
+  it('picks No and hits on a clean sheet', () => {
+    const c = bttsCall(0.45, 0, 0)
+    expect(c.label).toBe('BTTS no')
+    expect(c.hit).toBe(true)
   })
 })
 

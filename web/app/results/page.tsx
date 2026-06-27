@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { getCalibration, getLiveTrackRecord } from '@/lib/queries'
-import { lean1x2, leanText } from '@/lib/format'
+import { lean1x2, leanText, pct } from '@/lib/format'
 
 export const revalidate = 1800
 
@@ -58,9 +58,20 @@ export default async function ResultsPage() {
             <Stat n={`${Math.round(track.hitRate * 100)}%`} k="1X2 call hit rate" />
           </div>
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <Stat n={f3(track.brierOver25)} k="Brier · Over/Under 2.5" />
-            <Stat n={f3(track.brierBtts)} k="Brier · both teams to score" />
+            <Stat
+              n={`${Math.round(track.ouHitRate * 100)}%`}
+              k={`Over/Under 2.5 hit · Brier ${f3(track.brierOver25)}`}
+            />
+            <Stat
+              n={`${Math.round(track.bttsHitRate * 100)}%`}
+              k={`Both teams to score hit · Brier ${f3(track.brierBtts)}`}
+            />
           </div>
+          <p className="mt-3 text-[13px] text-mut">
+            We call all three markets every match — not just the winner. A pick&apos;s percentage is
+            its confidence, so a tight call that lands isn&apos;t oversold. Brier (lower is better) is
+            the rigorous score; the hit rate is the friendly one.
+          </p>
           <div className="mt-6">
             {track.recent.map((r) => {
               const lean = lean1x2(r.pHome, r.pDraw, r.pAway)
@@ -73,22 +84,15 @@ export default async function ResultsPage() {
                       ? r.away
                       : 'Draw'
               return (
-                <div key={r.matchId} className="flex items-center justify-between border-t border-bd py-3 first:border-t-0">
-                  <div>
-                    <div className="text-[15px] font-semibold">
-                      {r.home} <b className="font-display">{r.homeGoals}–{r.awayGoals}</b> {r.away}
-                    </div>
-                    <div className="mt-0.5 text-[13px] text-mut">
-                      We said <b className="text-ink">{leanText(leanName, lean.p, lean.kind)}</b>
-                    </div>
+                <div key={r.matchId} className="border-t border-bd py-3.5 first:border-t-0">
+                  <div className="text-[15px] font-semibold">
+                    {r.home} <b className="font-display">{r.homeGoals}–{r.awayGoals}</b> {r.away}
                   </div>
-                  <span
-                    className={`grid h-7 w-7 place-items-center rounded-lg text-sm font-extrabold ${
-                      r.hit ? 'bg-home text-on-home' : 'bg-away/20 text-away-ink'
-                    }`}
-                  >
-                    {r.hit ? '✓' : '✕'}
-                  </span>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <Call text={leanText(leanName, lean.p, lean.kind)} hit={r.hit} />
+                    <Call text={`${r.over.label} ${pct(r.over.p)}`} hit={r.over.hit} />
+                    <Call text={`${r.btts.label} ${pct(r.btts.p)}`} hit={r.btts.hit} />
+                  </div>
                 </div>
               )
             })}
@@ -132,6 +136,19 @@ export default async function ResultsPage() {
         </>
       )}
     </div>
+  )
+}
+
+// One resolved market call: our pick + whether it landed. Green = hit, red = miss.
+function Call({ text, hit }: { text: string; hit: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[12px] ${
+        hit ? 'border-home/40 bg-home/10 text-ink' : 'border-away/40 bg-away/10 text-away-ink'
+      }`}
+    >
+      {text} <b>{hit ? '✓' : '✕'}</b>
+    </span>
   )
 }
 

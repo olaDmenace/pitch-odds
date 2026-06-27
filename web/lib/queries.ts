@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { supabase } from './supabase'
+import { bttsCall, overCall, type MarketCall } from './format'
 import { toFixtureVM, type MixFixtureVM } from './fixtures'
 import { MAX_MIX } from './mix'
 import type { Competition, Match, Prediction, Team } from './types'
@@ -246,11 +247,15 @@ export type ResolvedRow = {
   pAway: number
   outcome: string
   hit: boolean
+  over: MarketCall
+  btts: MarketCall
 }
 export type TrackRecord = {
   n: number
   meanRps: number
   hitRate: number
+  ouHitRate: number
+  bttsHitRate: number
   brierOver25: number
   brierBtts: number
   recent: ResolvedRow[]
@@ -267,10 +272,23 @@ export const getLiveTrackRecord = cache(async (): Promise<TrackRecord> => {
   const rows = data ?? []
   const n = rows.length
   if (n === 0)
-    return { n: 0, meanRps: 0, hitRate: 0, brierOver25: 0, brierBtts: 0, recent: [] }
+    return {
+      n: 0,
+      meanRps: 0,
+      hitRate: 0,
+      ouHitRate: 0,
+      bttsHitRate: 0,
+      brierOver25: 0,
+      brierBtts: 0,
+      recent: [],
+    }
   const mean = (k: string) => rows.reduce((s, r) => s + (r[k] as number), 0) / n
   const meanRps = mean('rps')
   const hitRate = rows.filter((r) => r.hit_1x2).length / n
+  const ouHitRate =
+    rows.filter((r) => overCall(r.p_over_25, r.home_goals, r.away_goals).hit).length / n
+  const bttsHitRate =
+    rows.filter((r) => bttsCall(r.p_btts_yes, r.home_goals, r.away_goals).hit).length / n
   const brierOver25 = mean('brier_over25')
   const brierBtts = mean('brier_btts')
 
@@ -296,9 +314,11 @@ export const getLiveTrackRecord = cache(async (): Promise<TrackRecord> => {
       pAway: r.p_away,
       outcome: r.outcome_1x2,
       hit: r.hit_1x2,
+      over: overCall(r.p_over_25, r.home_goals, r.away_goals),
+      btts: bttsCall(r.p_btts_yes, r.home_goals, r.away_goals),
     }
   })
-  return { n, meanRps, hitRate, brierOver25, brierBtts, recent }
+  return { n, meanRps, hitRate, ouHitRate, bttsHitRate, brierOver25, brierBtts, recent }
 })
 
 // Fixtures for an explicit id list, in the requested order. Resolved (finished + scored) matches
