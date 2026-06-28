@@ -63,15 +63,37 @@ class FootballDataClient:
         self._last_request_at = self._monotonic()
 
     def get(self, path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-        """GET ``path`` (relative to the v4 base), throttled, with 429 backoff."""
+        """GET ``path`` (relative to the v4 base), throttled, retrying transient failures.
+
+        Retries with backoff on: a dropped/blipped connection (any httpx transport error, e.g.
+        ``[Errno 104] Connection reset by peer``), HTTP 429, and 5xx. These are transient and must
+        not crash a multi-minute ingest. 4xx (except 429) is a real client error and is raised
+        immediately so callers can handle it (e.g. a 404 for a competition with no current season).
+        """
         for attempt in range(self._max_retries + 1):
             self._throttle()
-            response = self._http.get(path, params=params)
+            try:
+                response = self._http.get(path, params=params)
+            except httpx.TransportError as exc:
+                if attempt == self._max_retries:
+                    raise FootballDataError(
+                        f"GET {path} failed after {attempt + 1} attempts: {exc!r}"
+                    ) from exc
+                self._sleep(float(2**attempt))
+                continue
 
             if response.status_code == 429:
                 if attempt == self._max_retries:
                     raise FootballDataError(f"Rate limited after {attempt + 1} attempts: {path}")
                 self._sleep(self._backoff_seconds(response, attempt))
+                continue
+
+            if response.status_code >= 500:
+                if attempt == self._max_retries:
+                    raise FootballDataError(
+                        f"GET {path} failed: {response.status_code} after {attempt + 1} attempts"
+                    )
+                self._sleep(float(2**attempt))
                 continue
 
             if response.status_code >= 400:
