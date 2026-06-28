@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useMemo } from 'react'
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import ProbBar from './ProbBar'
 import TeamLogo from './TeamLogo'
 import { leanText, pct } from '@/lib/format'
@@ -14,8 +14,41 @@ import {
   parseView,
   type FixtureView,
 } from '@/lib/fixturesView'
+import { FOLLOWS_KEY, parseIds, serializeIds, toggleId } from '@/lib/follows'
 
 export type { FixtureVM }
+
+// Device-local "follow" set, read via useSyncExternalStore so it's hydration-safe (server snapshot
+// is empty; the real value fills in on the client after mount) and lint-clean (no setState-in-effect).
+const FOLLOWS_EVENT = 'pitchodds:follows-changed'
+const readFollowsRaw = (): string => {
+  try {
+    return localStorage.getItem(FOLLOWS_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+function subscribeFollows(cb: () => void): () => void {
+  window.addEventListener('storage', cb)
+  window.addEventListener(FOLLOWS_EVENT, cb)
+  return () => {
+    window.removeEventListener('storage', cb)
+    window.removeEventListener(FOLLOWS_EVENT, cb)
+  }
+}
+function useFollows(): { set: Set<number>; toggle: (id: number) => void } {
+  const raw = useSyncExternalStore(subscribeFollows, readFollowsRaw, () => '')
+  const set = useMemo(() => new Set(parseIds(raw)), [raw])
+  const toggle = useCallback((id: number) => {
+    try {
+      localStorage.setItem(FOLLOWS_KEY, serializeIds(toggleId(parseIds(readFollowsRaw()), id)))
+      window.dispatchEvent(new Event(FOLLOWS_EVENT))
+    } catch {
+      /* storage unavailable (private mode) — following is a nicety, fail quietly */
+    }
+  }, [])
+  return { set, toggle }
+}
 export type CompVM = {
   id: number
   name: string
@@ -32,8 +65,11 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
   const compById = useMemo(() => new Map(comps.map((c) => [c.id, c])), [comps])
   // Freeze "now" for the session so the today/this-week filter doesn't drift between renders.
   const now = useMemo(() => new Date(), [])
+  const follows = useFollows()
+  const [followingOnly, setFollowingOnly] = useState(false)
 
-  const filtered = filterAndSort(items, view, now)
+  let filtered = filterAndSort(items, view, now)
+  if (followingOnly) filtered = filtered.filter((f) => follows.set.has(f.compId))
   const total = filtered.length
   const pages = pageCount(total)
   const page = Math.min(view.page, pages)
@@ -58,14 +94,38 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
   return (
     <>
       <div className="mt-5 flex flex-wrap gap-2">
-        <Chip active={view.league === 'all'} onClick={() => update({ league: 'all' })} label="All" count={items.length} />
+        <Chip
+          active={view.league === 'all' && !followingOnly}
+          onClick={() => {
+            setFollowingOnly(false)
+            update({ league: 'all' })
+          }}
+          label="All"
+          count={items.length}
+        />
+        {follows.set.size > 0 && (
+          <Chip
+            active={followingOnly}
+            onClick={() => {
+              setFollowingOnly(true)
+              update({ league: 'all' })
+            }}
+            label="★ Following"
+            count={items.filter((i) => follows.set.has(i.compId)).length}
+          />
+        )}
         {comps.map((c) => (
           <Chip
             key={c.id}
-            active={view.league === c.id}
-            onClick={() => update({ league: c.id })}
+            active={view.league === c.id && !followingOnly}
+            onClick={() => {
+              setFollowingOnly(false)
+              update({ league: c.id })
+            }}
             label={c.name}
             count={c.count}
+            starred={follows.set.has(c.id)}
+            onStar={() => follows.toggle(c.id)}
           />
         ))}
       </div>
@@ -109,7 +169,11 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
           <div className="mt-6 flex items-baseline justify-between text-xs uppercase tracking-wider text-mut">
             <span>
               {total} match{total === 1 ? '' : 'es'}
-              {view.league !== 'all' && compById.get(view.league) ? ` · ${compById.get(view.league)!.name}` : ''}
+              {followingOnly
+                ? ' · Following'
+                : view.league !== 'all' && compById.get(view.league)
+                  ? ` · ${compById.get(view.league)!.name}`
+                  : ''}
             </span>
             {pages > 1 && <span>Page {page} of {pages}</span>}
           </div>
@@ -134,21 +198,35 @@ function Chip({
   onClick,
   label,
   count,
+  starred,
+  onStar,
 }: {
   active: boolean
   onClick: () => void
   label: string
   count: number
+  starred?: boolean
+  onStar?: () => void
 }) {
+  const base = `inline-flex items-center rounded-full border text-[13px] transition ${
+    active ? 'border-home bg-home text-on-home' : 'border-bd bg-surface text-mut hover:text-ink'
+  }`
   return (
-    <button
-      onClick={onClick}
-      className={`rounded-full border px-3.5 py-1.5 text-[13px] transition ${
-        active ? 'border-home bg-home font-semibold text-on-home' : 'border-bd bg-surface text-mut hover:text-ink'
-      }`}
-    >
-      {label} <span className="opacity-60">{count}</span>
-    </button>
+    <span className={base}>
+      <button onClick={onClick} className={`py-1.5 pl-3.5 ${onStar ? 'pr-1' : 'pr-3.5'} ${active ? 'font-semibold' : ''}`}>
+        {label} <span className="opacity-60">{count}</span>
+      </button>
+      {onStar && (
+        <button
+          onClick={onStar}
+          aria-label={starred ? `Unfollow ${label}` : `Follow ${label}`}
+          title={starred ? 'Unfollow' : 'Follow'}
+          className={`py-1.5 pr-3 pl-0.5 ${active ? 'text-on-home' : starred ? 'text-home' : 'opacity-50 hover:opacity-100'}`}
+        >
+          {starred ? '★' : '☆'}
+        </button>
+      )}
+    </span>
   )
 }
 
