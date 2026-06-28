@@ -21,8 +21,8 @@ export default async function MixPage() {
       <div className="text-xs uppercase tracking-[0.18em] text-mut">The Mix</div>
       <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">Surprise me</h1>
       <p className="mt-1.5 max-w-[60ch] text-[15px] leading-relaxed text-mut">
-        A random handful of upcoming fixtures with our calibrated read — not tips, not betting
-        advice. Reshuffle, then share the set.{' '}
+        A random handful of fixtures kicking off in the same window — so the set reads as one slip —
+        with our calibrated take. Pick a window, reshuffle, share. Not tips, not betting advice.{' '}
         <a href="/about" className="text-home">How it works →</a>
       </p>
       {pool.length === 0 ? (

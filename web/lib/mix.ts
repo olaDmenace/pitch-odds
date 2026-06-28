@@ -5,6 +5,69 @@ export type MixSize = (typeof MIX_SIZES)[number]
 export const MAX_MIX = 20
 export type ShareTarget = 'x' | 'facebook' | 'whatsapp'
 
+// A Mix should be a realistic slip — matches kicking off around the same time, not scattered across
+// months. The window restricts which fixtures the random pick draws from. All windows are computed
+// in the viewer's local time and only ever include future kickoffs.
+export type MixWindow = 'today' | 'tomorrow' | 'weekend' | 'week' | 'all'
+export const MIX_WINDOWS: { key: MixWindow; label: string }[] = [
+  { key: 'today', label: 'Today' },
+  { key: 'tomorrow', label: 'Tomorrow' },
+  { key: 'weekend', label: 'Weekend' },
+  { key: 'week', label: 'Next 7 days' },
+  { key: 'all', label: 'Any time' },
+]
+
+const DAY_MS = 86_400_000
+const pad2 = (n: number) => String(n).padStart(2, '0')
+const dayKey = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+const addDays = (d: Date, n: number) => {
+  const x = new Date(d)
+  x.setDate(x.getDate() + n)
+  return x
+}
+
+// Local calendar days of the upcoming (or in-progress) weekend, as YYYY-MM-DD keys.
+function weekendKeys(now: Date): Set<string> {
+  const dow = now.getDay() // 0 Sun .. 6 Sat
+  if (dow === 0) return new Set([dayKey(now)]) // Sunday: just today
+  if (dow === 6) return new Set([dayKey(now), dayKey(addDays(now, 1))]) // Saturday + Sunday
+  const sat = addDays(now, 6 - dow) // Mon–Fri: the coming Sat + Sun
+  return new Set([dayKey(sat), dayKey(addDays(sat, 1))])
+}
+
+export function inWindow(iso: string, window: MixWindow, now: Date): boolean {
+  if (window === 'all') return true
+  const d = new Date(iso)
+  if (d.getTime() < now.getTime()) return false // already kicked off
+  switch (window) {
+    case 'today':
+      return dayKey(d) === dayKey(now)
+    case 'tomorrow':
+      return dayKey(d) === dayKey(addDays(now, 1))
+    case 'weekend':
+      return weekendKeys(now).has(dayKey(d))
+    case 'week':
+      return d.getTime() <= now.getTime() + 7 * DAY_MS
+  }
+}
+
+export function windowFixtures<T extends { iso: string }>(
+  pool: T[],
+  window: MixWindow,
+  now: Date,
+): T[] {
+  return pool.filter((f) => inWindow(f.iso, window, now))
+}
+
+// The narrowest window that still holds enough fixtures for a useful Mix — so the page opens on a
+// real same-day slip rather than "any time" by default.
+export function defaultWindow(pool: { iso: string }[], now: Date, min = 2): MixWindow {
+  for (const w of ['today', 'tomorrow', 'weekend', 'week'] as const) {
+    if (windowFixtures(pool, w, now).length >= min) return w
+  }
+  return 'all'
+}
+
 // Parse a dash-joined id list: positive integers only, deduped, capped at MAX_MIX.
 export function parseSet(set: string): number[] {
   const ids: number[] = []

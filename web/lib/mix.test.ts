@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { encodeSet, mixCaption, parseSet, pickRandom, shareHref, MAX_MIX } from './mix'
+import {
+  defaultWindow,
+  encodeSet,
+  inWindow,
+  mixCaption,
+  parseSet,
+  pickRandom,
+  shareHref,
+  windowFixtures,
+  MAX_MIX,
+} from './mix'
 
 describe('parseSet', () => {
   it('keeps positive integers, dedupes, drops junk, caps at MAX_MIX', () => {
@@ -40,6 +50,55 @@ describe('shareHref', () => {
     expect(shareHref('whatsapp', url, cap)).toBe(
       `https://wa.me/?text=${encodeURIComponent(cap + ' ' + url)}`
     )
+  })
+})
+
+describe('mix windows', () => {
+  // 2024-01-01 was a Monday, so Jan 3 = Wednesday, Jan 6/7 = the coming Sat/Sun. Midday local.
+  const now = new Date(2024, 0, 3, 12, 0)
+  const iso = (y: number, mo: number, d: number, h: number) => new Date(y, mo, d, h, 0).toISOString()
+  const earlierToday = iso(2024, 0, 3, 9) // today but already kicked off
+  const today = iso(2024, 0, 3, 18)
+  const tomorrow = iso(2024, 0, 4, 15)
+  const sat = iso(2024, 0, 6, 15)
+  const sun = iso(2024, 0, 7, 15)
+  const within7 = iso(2024, 0, 9, 15)
+  const far = iso(2024, 1, 1, 15)
+
+  it('today excludes already-kicked-off and other days', () => {
+    expect(inWindow(today, 'today', now)).toBe(true)
+    expect(inWindow(earlierToday, 'today', now)).toBe(false)
+    expect(inWindow(tomorrow, 'today', now)).toBe(false)
+  })
+
+  it('tomorrow is the next calendar day only', () => {
+    expect(inWindow(tomorrow, 'tomorrow', now)).toBe(true)
+    expect(inWindow(today, 'tomorrow', now)).toBe(false)
+  })
+
+  it('weekend covers the coming Saturday and Sunday', () => {
+    expect(inWindow(sat, 'weekend', now)).toBe(true)
+    expect(inWindow(sun, 'weekend', now)).toBe(true)
+    expect(inWindow(today, 'weekend', now)).toBe(false)
+    expect(inWindow(far, 'weekend', now)).toBe(false)
+  })
+
+  it('week spans the next 7 days; all admits everything', () => {
+    expect(inWindow(within7, 'week', now)).toBe(true)
+    expect(inWindow(far, 'week', now)).toBe(false)
+    expect(inWindow(far, 'all', now)).toBe(true)
+  })
+
+  it('windowFixtures filters the pool', () => {
+    const pool = [earlierToday, today, tomorrow, sat, far].map((s, i) => ({ id: i, iso: s }))
+    expect(windowFixtures(pool, 'today', now).map((f) => f.iso)).toEqual([today])
+    expect(windowFixtures(pool, 'all', now).length).toBe(5)
+  })
+
+  it('defaultWindow picks the narrowest window with enough matches', () => {
+    const twoToday = [today, iso(2024, 0, 3, 20)].map((s, i) => ({ id: i, iso: s }))
+    expect(defaultWindow(twoToday, now)).toBe('today')
+    expect(defaultWindow([{ iso: far }], now)).toBe('all')
   })
 })
 
