@@ -108,6 +108,27 @@ export default function AboutPage() {
         </p>
       </Section>
 
+      <Section title="Open data">
+        <p>
+          Everything here is public, so the numbers are too. A read-only JSON API serves the same
+          calibrated probabilities you see on the site — no key, no sign-up:
+        </p>
+        <ul className="ml-4 list-disc space-y-1.5">
+          <li>
+            <a href="/api/v1/fixtures" className="text-home">/api/v1/fixtures</a> — upcoming fixtures
+            with 1X2, Over/Under 2.5, BTTS, and expected goals.
+          </li>
+          <li>
+            <a href="/api/v1" className="text-home">/api/v1</a> — the index, including the
+            single-match endpoint.
+          </li>
+        </ul>
+        <p>
+          Use it for your own dashboards or embeds. Same honesty contract applies: these are
+          calibrated probabilities, not betting advice.
+        </p>
+      </Section>
+
       <p className="mt-10 text-[13px] text-mut">
         PitchOdds is for information and entertainment. It is not betting advice. Data from
         football-data.org.
