@@ -15,6 +15,7 @@ import {
   type FixtureView,
 } from '@/lib/fixturesView'
 import { FOLLOWS_KEY, parseIds, serializeIds, toggleId } from '@/lib/follows'
+import { trackEvent } from '@/lib/track'
 
 export type { FixtureVM }
 
@@ -76,6 +77,7 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
   const shown = pageSlice(filtered, page)
 
   function update(next: Partial<FixtureView>) {
+    trackEvent('filter_changed', { filter: Object.keys(next).join(',') })
     const v = { ...view, ...next }
     const params = new URLSearchParams(searchParams.toString())
     const set = (k: string, val: string, def: string) =>
@@ -125,7 +127,10 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
             label={c.name}
             count={c.count}
             starred={follows.set.has(c.id)}
-            onStar={() => follows.toggle(c.id)}
+            onStar={() => {
+              trackEvent('follow_toggled', { compId: c.id, on: !follows.set.has(c.id) })
+              follows.toggle(c.id)
+            }}
           />
         ))}
       </div>
@@ -306,6 +311,7 @@ function Card({ f, comp }: { f: FixtureVM; comp?: CompVM }) {
   return (
     <Link
       href={`/match/${f.id}`}
+      onClick={() => trackEvent('match_opened', { compId: f.compId })}
       className="flex flex-col gap-3 rounded-2xl border border-bd bg-bg p-[18px] transition hover:-translate-y-0.5 hover:border-home/50"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] uppercase tracking-[0.1em] text-mut">
