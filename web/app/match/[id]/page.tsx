@@ -155,6 +155,11 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
         <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-mut">
           {leanExplanation(home, away, p.p_home, p.p_draw, p.p_away, lean1x2(p.p_home, p.p_draw, p.p_away))}
         </p>
+        <p className="mt-2.5 text-[13px] text-mut">
+          Expected goals (the model&apos;s scoring rates this fixture is built on) —{' '}
+          <b className="text-ink">{home} {p.lambda_home.toFixed(1)}</b> ·{' '}
+          <b className="text-ink">{away} {p.lambda_away.toFixed(1)}</b>
+        </p>
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3.5">
           <Market k="Over / Under 2.5" yes={p.p_over_25} yesLabel="Over" noLabel="Under" color="--home" />
           <Market k="Both teams to score" yes={p.p_btts_yes} yesLabel="Yes" noLabel="No" color="--draw" />

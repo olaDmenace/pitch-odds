@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { getCompetitions, getSimCompetitionIds, getTeams, getUpcomingFixtures } from '@/lib/queries'
 import { toFixtureVM, type FixtureVM } from '@/lib/fixtures'
 import FixturesBoard, { type CompVM } from '@/components/FixturesBoard'
+import TrackRecordStrip from '@/components/TrackRecordStrip'
 
 export const revalidate = 1800 // refresh a few times a day
 
@@ -38,6 +39,10 @@ export default async function FixturesPage() {
         Calibrated pre-match probabilities for every upcoming match across the 12 free competitions.
         We show the reasoning and keep an honest track record — not a claim to beat the bookies.
       </p>
+
+      <Suspense fallback={null}>
+        <TrackRecordStrip />
+      </Suspense>
 
       {items.length === 0 ? (
         <p className="mt-8 text-mut">No upcoming fixtures with predictions right now. Check back soon.</p>
