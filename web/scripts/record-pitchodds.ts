@@ -12,7 +12,6 @@
 //   ~/Desktop/projects/_media/clips/clip-pitchodds-bracket.mp4
 
 import { chromium, type Page } from "@playwright/test";
-import ffmpegPath from "ffmpeg-static";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -20,7 +19,9 @@ import os from "node:os";
 
 const BASE = process.env.REC_BASE_URL ?? "https://pitch-odds.vercel.app";
 const OUT = process.env.REC_OUT ?? path.join(os.homedir(), "Desktop", "projects", "_media", "clips");
-const FFMPEG = ffmpegPath ?? "ffmpeg";
+// Local-only dev tool: use the system ffmpeg (or FFMPEG_PATH). We deliberately do NOT depend on
+// ffmpeg-static — its postinstall downloads a binary on every install and was breaking Vercel deploys.
+const FFMPEG = process.env.FFMPEG_PATH ?? "ffmpeg";
 
 interface Clip {
   name: string;
