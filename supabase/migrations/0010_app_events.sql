@@ -6,7 +6,7 @@
 -- Writes come from the browser via the /api/track route using the ANON key under an
 -- INSERT-ONLY policy — anon can never SELECT raw rows. A CHECK constraint bounds abuse even if
 -- someone posts directly with the public anon key. Aggregates are exposed only through the
--- rollup views below, which anon may read.
+-- rollup tables below, which anon may read.
 
 create table if not exists app_events (
   id          bigint generated always as identity primary key,
@@ -36,24 +36,58 @@ create policy "anon insert app_events" on app_events
     and (session is null or length(session) <= 64)
   );
 
--- Aggregate rollups. Views run with the owner's privileges (SECURITY DEFINER) on purpose, so anon
--- can read the aggregates while the raw rows stay hidden by the table's RLS. This trips the
--- "security_definer_view" linter, which is expected and accepted here: the views expose only
--- counts/dates — no raw rows, no PII.
-create or replace view app_events_daily as
-  select (occurred_at at time zone 'utc')::date as day,
-         event,
-         count(*)                 as events,
-         count(distinct session)  as sessions
-  from app_events
-  group by 1, 2;
+-- Aggregate rollups as plain TABLES (not SECURITY DEFINER views/functions — those trip the
+-- Supabase security linter when anon can read/call them). Raw rows stay private; anon reads only
+-- these aggregates, which hold no raw rows and no PII. A scheduled refresh keeps them current.
+create table if not exists app_events_daily (
+  day      date   not null,
+  event    text   not null,
+  events   bigint not null default 0,
+  sessions bigint not null default 0,
+  primary key (day, event)
+);
+create table if not exists app_events_visits_daily (
+  day        date   not null primary key,
+  visits     bigint not null default 0,
+  page_views bigint not null default 0
+);
 
-create or replace view app_events_visits_daily as
-  select (occurred_at at time zone 'utc')::date           as day,
-         count(distinct session)                          as visits,
-         count(*) filter (where event = 'page_view')      as page_views
-  from app_events
-  group by 1;
+alter table app_events_daily        enable row level security;
+alter table app_events_visits_daily enable row level security;
+-- Aggregates are safe to expose; a USING (true) SELECT policy is the standard public-read pattern.
+create policy "anon read app_events_daily"        on app_events_daily        for select to anon using (true);
+create policy "anon read app_events_visits_daily" on app_events_visits_daily for select to anon using (true);
 
-grant select on app_events_daily        to anon;
-grant select on app_events_visits_daily to anon;
+-- Recompute both rollups from the private raw events. SECURITY DEFINER so it can read past the
+-- raw table's RLS; EXECUTE is revoked from anon/authenticated so it is not an anon-callable
+-- definer function — only the scheduler (which runs with elevated rights) invokes it.
+create or replace function public.refresh_app_events_rollups()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from public.app_events_daily;
+  insert into public.app_events_daily (day, event, events, sessions)
+    select (occurred_at at time zone 'utc')::date, event, count(*), count(distinct session)
+    from public.app_events
+    group by 1, 2;
+
+  delete from public.app_events_visits_daily;
+  insert into public.app_events_visits_daily (day, visits, page_views)
+    select (occurred_at at time zone 'utc')::date,
+           count(distinct session),
+           count(*) filter (where event = 'page_view')
+    from public.app_events
+    group by 1;
+end;
+$$;
+revoke execute on function public.refresh_app_events_rollups() from public, anon, authenticated;
+
+-- Refresh every 5 minutes via pg_cron, and once now to seed.
+create extension if not exists pg_cron;
+select cron.unschedule(jobid) from cron.job where jobname = 'refresh-app-events-rollups';
+select cron.schedule('refresh-app-events-rollups', '*/5 * * * *',
+                     $$select public.refresh_app_events_rollups();$$);
+select public.refresh_app_events_rollups();
