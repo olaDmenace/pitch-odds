@@ -24,11 +24,22 @@ create index if not exists app_events_occurred_idx on app_events (occurred_at de
 create index if not exists app_events_event_idx    on app_events (event, occurred_at desc);
 
 alter table app_events enable row level security;
--- Browser (anon) may only INSERT. No select policy => raw rows are never readable client-side.
-create policy "anon insert app_events" on app_events for insert to anon with check (true);
+-- Browser (anon) may only INSERT, and the WITH CHECK re-validates every row at the RLS layer
+-- (defence-in-depth mirroring the table CHECKs). No SELECT policy => raw rows are never readable
+-- client-side; that is also why /api/track inserts with return=minimal (an INSERT ... RETURNING
+-- would additionally require a SELECT policy and be rejected).
+create policy "anon insert app_events" on app_events
+  for insert to anon
+  with check (
+    event in ('page_view', 'match_opened', 'follow_toggled', 'filter_changed')
+    and (path is null or length(path) <= 200)
+    and (session is null or length(session) <= 64)
+  );
 
--- Aggregate rollups. Views run with the owner's privileges, so they read past the table's RLS;
--- we grant anon SELECT on the aggregates only — never the raw rows.
+-- Aggregate rollups. Views run with the owner's privileges (SECURITY DEFINER) on purpose, so anon
+-- can read the aggregates while the raw rows stay hidden by the table's RLS. This trips the
+-- "security_definer_view" linter, which is expected and accepted here: the views expose only
+-- counts/dates — no raw rows, no PII.
 create or replace view app_events_daily as
   select (occurred_at at time zone 'utc')::date as day,
          event,
