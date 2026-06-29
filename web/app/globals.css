@@ -37,6 +37,22 @@ html { background: var(--page); color: var(--ink); scroll-behavior: smooth; -web
 body { font-family: var(--font-sans), system-ui, sans-serif; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 a { color: inherit; text-decoration: none; }
 
+/* Tailwind v4's reset drops the implicit cursor:pointer on buttons. Restore it for every
+   clickable control (native buttons, button/switch roles, labels, selects) — but never for
+   disabled ones, so e.g. the greyed-out pager arrows still read as inert. */
+button:not(:disabled),
+label[for],
+select:not(:disabled),
+summary,
+[role="button"]:not([aria-disabled="true"]),
+[role="switch"]:not([aria-disabled="true"]),
+[role="tab"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+button:disabled,
+select:disabled,
+[aria-disabled="true"] { cursor: not-allowed; }
+
 /* Keyboard-visible focus ring (doesn't show on mouse/touch). */
 :focus-visible { outline: 2px solid var(--home); outline-offset: 2px; border-radius: 6px; }
 
