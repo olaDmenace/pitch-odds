@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import { isTrackable } from '@/lib/track'
+import { isTrackable } from '@/lib/trackEvents'
 
 // First-party usage beacon. Validates and bot-filters, then inserts one row via the anon key
 // under the INSERT-only RLS policy. Always returns 204 — tracking must never surface an error to

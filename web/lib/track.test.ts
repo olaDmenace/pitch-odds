@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isTrackable } from './track'
+import { isTrackable } from './trackEvents'
 
 describe('isTrackable', () => {
   it('accepts the known events', () => {

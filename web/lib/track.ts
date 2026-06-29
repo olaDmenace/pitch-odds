@@ -8,20 +8,10 @@
 // sink because <Analytics/> already auto-counts page views in Vercel.
 
 import { track } from '@vercel/analytics'
+import { isTrackable, type TrackEvent } from './trackEvents'
 
 export type TrackMeta = Record<string, string | number | boolean | null>
-export type TrackEvent = 'page_view' | 'match_opened' | 'follow_toggled' | 'filter_changed'
-
-const ALLOWED: ReadonlySet<string> = new Set<TrackEvent>([
-  'page_view',
-  'match_opened',
-  'follow_toggled',
-  'filter_changed',
-])
-
-export function isTrackable(event: string): event is TrackEvent {
-  return ALLOWED.has(event)
-}
+export type { TrackEvent }
 
 // Ephemeral per-tab id, used only to count distinct visits. Lives in sessionStorage, so it is
 // gone when the tab closes — no cross-session or cross-site tracking, no fingerprinting.
