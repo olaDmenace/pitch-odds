@@ -14,6 +14,7 @@ approximations) and are presented as low-confidence in the UI — see model/.../
 from __future__ import annotations
 
 import logging
+import math
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -120,7 +121,18 @@ def simulate_competition(db: Client, competition_id: int, code: str | None) -> N
     team_ids = sorted({m.home_team_id for m in finished} | {m.away_team_id for m in finished})
     prior = build_prior(_RATINGS, team_ids)
     l2 = PRIOR_L2 if prior else TOURNAMENT_L2
-    model = DixonColesModel.fit(finished, ref_date=datetime.now(UTC), l2=l2, prior=prior or None)
+    # Neutral venue throughout: fit no home advantage, and anchor the goal level to the real
+    # scoring rate (matches run_predict, so the bracket odds and the per-match pages agree).
+    goals = sum(m.home_goals + m.away_goals for m in finished)
+    baseline = math.log(max(0.35, goals / (2 * len(finished))))
+    model = DixonColesModel.fit(
+        finished,
+        ref_date=datetime.now(UTC),
+        l2=l2,
+        prior=prior or None,
+        neutral=True,
+        baseline=baseline,
+    )
     try:
         probs = simulate_tournament(matches, model, n_sims=N_SIMS, template=template)
     except ValueError as exc:

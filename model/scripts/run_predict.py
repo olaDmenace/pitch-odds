@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -67,6 +68,14 @@ NEUTRAL_VENUE_COMPETITIONS = frozenset({2000, 2018})
 
 def _parse_dt(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def _goal_baseline(results: list[MatchResult]) -> float:
+    """log(mean goals per side) over the fit matches — the target the defence ridge shrinks the
+    overall goal *level* toward, so a data-starved tournament fit keeps the real scoring rate
+    instead of collapsing to exp(0)=1 goal/side. Leak-free: ``results`` are past matches only."""
+    total = sum(r.home_goals + r.away_goals for r in results)
+    return math.log(max(0.35, total / (2 * len(results))))
 
 
 def _fetch_matches(db: Client, competition_id: int, statuses: tuple[str, ...]) -> list[dict]:
@@ -149,6 +158,12 @@ def predict_competition(
     else:
         l2 = 0.0
 
+    # Neutral-venue tournaments (WC/Euros): don't fit a spurious home advantage, and anchor the
+    # ridge's goal-level target to the data's actual scoring rate (else it collapses to ~1/side and
+    # Over/Under runs systematically low). Leagues keep home advantage and the default 0 baseline.
+    neutral = competition_id in NEUTRAL_VENUE_COMPETITIONS
+    baseline = _goal_baseline(results) if neutral else 0.0
+
     if blend_w > 0.0:
         n_xg = sum(1 for r in results if r.xg_home is not None)
         model = XgBlendModel.fit(results, ref_date=ref_date, xi=DEFAULT_XI, l2=l2, w=blend_w)
@@ -169,7 +184,13 @@ def predict_competition(
                 l2,
             )
         model = DixonColesModel.fit(
-            results, ref_date=ref_date, xi=DEFAULT_XI, l2=l2, prior=prior or None
+            results,
+            ref_date=ref_date,
+            xi=DEFAULT_XI,
+            l2=l2,
+            prior=prior or None,
+            neutral=neutral,
+            baseline=baseline,
         )
 
     run = (
@@ -187,7 +208,6 @@ def predict_competition(
     )
     model_run_id = run["id"]
 
-    neutral = competition_id in NEUTRAL_VENUE_COMPETITIONS
     upcoming = _fetch_matches(db, competition_id, UPCOMING_STATUSES)
     rows, skipped = [], 0
     for m in upcoming:

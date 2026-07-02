@@ -164,6 +164,8 @@ class DixonColesModel:
         max_goals: int = DEFAULT_MAX_GOALS,
         l2: float = 0.0,
         prior: dict[int, tuple[float, float]] | None = None,
+        neutral: bool = False,
+        baseline: float = 0.0,
     ) -> DixonColesModel:
         """Fit per-team attack/defense, home advantage, and rho by maximising the
         recency-weighted log-likelihood (§6.3) with L-BFGS-B.
@@ -176,7 +178,19 @@ class DixonColesModel:
         ``prior`` (optional) maps team_id -> (attack_prior, defense_prior); when given, the ``l2``
         ridge shrinks each team toward its prior instead of toward zero. Used for data-starved
         national-team competitions, where the prior carries external strength (Elo) the few group
-        games can't (see model/national_prior.py)."""
+        games can't (see model/national_prior.py).
+
+        ``neutral`` fixes home advantage at 0 during fitting (not just at prediction). For a
+        neutral-venue competition the group-stage "home" label is only seeding, so a fitted
+        home_adv is spurious — and since it's removed at prediction time, it silently drags
+        predicted goals below what the data shows. Fit it out from the start.
+
+        ``baseline`` sets the target the defence ridge shrinks the overall goal *level* toward
+        (log goals per side). Without it the ridge pulls defence toward 0, i.e. exp(0)=1 goal/side
+        regardless of the real scoring rate — which is what made tournament Over/Under predictions
+        systematically too low. The ``prior`` only carries *relative* strength (mean-zero), so the
+        level must be supplied separately; pass ``log(mean goals per side)`` from the fit
+        matches."""
         matches = list(matches)
         if not matches:
             raise ValueError("Cannot fit Dixon-Coles on an empty match set")
@@ -184,15 +198,18 @@ class DixonColesModel:
         team_ids = sorted({m.home_team_id for m in matches} | {m.away_team_id for m in matches})
         index = {tid: k for k, tid in enumerate(team_ids)}
         n = len(team_ids)
-        # Prior means aligned to team_ids (zero where absent). Centre the attack prior so it's
-        # compatible with the sum-zero attack identifiability constraint enforced in the objective.
+        # Prior means aligned to team_ids. Centre the attack prior so it's compatible with the
+        # sum-zero attack identifiability constraint. The defence prior defaults to ``baseline``
+        # (the log goal-level target) for every team, so the ridge shrinks the overall scoring
+        # level toward the data's rate rather than toward exp(0)=1; a per-team ``prior`` adds only
+        # a mean-zero *relative* strength offset on top of that level.
         prior_attack = np.zeros(n)
-        prior_defense = np.zeros(n)
+        prior_defense = np.full(n, baseline)
         if prior:
             for tid, (pa, pd_) in prior.items():
                 if tid in index:
                     prior_attack[index[tid]] = pa
-                    prior_defense[index[tid]] = pd_
+                    prior_defense[index[tid]] = baseline + pd_
             prior_attack = prior_attack - prior_attack.mean()
 
         home_idx = np.array([index[m.home_team_id] for m in matches])
@@ -223,9 +240,12 @@ class DixonColesModel:
             return -float(ll.sum()) + penalty
 
         x0 = np.zeros(2 * n + 2)
-        x0[2 * n] = 0.25  # home_adv init
+        x0[2 * n] = 0.0 if neutral else 0.25  # home_adv init
         x0[2 * n + 1] = -0.05  # rho init
-        bounds = [(-3.0, 3.0)] * (2 * n) + [(-1.0, 2.0), (-0.5, 0.5)]
+        # At a neutral venue there is no home advantage to learn: pin it to 0 (bound to a point)
+        # so it can't absorb goal mass that then vanishes when predict() zeroes it.
+        home_adv_bound = (0.0, 0.0) if neutral else (-1.0, 2.0)
+        bounds = [(-3.0, 3.0)] * (2 * n) + [home_adv_bound, (-0.5, 0.5)]
 
         result = minimize(neg_log_likelihood, x0, method="L-BFGS-B", bounds=bounds)
 
