@@ -6,6 +6,7 @@ import {
   getH2H,
   getMatchWithPrediction,
   getRecentForm,
+  getSimCompetitionIds,
   getTeams,
   type FinishedMatch,
 } from '@/lib/queries'
@@ -52,13 +53,15 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
   const homeId = m.home_team_id ?? -1
   const awayId = m.away_team_id ?? -1
 
-  const [teams, comps, homeForm, awayForm, h2h] = await Promise.all([
+  const [teams, comps, homeForm, awayForm, h2h, simIds] = await Promise.all([
     getTeams(),
     getCompetitions(),
     getRecentForm(m.competition_id, homeId, m.utc_date),
     getRecentForm(m.competition_id, awayId, m.utc_date),
     getH2H(homeId, awayId, m.utc_date),
+    getSimCompetitionIds(),
   ])
+  const lowConfidence = simIds.has(m.competition_id)
   const home = nm(teams.get(homeId), m.home_team_id)
   const away = nm(teams.get(awayId), m.away_team_id)
   const homeCrest = teams.get(homeId)?.crest_url ?? null
@@ -130,7 +133,14 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
     <div className="mx-auto max-w-3xl px-4 pb-20 pt-9">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <div className="rounded-2xl border border-bd bg-bg px-5 py-7 sm:rounded-3xl sm:px-8 sm:py-9">
-        <div className="text-xs uppercase tracking-[0.18em] text-mut">{comp}</div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs uppercase tracking-[0.18em] text-mut">{comp}</span>
+          {lowConfidence && (
+            <span className="inline-flex items-center rounded-full border border-away/40 bg-away/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-away-ink">
+              low confidence
+            </span>
+          )}
+        </div>
         <h1 className="mt-2.5 font-display text-[clamp(30px,8vw,46px)] font-extrabold leading-[1.02] tracking-tight sm:leading-[0.98]">
           <span className="inline-flex items-center gap-2.5">
             <TeamLogo src={homeCrest} name={home} size={38} />{' '}
@@ -164,6 +174,13 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
           <Market k="Over / Under 2.5" yes={p.p_over_25} yesLabel="Over" noLabel="Under" color="--home" />
           <Market k="Both teams to score" yes={p.p_btts_yes} yesLabel="Yes" noLabel="No" color="--draw" />
         </div>
+        {lowConfidence && (
+          <p className="mt-3 rounded-xl border border-away/30 bg-away/[0.06] px-3.5 py-2.5 text-[13px] leading-relaxed text-mut">
+            <b className="text-away-ink">Low confidence.</b> This is a tournament at a neutral venue
+            with only a few matches per team — the model&apos;s least-certain regime. Treat these as
+            rough, informational probabilities, <b className="text-ink">not tips or betting advice</b>.
+          </p>
+        )}
         <MatchTabs panels={panels} />
       </div>
     </div>
