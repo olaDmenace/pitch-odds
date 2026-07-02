@@ -17,8 +17,25 @@ from pathlib import Path
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client
-from pitchodds.eval.runner import REFIT_EVERY, WARMUP_MATCHES, backtest_competition
+from pitchodds.eval.lowdata import GAP_LIMIT, walk_forward_calibration
+from pitchodds.eval.runner import (
+    REFIT_EVERY,
+    WARMUP_MATCHES,
+    backtest_competition,
+    fetch_finished,
+    to_results,
+)
+from pitchodds.model.national_prior import (
+    NEUTRAL_VENUE_COMPETITIONS,
+    PRIOR_L2,
+    load_ratings,
+)
 from pitchodds.model.xg_blend import make_xg_blend_fitter
+
+# Cold-start ridge for a no-prior low-data comp; moot for the neutral tournaments (they always have
+# an Elo prior), but the calibration guard needs a value. Mirrors run_predict.COLD_START_L2.
+_COLD_START_L2 = 3.0
+_RATINGS_CSV = Path(__file__).resolve().parents[1] / "data" / "national_ratings.csv"
 
 logger = logging.getLogger("pitchodds.backtest")
 
@@ -124,6 +141,43 @@ def main() -> None:
         f"MARKET CHECKS (informational): Over/Under 2.5 {market(pass_over)} "
         f"| BTTS {market(pass_btts)}\n"
     )
+
+    _low_data_calibration_guard(db)
+
+
+def _low_data_calibration_guard(db) -> None:
+    """Cover the blind spot the walk-forward above can't reach: neutral-venue tournaments have far
+    fewer than ~230 matches, so they're never scored by the main gate. Run a leak-free small-warmup
+    walk-forward on them and fail loudly if predicted Over-2.5 is grossly out of line with reality —
+    the exact miscalibration that once slipped through unevaluated."""
+    ratings = load_ratings(_RATINGS_CSV)
+    header = f"{'comp':>5} {'n':>4} {'pred_over':>9} {'act_over':>9} {'gap':>7} {'RPS':>6}  result"
+    print("LOW-DATA CALIBRATION GUARD (tournaments the gate above is too short to score)")
+    print(header)
+    print("-" * len(header))
+    failures = []
+    for cid in sorted(NEUTRAL_VENUE_COMPETITIONS):
+        results = to_results(fetch_finished(db, cid))
+        chk = walk_forward_calibration(
+            cid, results, ratings, neutral=True, prior_l2=PRIOR_L2, coldstart_l2=_COLD_START_L2
+        )
+        if chk is None:
+            print(f"{cid:>5}    — too few scored matches — skipped")
+            continue
+        if not chk.ok:
+            failures.append(cid)
+        print(
+            f"{cid:>5} {chk.n:>4} {chk.mean_p_over:>9.3f} {chk.actual_over:>9.3f} "
+            f"{chk.gap:>+7.3f} {chk.rps_1x2:>6.3f}  {'PASS' if chk.ok else 'FAIL'}"
+        )
+    print("-" * len(header))
+    if failures:
+        raise SystemExit(
+            f"CALIBRATION GUARD FAILED for competitions {failures}: predicted Over-2.5 is off "
+            f"actual by more than {GAP_LIMIT:.2f}. The tournament goal level is miscalibrated "
+            "— see model/eval/lowdata.py and the goal-level baseline in DixonColesModel.fit."
+        )
+    print(f"CALIBRATION GUARD: PASS (all within {GAP_LIMIT:.2f} of actual Over-2.5)\n")
 
 
 if __name__ == "__main__":

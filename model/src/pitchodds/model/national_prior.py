@@ -14,8 +14,10 @@ behaviour rather than getting an invented rating.
 from __future__ import annotations
 
 import csv
+import math
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import Protocol
 
 # Tunables. ELO_REF is a typical tournament team's Elo (the default for unrated sides). ELO_SCALE
 # is Elo points per unit of model log-goal supremacy: net_h - net_a = (elo_h - elo_a)/ELO_SCALE.
@@ -30,6 +32,26 @@ ATTACK_SHARE = 0.5
 # lean harder on the prior than on the noisy results, but not so hard that real form is ignored.
 # Shared by run_predict (per-match) and run_tournament (bracket sim) so they stay consistent.
 PRIOR_L2 = 6.0
+
+# Competitions played at neutral venues (FIFA World Cup, UEFA Euros): the group-stage "home" label
+# is only seeding, so no home advantage is fit or applied, and the goal-level baseline is anchored
+# to the data. Shared by run_predict, run_tournament and the calibration guard so they agree.
+NEUTRAL_VENUE_COMPETITIONS = frozenset({2000, 2018})
+
+
+class _Scored(Protocol):
+    home_goals: int
+    away_goals: int
+
+
+def goal_baseline(matches: Sequence[_Scored]) -> float:
+    """log(mean goals per side) over ``matches`` — the target the defence ridge shrinks the overall
+    goal *level* toward (see ``DixonColesModel.fit``'s ``baseline``). Without it the ridge pulls the
+    level toward exp(0)=1 goal/side regardless of the real scoring rate, which made tournament
+    Over/Under predictions systematically too low. Leak-free when ``matches`` are past matches only.
+    """
+    total = sum(m.home_goals + m.away_goals for m in matches)
+    return math.log(max(0.35, total / (2 * len(matches))))
 
 
 def load_ratings(path: str | Path) -> dict[int, float]:
