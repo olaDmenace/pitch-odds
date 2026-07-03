@@ -102,11 +102,22 @@ class UnderstatClient:
                 return cache_file.read_text(encoding="utf-8")
         for attempt in range(self._max_retries + 1):
             self._throttle()
-            resp = self._http.get(path)
-            if resp.status_code == 429:
+            # Same resilience contract as the football-data client: transient transport errors
+            # (connection reset, DNS blips) and 429/5xx retry with exponential backoff; other 4xx
+            # raise immediately. A CI network wobble must not kill the whole xG refresh.
+            try:
+                resp = self._http.get(path)
+            except httpx.TransportError as exc:
                 if attempt == self._max_retries:
-                    raise RuntimeError(f"Understat rate limited: {path}")
-                self._sleep(2**attempt)
+                    raise RuntimeError(
+                        f"GET {path} failed after {attempt + 1} attempts: {exc!r}"
+                    ) from exc
+                self._sleep(float(2**attempt))
+                continue
+            if resp.status_code == 429 or resp.status_code >= 500:
+                if attempt == self._max_retries:
+                    raise RuntimeError(f"GET {path} failed: {resp.status_code}")
+                self._sleep(float(2**attempt))
                 continue
             if resp.status_code >= 400:
                 raise RuntimeError(f"GET {path} failed: {resp.status_code}")

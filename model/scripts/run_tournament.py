@@ -146,17 +146,27 @@ def simulate_competition(db: Client, competition_id: int, code: str | None) -> N
 
     draw_mode = "template" if template else "random"
     bracket = _bracket_payload(template, probs, shape) if template and shape else None
-    db.table("tournament_sim").insert(
-        {
-            "competition_id": competition_id,
-            "n_sims": N_SIMS,
-            "probabilities": {str(tid): p for tid, p in probs.items()},
-            "bracket": bracket,
-            "notes": (
-                f"dixon_coles l2={l2}, elo_prior={'yes' if prior else 'no'}, "
-                f"fit on {len(finished)} finished matches, draw={draw_mode}"
-            ),
-        }
+    inserted = (
+        db.table("tournament_sim")
+        .insert(
+            {
+                "competition_id": competition_id,
+                "n_sims": N_SIMS,
+                "probabilities": {str(tid): p for tid, p in probs.items()},
+                "bracket": bracket,
+                "notes": (
+                    f"dixon_coles l2={l2}, elo_prior={'yes' if prior else 'no'}, "
+                    f"fit on {len(finished)} finished matches, draw={draw_mode}"
+                ),
+            }
+        )
+        .execute()
+        .data[0]
+    )
+    # Only the latest sim is ever read; prune superseded rows AFTER the new one lands (so a
+    # reader never sees an empty table) to stop the daily runs accumulating stale rows forever.
+    db.table("tournament_sim").delete().eq("competition_id", competition_id).lt(
+        "id", inserted["id"]
     ).execute()
     leader = max(probs.items(), key=lambda kv: kv[1]["p_winner"])
     logger.info(

@@ -26,17 +26,7 @@ def load_competitions(fd: FootballDataClient, db: Client) -> list[dict[str, int]
     all_comps = fd.list_competitions()
     free = [c for c in all_comps if c.get("code") in FREE_COMPETITION_CODES]
     rows = [competition_to_row(c) for c in free]
-    try:
-        upsert(db, "competitions", rows)
-    except Exception as exc:  # noqa: BLE001 - narrow check below, re-raise anything else
-        if "emblem_url" not in str(exc):
-            raise
-        # The emblem_url migration (0008) hasn't been applied yet — upsert without it so the
-        # pipeline keeps working; emblems populate on the next run once the column exists.
-        logger.warning("competitions.emblem_url column missing; upserting without it (apply 0008)")
-        for r in rows:
-            r.pop("emblem_url", None)
-        upsert(db, "competitions", rows)
+    upsert(db, "competitions", rows)
     logger.info("Upserted %d competitions", len(rows))
     return [
         {"id": r["id"], "current_season_start_year": r["current_season_start_year"]} for r in rows
@@ -81,22 +71,37 @@ def ingest_all(fd: FootballDataClient, db: Client, *, seasons_back: int = 3) -> 
     preferred where the free tier exposes it."""
     competitions = load_competitions(fd, db)
 
+    failed: list[int] = []
     for comp in competitions:
         competition_id = comp["id"]
         current_year = comp["current_season_start_year"]
-        load_teams(fd, db, competition_id)
+        # Isolate each competition: a persistent error on one (e.g. its /teams endpoint 4xx/5xx-ing
+        # past the retry budget) must not abort ingestion for every competition after it — that
+        # would leave most of the site stale over a single upstream fault.
+        try:
+            load_teams(fd, db, competition_id)
 
-        if current_year is None:
-            logger.warning("Competition %d has no current season; skipping matches", competition_id)
-            continue
-
-        for season_year in range(current_year - (seasons_back - 1), current_year + 1):
-            try:
-                load_matches(fd, db, competition_id, season_year)
-            except FootballDataError as exc:
+            if current_year is None:
                 logger.warning(
-                    "Competition %d season %d unavailable, skipping: %s",
-                    competition_id,
-                    season_year,
-                    exc,
+                    "Competition %d has no current season; skipping matches", competition_id
                 )
+                continue
+
+            for season_year in range(current_year - (seasons_back - 1), current_year + 1):
+                try:
+                    load_matches(fd, db, competition_id, season_year)
+                except FootballDataError as exc:
+                    logger.warning(
+                        "Competition %d season %d unavailable, skipping: %s",
+                        competition_id,
+                        season_year,
+                        exc,
+                    )
+        except FootballDataError as exc:
+            failed.append(competition_id)
+            logger.error("Competition %d ingest failed, moving on: %s", competition_id, exc)
+
+    # Every competition failing means the API itself is down/misconfigured — that should still
+    # fail the pipeline loudly rather than report a "successful" run that ingested nothing.
+    if failed and len(failed) == len(competitions):
+        raise FootballDataError(f"Ingest failed for all {len(failed)} competitions: {failed}")

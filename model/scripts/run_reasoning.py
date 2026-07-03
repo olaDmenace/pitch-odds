@@ -31,9 +31,28 @@ REASONING_MODEL = os.getenv("REASONING_MODEL", MODEL)
 _FORM_N = 5
 
 
+_PAGE = 1000
+
+
 def _team_names(db: Client) -> dict[int, str]:
-    rows = db.table("teams").select("id, name").execute().data
-    return {r["id"]: r["name"] for r in rows}
+    # Page past PostgREST's 1000-row default: a truncated map would silently put numeric team
+    # ids into the generated explanations once total teams pass 1000 — a quiet quality bug on
+    # the exact "shown reasoning" value proposition.
+    out: dict[int, str] = {}
+    start = 0
+    while True:
+        rows = (
+            db.table("teams")
+            .select("id, name")
+            .order("id")
+            .range(start, start + _PAGE - 1)
+            .execute()
+            .data
+        )
+        out.update({r["id"]: r["name"] for r in rows})
+        if len(rows) < _PAGE:
+            return out
+        start += _PAGE
 
 
 def _recent_form(db: Client, competition_id: int, team_id: int, before: str) -> list[str]:
@@ -166,12 +185,13 @@ def main() -> None:
         total_out,
     )
 
-    # There was work to do and every attempt failed (e.g. Anthropic credit exhausted, bad key).
-    # Exit non-zero so the pipeline marks this run failed and the alert fires — otherwise the
-    # explanations silently stop while everything else looks healthy.
-    if pending and done == 0 and failed > 0:
+    # Alert when the run is failing at scale, not just when it fails completely. A sustained
+    # partial outage (e.g. the API degrading for the tail of a batch) used to be invisible:
+    # only "all failed" exited non-zero. Majority-failed now trips the pipeline alert too,
+    # while a handful of isolated per-fixture blips (retried next run) stays quiet.
+    if pending and failed > done:
         raise SystemExit(
-            f"Reasoning failed for all {failed} pending predictions — "
+            f"Reasoning failed for {failed}/{done + failed} attempted predictions — "
             "check the Anthropic key/credit"
         )
 
