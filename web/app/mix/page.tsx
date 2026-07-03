@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { getTeams, getUpcomingFixtures } from '@/lib/queries'
+import { getSimCompetitionIds, getTeams, getUpcomingFixtures } from '@/lib/queries'
 import { toFixtureVM, type MixFixtureVM } from '@/lib/fixtures'
 import MixBoard from '@/components/MixBoard'
 
@@ -13,8 +13,12 @@ export const metadata: Metadata = {
 }
 
 export default async function MixPage() {
-  const [rows, teams] = await Promise.all([getUpcomingFixtures(), getTeams()])
-  const pool: MixFixtureVM[] = rows.map(({ match, pred }) => toFixtureVM(match, pred, teams))
+  const [rows, teams, simIds] = await Promise.all([
+    getUpcomingFixtures(),
+    getTeams(),
+    getSimCompetitionIds(),
+  ])
+  const pool: MixFixtureVM[] = rows.map(({ match, pred }) => toFixtureVM(match, pred, teams, simIds))
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-20 pt-11">

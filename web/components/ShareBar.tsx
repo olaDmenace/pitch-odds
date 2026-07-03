@@ -1,11 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { track } from '@vercel/analytics'
 import { mixCaption, shareHref, type ShareTarget } from '@/lib/mix'
 
 export default function ShareBar({ url, count }: { url: string; count: number }) {
   const [copied, setCopied] = useState(false)
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  // Clear the pending "Copied ✓" reset if the bar unmounts first (e.g. a reshuffle).
+  useEffect(() => () => clearTimeout(copiedTimer.current), [])
   // Resolve the native-share button's availability once, after mount (no SSR value).
   const [canNativeShare] = useState(() => typeof navigator !== 'undefined' && 'share' in navigator)
   const caption = mixCaption(count)
@@ -26,7 +29,8 @@ export default function ShareBar({ url, count }: { url: string; count: number })
     track('mix_share', { target: 'copy', size: count })
     await navigator.clipboard.writeText(url)
     setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
+    clearTimeout(copiedTimer.current)
+    copiedTimer.current = setTimeout(() => setCopied(false), 1500)
   }
 
   const btn =

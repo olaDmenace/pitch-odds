@@ -19,7 +19,12 @@ export default function ProbBar({
     </div>
   )
   return (
-    <div className={`flex overflow-hidden ${h}`} style={{ background: 'var(--surface)' }}>
+    <div
+      role="img"
+      aria-label={`Home win ${pct(home)}, draw ${pct(draw)}, away win ${pct(away)}`}
+      className={`flex overflow-hidden ${h}`}
+      style={{ background: 'var(--surface)' }}
+    >
       {seg(home, '--home', 'Home win', home, '--on-home')}
       {seg(draw, '--draw', 'Draw', draw, '--ink')}
       {seg(away, '--away', 'Away win', away, '--ink')}

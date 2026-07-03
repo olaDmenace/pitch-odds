@@ -14,7 +14,7 @@ export default async function FixturesPage() {
     getSimCompetitionIds(),
   ])
 
-  const items: FixtureVM[] = rows.map(({ match, pred }) => toFixtureVM(match, pred, teams))
+  const items: FixtureVM[] = rows.map(({ match, pred }) => toFixtureVM(match, pred, teams, simIds))
 
   // Competitions in first-appearance (chronological) order, with counts, for the filter chips.
   const order: number[] = []

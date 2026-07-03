@@ -18,6 +18,9 @@ export type FixtureVM = {
   pAway: number
   pOver: number
   pBtts: number
+  // True only for the genuinely low-confidence regime (neutral-venue tournaments, cold starts).
+  // The label carries real meaning on this site — it must never decorate a normal league fixture.
+  lowConf?: boolean
 }
 
 // A Mix card may be resolved (its match has finished and was scored).
@@ -27,7 +30,12 @@ export type MixFixtureVM = FixtureVM & {
 
 const nameOf = (t: Team | undefined, id: number | null) => t?.short_name ?? t?.name ?? `#${id}`
 
-export function toFixtureVM(m: Match, p: Prediction, teams: Map<number, Team>): FixtureVM {
+export function toFixtureVM(
+  m: Match,
+  p: Prediction,
+  teams: Map<number, Team>,
+  lowConfIds?: Set<number>
+): FixtureVM {
   const homeTeam = teams.get(m.home_team_id ?? -1)
   const awayTeam = teams.get(m.away_team_id ?? -1)
   const home = nameOf(homeTeam, m.home_team_id)
@@ -58,5 +66,6 @@ export function toFixtureVM(m: Match, p: Prediction, teams: Map<number, Team>): 
     pAway: p.p_away,
     pOver: p.p_over_25,
     pBtts: p.p_btts_yes,
+    lowConf: lowConfIds?.has(m.competition_id) || undefined,
   }
 }

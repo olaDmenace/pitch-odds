@@ -1,18 +1,65 @@
 import { cache } from 'react'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { bttsCall, overCall, type MarketCall } from './format'
 import { toFixtureVM, type MixFixtureVM } from './fixtures'
 import { MAX_MIX } from './mix'
 import type { Competition, Match, Prediction, Team } from './types'
 
+// PostgREST silently caps any single read at 1000 rows. Every table here grows without bound
+// (predictions per run, scores per resolved match, teams per season), so unpaged reads would one
+// day start silently dropping data from the public record — the worst possible failure mode for a
+// site whose product is an honest track record. All multi-row reads page via these helpers.
+const PAGE = 1000
+
+async function pageAll<T>(
+  build: (from: number, to: number) => PromiseLike<{ data: T[] | null }>
+): Promise<T[]> {
+  const out: T[] = []
+  for (let start = 0; ; start += PAGE) {
+    const { data } = await build(start, start + PAGE - 1)
+    const rows = data ?? []
+    out.push(...rows)
+    if (rows.length < PAGE) return out
+  }
+}
+
+// Latest prediction per match id, paging newest-first (id is insert-ordered) and stopping as soon
+// as every requested match is covered — page one in the common case, but correct even when a
+// match's latest prediction is older than 1000 fresher rows for other matches.
+async function latestPredictions(
+  db: SupabaseClient,
+  ids: number[]
+): Promise<Map<number, Prediction>> {
+  const latest = new Map<number, Prediction>()
+  if (ids.length === 0) return latest
+  for (let start = 0; ; start += PAGE) {
+    const { data } = await db
+      .from('predictions')
+      .select('*')
+      .in('match_id', ids)
+      .order('id', { ascending: false })
+      .range(start, start + PAGE - 1)
+    const rows = data ?? []
+    for (const p of rows) if (!latest.has(p.match_id)) latest.set(p.match_id, p as Prediction)
+    if (rows.length < PAGE || latest.size === ids.length) return latest
+  }
+}
+
 export const getCompetitions = cache(async (): Promise<Map<number, Competition>> => {
-  const { data } = await supabase().from('competitions').select('*')
-  return new Map((data ?? []).map((c) => [c.id, c as Competition]))
+  const db = supabase()
+  const rows = await pageAll<Competition>((from, to) =>
+    db.from('competitions').select('*').order('id').range(from, to)
+  )
+  return new Map(rows.map((c) => [c.id, c]))
 })
 
 export const getTeams = cache(async (): Promise<Map<number, Team>> => {
-  const { data } = await supabase().from('teams').select('*')
-  return new Map((data ?? []).map((t) => [t.id, t as Team]))
+  const db = supabase()
+  const rows = await pageAll<Team>((from, to) =>
+    db.from('teams').select('*').order('id').range(from, to)
+  )
+  return new Map(rows.map((t) => [t.id, t]))
 })
 
 export type FixtureRow = { match: Match; pred: Prediction }
@@ -28,13 +75,7 @@ export const getUpcomingFixtures = cache(async (): Promise<FixtureRow[]> => {
     .limit(500)
   const ids = (matches ?? []).map((m) => m.id)
   if (ids.length === 0) return []
-  const { data: preds } = await db
-    .from('predictions')
-    .select('*')
-    .in('match_id', ids)
-    .order('created_at', { ascending: false })
-  const latest = new Map<number, Prediction>()
-  for (const p of preds ?? []) if (!latest.has(p.match_id)) latest.set(p.match_id, p as Prediction)
+  const latest = await latestPredictions(db, ids)
   return (matches ?? [])
     .filter((m) => latest.has(m.id))
     .map((m) => ({ match: m as Match, pred: latest.get(m.id)! }))
@@ -190,10 +231,13 @@ export type CalibrationRow = {
 
 // Latest backtest metrics per competition (most-tested first).
 export const getCalibration = cache(async (): Promise<CalibrationRow[]> => {
-  const { data } = await supabase().from('calibration').select('*').order('run_at', { ascending: false })
+  const db = supabase()
+  const rows = await pageAll<Record<string, unknown> & { competition_id: number }>((from, to) =>
+    db.from('calibration').select('*').order('run_at', { ascending: false }).range(from, to)
+  )
   const comps = await getCompetitions()
   const latest = new Map<number, Record<string, unknown>>()
-  for (const r of data ?? []) if (!latest.has(r.competition_id)) latest.set(r.competition_id, r)
+  for (const r of rows) if (!latest.has(r.competition_id)) latest.set(r.competition_id, r)
   return [...latest.values()]
     .map((r) => ({
       competitionId: r.competition_id as number,
@@ -218,11 +262,19 @@ export type BacktestRun = { date: string; modelRps: number; baseRps: number; nTe
 // Aggregate (n-weighted) model vs base RPS per backtest run date. Each weekly walk-forward adds a
 // point, so this becomes a genuine calibration-over-time record as runs accrue.
 export const getCalibrationHistory = cache(async (): Promise<BacktestRun[]> => {
-  const { data } = await supabase()
-    .from('calibration')
-    .select('run_at, n_test, model_rps, base_rps')
+  const db = supabase()
+  // Explicit order matters twice: it makes the paging stable, and without it PostgREST's
+  // 1000-row cap would drop an *arbitrary* subset of runs from the history.
+  const rows = await pageAll<{ run_at: string; n_test: number; model_rps: number; base_rps: number }>(
+    (from, to) =>
+      db
+        .from('calibration')
+        .select('run_at, n_test, model_rps, base_rps')
+        .order('run_at', { ascending: true })
+        .range(from, to)
+  )
   const byDate = new Map<string, { mr: number; br: number; n: number }>()
-  for (const r of data ?? []) {
+  for (const r of rows) {
     const d = (r.run_at as string).slice(0, 10)
     const n = (r.n_test as number) ?? 0
     const e = byDate.get(d) ?? { mr: 0, br: 0, n: 0 }
@@ -261,15 +313,27 @@ export type TrackRecord = {
   recent: ResolvedRow[]
 }
 
-// Live track record: predictions scored against actual results as fixtures resolve.
+// Live track record: predictions scored against actual results as fixtures resolve. Reads the
+// WHOLE record (paged) — a capped read would quietly drop the oldest resolved predictions from
+// the public tally, which is exactly the kind of silent cherry-pick the honesty contract forbids.
+type ScoreRow = {
+  match_id: number
+  p_home: number
+  p_draw: number
+  p_away: number
+  p_over_25: number
+  p_btts_yes: number
+  home_goals: number
+  away_goals: number
+  outcome_1x2: string
+  hit_1x2: boolean
+} & Record<string, unknown>
+
 export const getLiveTrackRecord = cache(async (): Promise<TrackRecord> => {
   const db = supabase()
-  const { data } = await db
-    .from('prediction_scores')
-    .select('*')
-    .order('utc_date', { ascending: false })
-    .limit(1000)
-  const rows = data ?? []
+  const rows = await pageAll<ScoreRow>((from, to) =>
+    db.from('prediction_scores').select('*').order('utc_date', { ascending: false }).range(from, to)
+  )
   const n = rows.length
   if (n === 0)
     return {
@@ -328,17 +392,15 @@ export const getFixturesByIds = cache(async (ids: number[]): Promise<MixFixtureV
   const wanted = ids.slice(0, MAX_MIX)
   if (wanted.length === 0) return []
   const db = supabase()
-  const teams = await getTeams()
+  const [teams, simIds] = await Promise.all([getTeams(), getSimCompetitionIds()])
 
-  const [{ data: matches }, { data: scores }, { data: preds }] = await Promise.all([
+  const [{ data: matches }, { data: scores }, latestPred] = await Promise.all([
     db.from('matches').select('*').in('id', wanted),
     db.from('prediction_scores').select('*').in('match_id', wanted),
-    db.from('predictions').select('*').in('match_id', wanted).order('created_at', { ascending: false }),
+    latestPredictions(db, wanted),
   ])
 
   const scoreById = new Map((scores ?? []).map((s) => [s.match_id, s]))
-  const latestPred = new Map<number, Prediction>()
-  for (const p of preds ?? []) if (!latestPred.has(p.match_id)) latestPred.set(p.match_id, p as Prediction)
   const matchById = new Map((matches ?? []).map((m) => [m.id, m as Match]))
 
   const out: MixFixtureVM[] = []
@@ -356,13 +418,13 @@ export const getFixturesByIds = cache(async (ids: number[]): Promise<MixFixtureV
         p_btts_yes: s.p_btts_yes,
       } as unknown as Prediction
       out.push({
-        ...toFixtureVM(m, pred, teams),
+        ...toFixtureVM(m, pred, teams, simIds),
         resolved: { homeGoals: s.home_goals, awayGoals: s.away_goals, hit: s.hit_1x2 },
       })
       continue
     }
     const p = latestPred.get(id)
-    if (p) out.push(toFixtureVM(m, p, teams))
+    if (p) out.push(toFixtureVM(m, p, teams, simIds))
   }
   return out
 })
@@ -401,17 +463,12 @@ export const getTeamFixtures = cache(async (teamId: number): Promise<TeamFixture
   const upIds = upcomingMatches.map((m) => m.id)
   const finIds = finishedMatches.map((m) => m.id)
 
-  const [predsRes, scoresRes] = await Promise.all([
-    upIds.length
-      ? db.from('predictions').select('*').in('match_id', upIds).order('created_at', { ascending: false })
-      : Promise.resolve({ data: [] as Prediction[] }),
+  const [latestPred, scoresRes] = await Promise.all([
+    latestPredictions(db, upIds),
     finIds.length
       ? db.from('prediction_scores').select('*').in('match_id', finIds)
       : Promise.resolve({ data: [] as TeamScore[] }),
   ])
-  const latestPred = new Map<number, Prediction>()
-  for (const p of predsRes.data ?? [])
-    if (!latestPred.has(p.match_id)) latestPred.set(p.match_id, p as Prediction)
   const scoreByMatch = new Map((scoresRes.data ?? []).map((s) => [s.match_id, s as TeamScore]))
 
   return {

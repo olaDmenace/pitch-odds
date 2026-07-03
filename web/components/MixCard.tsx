@@ -43,12 +43,14 @@ export default function MixCard({ f }: { f: MixFixtureVM }) {
 
       <div className="flex items-center justify-between text-xs text-mut">
         <span className="font-display text-ink">{leanText(f.leanName, f.leanP, f.leanKind)}</span>
-        <span>
-          O2.5 {pct(f.pOver)} · BTTS {pct(f.pBtts)}
-          <span className="ml-1 rounded bg-surface px-1 py-0.5 text-[10px] uppercase tracking-wide">low-conf</span>
-        </span>
+        <span>O2.5 {pct(f.pOver)} · BTTS {pct(f.pBtts)}</span>
       </div>
       <p className="text-[12px] leading-snug text-mut">{f.leanWhy}</p>
+      {f.lowConf && (
+        <span className="inline-flex w-fit items-center rounded-full border border-away/40 bg-away/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-away-ink">
+          low confidence
+        </span>
+      )}
     </Link>
   )
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { track } from '@vercel/analytics'
 import type { MixFixtureVM } from '@/lib/fixtures'
 import {
@@ -16,6 +16,14 @@ import {
 import MixCard from './MixCard'
 import ShareBar from './ShareBar'
 
+// Hydration-safe "on the client yet?" flag: the server snapshot is false, the client snapshot is
+// true — no setState-in-effect and no mismatch. The board's content depends on new Date() and
+// Math.random(), so the server (and the hydration pass) must render a deterministic placeholder;
+// the randomised pick appears only after mount. This also means every visitor gets their own
+// shuffle instead of the one baked into the ISR-cached HTML.
+const emptySubscribe = () => () => {}
+const useMounted = () => useSyncExternalStore(emptySubscribe, () => true, () => false)
+
 export default function MixBoard({ pool, baseUrl }: { pool: MixFixtureVM[]; baseUrl: string }) {
   // `now` is fixed at mount (lazy initialiser keeps render pure); windows are judged against it.
   const [now] = useState(() => new Date())
@@ -24,6 +32,7 @@ export default function MixBoard({ pool, baseUrl }: { pool: MixFixtureVM[]; base
   const [shown, setShown] = useState<MixFixtureVM[]>(() =>
     pickRandom(windowFixtures(pool, win, now), 5),
   )
+  const mounted = useMounted()
 
   const windowed = windowFixtures(pool, win, now)
 
@@ -37,6 +46,8 @@ export default function MixBoard({ pool, baseUrl }: { pool: MixFixtureVM[]; base
 
   const url = `${baseUrl}/mix/${encodeSet(shown.map((f) => f.id))}`
 
+  if (!mounted) return <p className="mt-8 text-mut">Shuffling a set…</p>
+
   return (
     <>
       {/* Window: cluster the random pick to matches kicking off around the same time. */}
@@ -47,6 +58,7 @@ export default function MixBoard({ pool, baseUrl }: { pool: MixFixtureVM[]; base
             <button
               key={key}
               disabled={count === 0}
+              aria-pressed={win === key}
               onClick={() => reshuffle(size, key)}
               className={`rounded-full border px-3.5 py-1.5 text-[13px] transition disabled:opacity-40 ${
                 win === key
@@ -66,6 +78,7 @@ export default function MixBoard({ pool, baseUrl }: { pool: MixFixtureVM[]; base
           <button
             key={n}
             disabled={n > windowed.length && windowed.length > 0}
+            aria-pressed={size === n}
             onClick={() => reshuffle(n)}
             className={`rounded-full border px-4 py-1.5 text-[13px] font-semibold transition disabled:opacity-40 ${
               size === n ? 'border-home bg-home text-on-home' : 'border-bd bg-surface text-mut hover:text-ink'

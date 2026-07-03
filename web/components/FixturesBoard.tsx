@@ -253,6 +253,7 @@ function Segment({
         {options.map(([v, l], i) => (
           <button
             key={v}
+            aria-pressed={value === v}
             onClick={() => onChange(v)}
             className={`px-2.5 py-1 text-[12px] transition ${i > 0 ? 'border-l border-bd' : ''} ${
               value === v ? 'bg-home font-semibold text-on-home' : 'bg-surface text-mut hover:text-ink'

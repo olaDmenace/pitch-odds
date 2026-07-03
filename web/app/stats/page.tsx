@@ -21,26 +21,41 @@ const EVENT_LABEL: Record<string, string> = {
   filter_changed: 'Filters changed',
 }
 
-async function load(): Promise<{ visits: VisitRow[]; events: EventRow[]; ok: boolean }> {
+async function load(): Promise<{
+  visits: VisitRow[]
+  events: EventRow[]
+  ok: boolean
+  refreshedAt: string | null
+}> {
   try {
     const sb = supabase()
-    const [v, e] = await Promise.all([
+    const [v, e, hb] = await Promise.all([
       sb.from('app_events_visits_daily').select('*').order('day', { ascending: false }).limit(45),
       sb.from('app_events_daily').select('*').order('day', { ascending: false }).limit(180),
+      // Heartbeat stamped by every successful cron refresh; absent pre-0011 — degrade quietly.
+      sb.from('app_events_rollup_meta').select('refreshed_at').limit(1),
     ])
-    if (v.error || e.error) return { visits: [], events: [], ok: false }
+    if (v.error || e.error) return { visits: [], events: [], ok: false, refreshedAt: null }
     return {
       visits: (v.data ?? []) as VisitRow[],
       events: (e.data ?? []) as EventRow[],
       ok: true,
+      refreshedAt: hb.error ? null : ((hb.data?.[0]?.refreshed_at as string | undefined) ?? null),
     }
   } catch {
-    return { visits: [], events: [], ok: false }
+    return { visits: [], events: [], ok: false, refreshedAt: null }
   }
 }
 
+// The cron refreshes every 5 minutes; being >30 min behind means the rollup job has stalled.
+function staleRollup(refreshedAt: string | null): boolean {
+  if (!refreshedAt) return false
+  return Date.now() - new Date(refreshedAt).getTime() > 30 * 60_000
+}
+
 export default async function StatsPage() {
-  const { visits, events, ok } = await load()
+  const { visits, events, ok, refreshedAt } = await load()
+  const stale = staleRollup(refreshedAt)
 
   // Totals over the most recent 30 days we have data for.
   const last30 = visits.slice(0, 30)
@@ -67,6 +82,13 @@ export default async function StatsPage() {
         </p>
       ) : (
         <>
+          {stale && (
+            <p className="mt-6 rounded-xl border border-away/30 bg-away/[0.06] px-3.5 py-2.5 text-[13px] text-mut">
+              <b className="text-away-ink">Rollup stalled.</b> The aggregate refresh hasn&apos;t run
+              in over 30 minutes — counts below may be behind. Check the{' '}
+              <code>refresh-app-events-rollups</code> pg_cron job.
+            </p>
+          )}
           <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat label="Visits · 30d" value={totalVisits} />
             <Stat label="Page views · 30d" value={totalViews} />
