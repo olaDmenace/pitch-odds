@@ -272,8 +272,13 @@ class DixonColesModel:
         # At a neutral venue (e.g. World Cup / Euros) the "home" label is just seeding, so the
         # fitted home advantage must not apply — mirrors tournament._lam_mu's knockout handling.
         home_adv = 0.0 if neutral else self.home_adv
-        lam = np.exp(self.attack[home_team_id] + self.defense[away_team_id] + home_adv)
-        mu = np.exp(self.attack[away_team_id] + self.defense[home_team_id])
+        # Clip the linear predictor exactly as fit() does: a degenerate fit sitting at the
+        # coefficient bounds could otherwise produce exp(~8) ≈ 3000 expected goals, which
+        # zeroes every score-matrix cell and silently degrades to the uniform fallback.
+        lam = np.exp(
+            np.clip(self.attack[home_team_id] + self.defense[away_team_id] + home_adv, *_LP_CLIP)
+        )
+        mu = np.exp(np.clip(self.attack[away_team_id] + self.defense[home_team_id], *_LP_CLIP))
         return float(lam), float(mu)
 
     def predict(self, home_team_id: int, away_team_id: int, *, neutral: bool = False) -> Prediction:

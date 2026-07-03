@@ -27,13 +27,8 @@ from pitchodds.model.dixon_coles import (
     DixonColesModel,
     MatchResult,
 )
-from pitchodds.model.national_prior import (
-    NEUTRAL_VENUE_COMPETITIONS,
-    PRIOR_L2,
-    build_prior,
-    goal_baseline,
-    load_ratings,
-)
+from pitchodds.model.national_prior import load_ratings
+from pitchodds.model.shipconfig import fit_kwargs
 from pitchodds.model.xg_blend import XgBlendModel
 
 # External national-team strength prior (World Football Elo). Empty for league teams, so building
@@ -55,12 +50,10 @@ def _load_xg_weights() -> dict[int, float]:
     return {int(k): float(v) for k, v in raw.items() if float(v) > 0.0}
 
 
-# Need at least this many finished matches to fit at all. Below COLD_START_FINISHED the fit
-# is cold-start: we still predict (so the fixtures appear) but regularise hard with an L2
-# ridge so a sparse tournament doesn't produce overconfident probabilities.
+# Need at least this many finished matches to fit at all. The cold-start ridge / prior / neutral
+# handling below this lives in pitchodds.model.shipconfig — the single source of truth shared with
+# the calibration gate, so the backtest provably evaluates the same model we ship.
 MIN_FINISHED_MATCHES = 20
-COLD_START_FINISHED = 100
-COLD_START_L2 = 3.0
 UPCOMING_STATUSES = ("SCHEDULED", "TIMED")
 _PAGE = 1000
 
@@ -140,24 +133,16 @@ def predict_competition(
         )
         for m in finished
     ]
-    team_ids = sorted({r.home_team_id for r in results} | {r.away_team_id for r in results})
-    prior = build_prior(_RATINGS, team_ids) if blend_w == 0.0 else {}
-    if prior:
-        l2 = PRIOR_L2
-    elif len(results) < COLD_START_FINISHED:
-        l2 = COLD_START_L2
-    else:
-        l2 = 0.0
-
-    # Neutral-venue tournaments (WC/Euros): don't fit a spurious home advantage, and anchor the
-    # ridge's goal-level target to the data's actual scoring rate (else it collapses to ~1/side and
-    # Over/Under runs systematically low). Leagues keep home advantage and the default 0 baseline.
-    neutral = competition_id in NEUTRAL_VENUE_COMPETITIONS
-    baseline = goal_baseline(results) if neutral else 0.0
+    # The ridge / Elo prior / neutral-venue configuration comes from shipconfig — shared with the
+    # calibration gate so the backtest provably evaluates the model that ships from here.
+    kwargs = fit_kwargs(competition_id, results, _RATINGS)
+    neutral = kwargs["neutral"]
 
     if blend_w > 0.0:
         n_xg = sum(1 for r in results if r.xg_home is not None)
-        model = XgBlendModel.fit(results, ref_date=ref_date, xi=DEFAULT_XI, l2=l2, w=blend_w)
+        model = XgBlendModel.fit(
+            results, ref_date=ref_date, xi=DEFAULT_XI, l2=kwargs["l2"], w=blend_w
+        )
         logger.info(
             "Competition %d: xG blend w=%.2f (%d/%d training matches have xG)",
             competition_id,
@@ -166,23 +151,15 @@ def predict_competition(
             len(results),
         )
     else:
-        if prior:
+        if kwargs["prior"]:
             logger.info(
                 "Competition %d: national-team Elo prior on %d/%d teams (l2=%.1f)",
                 competition_id,
-                sum(1 for t in team_ids if t in _RATINGS),
-                len(team_ids),
-                l2,
+                sum(1 for t in kwargs["prior"] if t in _RATINGS),
+                len(kwargs["prior"]),
+                kwargs["l2"],
             )
-        model = DixonColesModel.fit(
-            results,
-            ref_date=ref_date,
-            xi=DEFAULT_XI,
-            l2=l2,
-            prior=prior or None,
-            neutral=neutral,
-            baseline=baseline,
-        )
+        model = DixonColesModel.fit(results, ref_date=ref_date, xi=DEFAULT_XI, **kwargs)
 
     run = (
         db.table("model_runs")

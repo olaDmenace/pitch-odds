@@ -147,8 +147,11 @@ class XgBlendModel:
     ) -> tuple[float, float]:
         # Neutral venue (World Cup / Euros): drop the home advantage — see DixonColesModel.lambdas.
         home_adv = 0.0 if neutral else self.home_adv
-        lam = np.exp(self.attack[home_team_id] + self.defense[away_team_id] + home_adv)
-        mu = np.exp(self.attack[away_team_id] + self.defense[home_team_id])
+        # Clip like fit() so a degenerate fit can't silently produce a uniform score matrix.
+        lam = np.exp(
+            np.clip(self.attack[home_team_id] + self.defense[away_team_id] + home_adv, *_LP_CLIP)
+        )
+        mu = np.exp(np.clip(self.attack[away_team_id] + self.defense[home_team_id], *_LP_CLIP))
         return float(lam), float(mu)
 
     def predict(self, home_team_id: int, away_team_id: int, *, neutral: bool = False) -> Prediction:

@@ -30,11 +30,9 @@ from pitchodds.model.national_prior import (
     PRIOR_L2,
     load_ratings,
 )
+from pitchodds.model.shipconfig import COLD_START_L2, make_ship_fitter
 from pitchodds.model.xg_blend import make_xg_blend_fitter
 
-# Cold-start ridge for a no-prior low-data comp; moot for the neutral tournaments (they always have
-# an Elo prior), but the calibration guard needs a value. Mirrors run_predict.COLD_START_L2.
-_COLD_START_L2 = 3.0
 _RATINGS_CSV = Path(__file__).resolve().parents[1] / "data" / "national_ratings.csv"
 
 logger = logging.getLogger("pitchodds.backtest")
@@ -69,12 +67,16 @@ def main() -> None:
     print(header)
     print("-" * len(header))
     pass_base = pass_home = pass_over = pass_btts = evaluated = 0
+    ratings = load_ratings(_RATINGS_CSV)
     for cid in competition_ids:
         w = xg_weights.get(cid, 0.0)
         if w > 0.0:
             res = backtest_competition(db, cid, fitter=make_xg_blend_fitter(w), with_xg=True)
         else:
-            res = backtest_competition(db, cid)
+            # Fit each walk-forward window with the SHIPPED configuration (shipconfig) — prior,
+            # ridge, neutral-venue handling and all — so the published calibration provably
+            # describes the model run_predict ships, whatever the eligibility thresholds are.
+            res = backtest_competition(db, cid, fitter=make_ship_fitter(cid, ratings))
         if res is None:
             continue
         evaluated += 1
@@ -159,7 +161,7 @@ def _low_data_calibration_guard(db) -> None:
     for cid in sorted(NEUTRAL_VENUE_COMPETITIONS):
         results = to_results(fetch_finished(db, cid))
         chk = walk_forward_calibration(
-            cid, results, ratings, neutral=True, prior_l2=PRIOR_L2, coldstart_l2=_COLD_START_L2
+            cid, results, ratings, neutral=True, prior_l2=PRIOR_L2, coldstart_l2=COLD_START_L2
         )
         if chk is None:
             print(f"{cid:>5}    — too few scored matches — skipped")

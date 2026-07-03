@@ -120,3 +120,23 @@ def test_to_params_roundtrips_team_keys_as_strings():
     params = model.to_params()
     assert set(params["attack"].keys()) == {"1", "2", "3"}
     assert "home_adv" in params and "rho" in params and "xi" in params
+
+
+def test_lambdas_clip_degenerate_params():
+    # A degenerate fit sitting at the coefficient bounds must not blow lambda past the fit-time
+    # clip: exp(3+3+2)≈2981 would zero every score-matrix cell and silently return the uniform
+    # fallback dressed as a real prediction. predict() clips exactly as fit() does.
+    model = DixonColesModel(
+        team_ids=[1, 2],
+        attack={1: 3.0, 2: -3.0},
+        defense={1: 3.0, 2: 3.0},
+        home_adv=2.0,
+        rho=0.0,
+        xi=0.0018,
+    )
+    lam, mu = model.lambdas(1, 2)
+    assert lam <= np.exp(4.0) + 1e-9  # capped at the _LP_CLIP upper bound
+    pred = model.predict(1, 2)
+    # The matrix is a genuine (peaked) distribution, not the uniform 1/121 fallback.
+    assert abs(pred.score_matrix.sum() - 1.0) < 1e-9
+    assert pred.score_matrix.max() > 1.5 / pred.score_matrix.size
