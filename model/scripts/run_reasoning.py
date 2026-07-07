@@ -151,6 +151,66 @@ def _reusable_reasoning(db: Client, pred: dict) -> str | None:
     return None
 
 
+_PRED_FIELDS = (
+    "id, match_id, reasoning, lambda_home, lambda_away, p_home, p_draw, p_away, "
+    "p_over_25, p_btts_yes"
+)
+
+
+def _visible_pending(db: Client, limit: int) -> list[dict]:
+    """The predictions a reader can actually see that lack an explanation: the LATEST prediction
+    row per upcoming match. Selecting "newest N null rows" instead would waste the budget on
+    superseded rows — run_predict writes a row for EVERY upcoming match every day (thousands per
+    run, whole remaining seasons), so blind recency doesn't even cover one run and matches months
+    out crowd out this weekend's. Soonest kickoff first, so imminent fixtures are explained even
+    when the budget runs out."""
+    upcoming: list[dict] = []
+    start = 0
+    while True:
+        page = (
+            db.table("matches")
+            .select("id, utc_date")
+            .in_("status", ["SCHEDULED", "TIMED"])
+            .order("utc_date")
+            .range(start, start + _PAGE - 1)
+            .execute()
+            .data
+        )
+        upcoming.extend(page)
+        if len(page) < _PAGE:
+            break
+        start += _PAGE
+
+    order = {m["id"]: i for i, m in enumerate(upcoming)}  # kickoff order
+    latest: dict[int, dict] = {}
+    ids = [m["id"] for m in upcoming]
+    for i in range(0, len(ids), 200):
+        chunk = ids[i : i + 200]
+        start = 0
+        seen: set[int] = set()
+        while True:
+            rows = (
+                db.table("predictions")
+                .select(_PRED_FIELDS)
+                .in_("match_id", chunk)
+                .order("id", desc=True)
+                .range(start, start + _PAGE - 1)
+                .execute()
+                .data
+            )
+            for p in rows:
+                if p["match_id"] not in seen:
+                    seen.add(p["match_id"])
+                    latest[p["match_id"]] = p
+            if len(rows) < _PAGE or len(seen) == len(chunk):
+                break
+            start += _PAGE
+
+    pending = [p for p in latest.values() if p["reasoning"] is None]
+    pending.sort(key=lambda p: order.get(p["match_id"], 1 << 30))
+    return pending[:limit]
+
+
 def main() -> None:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -162,21 +222,7 @@ def main() -> None:
     llm = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from the environment
     names = _team_names(db)
 
-    # Newest first: every re-predict creates fresh prediction rows, so the unexplained set
-    # accumulates across runs. Highest id == latest run, which is what the site shows — explain
-    # those before older, superseded predictions no page reads.
-    pending = (
-        db.table("predictions")
-        .select(
-            "id, match_id, lambda_home, lambda_away, p_home, p_draw, p_away, "
-            "p_over_25, p_btts_yes"
-        )
-        .is_("reasoning", "null")
-        .order("id", desc=True)
-        .limit(limit)
-        .execute()
-        .data
-    )
+    pending = _visible_pending(db, limit)
     logger.info("Found %d predictions needing reasoning (model=%s)", len(pending), REASONING_MODEL)
 
     total_in = total_out = generated = reused = failed = 0
