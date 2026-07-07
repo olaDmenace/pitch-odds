@@ -11,8 +11,10 @@ leak-free by construction (the caller guarantees the matches predate the predict
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping, Sequence
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from .dixon_coles import DEFAULT_MAX_GOALS, DEFAULT_XI, DixonColesModel, MatchResult
@@ -27,6 +29,28 @@ from .national_prior import (
 # regularise with a ridge so a sparse competition doesn't produce overconfident probabilities.
 COLD_START_FINISHED = 100
 COLD_START_L2 = 3.0
+
+# Per-competition recency decay, chosen by the pre-registered walk-forward experiment
+# (scripts/experiment_xi.py -> data/xi_weights.json). Competitions absent from the file keep
+# DEFAULT_XI. Loaded here — not in the scripts — so the predictor, the gate, and the guard can
+# never disagree about which decay ships.
+_XI_FILE = Path(__file__).resolve().parents[3] / "data" / "xi_weights.json"
+
+
+def load_xi_weights(path: str | Path = _XI_FILE) -> dict[int, float]:
+    """{competition_id: xi} adopted by the experiment (empty if the file doesn't exist)."""
+    p = Path(path)
+    if not p.exists():
+        return {}
+    raw = json.loads(p.read_text(encoding="utf-8"))
+    return {int(k): float(v) for k, v in raw.items() if float(v) > 0.0}
+
+
+_XI = load_xi_weights()
+
+
+def competition_xi(competition_id: int) -> float:
+    return _XI.get(competition_id, DEFAULT_XI)
 
 
 def fit_kwargs(
@@ -48,6 +72,7 @@ def fit_kwargs(
         l2 = 0.0
     neutral = competition_id in NEUTRAL_VENUE_COMPETITIONS
     return {
+        "xi": competition_xi(competition_id),
         "l2": l2,
         "prior": prior or None,
         "neutral": neutral,
@@ -60,20 +85,19 @@ def make_ship_fitter(competition_id: int, ratings: Mapping[int, float]) -> Any:
 
     Handing this to ``walk_forward`` makes the calibration gate evaluate exactly the model
     ``run_predict`` would ship at that point in time — kwargs are re-derived from every training
-    window, so the invariant holds even as thresholds or the prior CSV change."""
+    window, so the invariant holds even as thresholds, the prior CSV, or the xi table change."""
 
     def fitter(
         matches: Sequence[MatchResult],
         *,
         ref_date: datetime,
-        xi: float = DEFAULT_XI,
+        xi: float = DEFAULT_XI,  # noqa: ARG001 — protocol arg; the SHIPPED xi wins
         max_goals: int = DEFAULT_MAX_GOALS,
     ) -> DixonColesModel:
         matches = list(matches)
         return DixonColesModel.fit(
             matches,
             ref_date=ref_date,
-            xi=xi,
             max_goals=max_goals,
             **fit_kwargs(competition_id, matches, ratings),
         )

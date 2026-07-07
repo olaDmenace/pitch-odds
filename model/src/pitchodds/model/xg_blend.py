@@ -171,8 +171,12 @@ class XgBlendModel:
         }
 
 
-def make_xg_blend_fitter(w: float) -> Any:
-    """Return a ScorelineFitter bound to blend weight ``w`` (for walk_forward / backtest)."""
+def make_xg_blend_fitter(w: float, xi: float | None = None) -> Any:
+    """Return a ScorelineFitter bound to blend weight ``w`` (for walk_forward / backtest).
+
+    ``xi`` (optional) pins the recency decay to the shipped per-competition value so the gate
+    evaluates the same configuration run_predict ships; None keeps the caller-supplied value."""
+    xi_override = xi
 
     def fitter(
         matches: Iterable[MatchResult],
@@ -181,6 +185,9 @@ def make_xg_blend_fitter(w: float) -> Any:
         xi: float = DEFAULT_XI,
         max_goals: int = DEFAULT_MAX_GOALS,
     ) -> Any:
-        return XgBlendModel.fit(matches, ref_date=ref_date, xi=xi, max_goals=max_goals, w=w)
+        effective_xi = xi_override if xi_override is not None else xi
+        return XgBlendModel.fit(
+            matches, ref_date=ref_date, xi=effective_xi, max_goals=max_goals, w=w
+        )
 
     return fitter

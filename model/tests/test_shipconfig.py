@@ -6,12 +6,14 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from pitchodds.model.dixon_coles import DixonColesModel, MatchResult
+from pitchodds.model.dixon_coles import DEFAULT_XI, DixonColesModel, MatchResult
 from pitchodds.model.national_prior import NEUTRAL_VENUE_COMPETITIONS, PRIOR_L2, goal_baseline
 from pitchodds.model.shipconfig import (
     COLD_START_FINISHED,
     COLD_START_L2,
+    competition_xi,
     fit_kwargs,
+    load_xi_weights,
     make_ship_fitter,
 )
 
@@ -26,7 +28,23 @@ def _matches(n: int, teams: int = 6) -> list[MatchResult]:
 
 def test_league_full_data_is_plain_fit():
     kw = fit_kwargs(2021, _matches(COLD_START_FINISHED + 50), {})
-    assert kw == {"l2": 0.0, "prior": None, "neutral": False, "baseline": 0.0}
+    assert kw == {
+        "xi": competition_xi(2021),
+        "l2": 0.0,
+        "prior": None,
+        "neutral": False,
+        "baseline": 0.0,
+    }
+
+
+def test_xi_defaults_and_loads(tmp_path):
+    # Missing file -> everyone on the default decay.
+    assert load_xi_weights(tmp_path / "nope.json") == {}
+    # Adopted comps come back typed; others fall through to DEFAULT_XI via competition_xi.
+    f = tmp_path / "xi_weights.json"
+    f.write_text('{"2021": 0.0028}', encoding="utf-8")
+    assert load_xi_weights(f) == {2021: 0.0028}
+    assert competition_xi(999999) == DEFAULT_XI
 
 
 def test_league_cold_start_gets_ridge():

@@ -22,7 +22,6 @@ from pitchodds.config import Settings
 from pitchodds.db import make_client, upsert
 from pitchodds.eval.runner import fetch_match_xg
 from pitchodds.model.dixon_coles import (
-    DEFAULT_XI,
     MODEL_VERSION,
     DixonColesModel,
     MatchResult,
@@ -141,7 +140,7 @@ def predict_competition(
     if blend_w > 0.0:
         n_xg = sum(1 for r in results if r.xg_home is not None)
         model = XgBlendModel.fit(
-            results, ref_date=ref_date, xi=DEFAULT_XI, l2=kwargs["l2"], w=blend_w
+            results, ref_date=ref_date, xi=kwargs["xi"], l2=kwargs["l2"], w=blend_w
         )
         logger.info(
             "Competition %d: xG blend w=%.2f (%d/%d training matches have xG)",
@@ -159,7 +158,7 @@ def predict_competition(
                 len(kwargs["prior"]),
                 kwargs["l2"],
             )
-        model = DixonColesModel.fit(results, ref_date=ref_date, xi=DEFAULT_XI, **kwargs)
+        model = DixonColesModel.fit(results, ref_date=ref_date, **kwargs)
 
     run = (
         db.table("model_runs")

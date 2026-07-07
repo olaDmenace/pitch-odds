@@ -30,7 +30,7 @@ from pitchodds.model.national_prior import (
     PRIOR_L2,
     load_ratings,
 )
-from pitchodds.model.shipconfig import COLD_START_L2, make_ship_fitter
+from pitchodds.model.shipconfig import COLD_START_L2, competition_xi, make_ship_fitter
 from pitchodds.model.xg_blend import make_xg_blend_fitter
 
 _RATINGS_CSV = Path(__file__).resolve().parents[1] / "data" / "national_ratings.csv"
@@ -71,7 +71,10 @@ def main() -> None:
     for cid in competition_ids:
         w = xg_weights.get(cid, 0.0)
         if w > 0.0:
-            res = backtest_competition(db, cid, fitter=make_xg_blend_fitter(w), with_xg=True)
+            # Pin the blend's recency decay to the shipped per-competition xi (gate == ship).
+            res = backtest_competition(
+                db, cid, fitter=make_xg_blend_fitter(w, xi=competition_xi(cid)), with_xg=True
+            )
         else:
             # Fit each walk-forward window with the SHIPPED configuration (shipconfig) — prior,
             # ridge, neutral-venue handling and all — so the published calibration provably
