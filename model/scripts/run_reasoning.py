@@ -24,6 +24,7 @@ from pitchodds.config import Settings
 from pitchodds.db import make_client
 from pitchodds.reasoning.explain import MODEL, FixtureFacts, generate
 from pitchodds.reasoning.facts import form_from_matches, h2h_lines
+from pitchodds.reasoning.reuse import display_key
 
 logger = logging.getLogger("pitchodds.reasoning")
 
@@ -124,6 +125,32 @@ def _facts_for(db: Client, pred: dict, names: dict[int, str]) -> FixtureFacts:
     )
 
 
+def _reusable_reasoning(db: Client, pred: dict) -> str | None:
+    """The newest older explanation for this match, if its displayed numbers are identical.
+
+    Daily re-predicts create a fresh row per match; when the fit barely moved (off-season league,
+    no new results) the numbers round to the same display values and the previous text is still
+    exactly correct — carry it forward instead of paying for a regeneration. When the numbers DID
+    move (a team played, strengths shifted), the key differs and we generate fresh text. Form/H2H
+    staleness rides along: form only changes when a team plays, which also shifts the fit."""
+    rows = (
+        db.table("predictions")
+        .select(
+            "reasoning, lambda_home, lambda_away, p_home, p_draw, p_away, p_over_25, p_btts_yes"
+        )
+        .eq("match_id", pred["match_id"])
+        .not_.is_("reasoning", "null")
+        .lt("id", pred["id"])
+        .order("id", desc=True)
+        .limit(1)
+        .execute()
+        .data
+    )
+    if rows and display_key(rows[0]) == display_key(pred):
+        return rows[0]["reasoning"]
+    return None
+
+
 def main() -> None:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -152,11 +179,21 @@ def main() -> None:
     )
     logger.info("Found %d predictions needing reasoning (model=%s)", len(pending), REASONING_MODEL)
 
-    total_in = total_out = done = failed = 0
+    total_in = total_out = generated = reused = failed = 0
     for pred in pending:
         # Isolate each fixture: a transient network/API blip on one must not abort the batch.
         # The job is data-idempotent (only reasoning IS NULL), so a re-run picks up the rest.
         try:
+            # Free path first: carry the previous explanation forward when the displayed
+            # numbers are identical — no Anthropic call, no cost, text still exactly grounded.
+            prior_text = _reusable_reasoning(db, pred)
+            if prior_text is not None:
+                db.table("predictions").update({"reasoning": prior_text}).eq(
+                    "id", pred["id"]
+                ).execute()
+                reused += 1
+                continue
+
             facts = _facts_for(db, pred, names)
             result = generate(llm, facts, model=REASONING_MODEL)
             db.table("predictions").update({"reasoning": result.text}).eq(
@@ -166,7 +203,7 @@ def main() -> None:
             failed += 1
             logger.warning("match %s: skipped after error: %s", pred["match_id"], exc)
             continue
-        done += 1
+        generated += 1
         total_in += result.input_tokens
         total_out += result.output_tokens
         logger.info(
@@ -178,20 +215,23 @@ def main() -> None:
         )
 
     logger.info(
-        "Done: %d written, %d failed; %d input + %d output tokens total",
-        done,
+        "Done: %d generated + %d reused = %d written, %d failed; "
+        "%d input + %d output tokens total",
+        generated,
+        reused,
+        generated + reused,
         failed,
         total_in,
         total_out,
     )
 
-    # Alert when the run is failing at scale, not just when it fails completely. A sustained
-    # partial outage (e.g. the API degrading for the tail of a batch) used to be invisible:
-    # only "all failed" exited non-zero. Majority-failed now trips the pipeline alert too,
-    # while a handful of isolated per-fixture blips (retried next run) stays quiet.
-    if pending and failed > done:
+    # Alert when GENERATION is failing at scale (credit/key/API trouble). Reused explanations
+    # are free carry-forwards and say nothing about the API's health, so they don't count in
+    # either pan of the scale — otherwise a broken key could hide behind a high-reuse day.
+    # The >=3 floor keeps one-off transient blips (retried next run anyway) from paging.
+    if pending and failed > generated and failed >= 3:
         raise SystemExit(
-            f"Reasoning failed for {failed}/{done + failed} attempted predictions — "
+            f"Reasoning generation failed for {failed}/{generated + failed} attempts — "
             "check the Anthropic key/credit"
         )
 
