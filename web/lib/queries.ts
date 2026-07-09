@@ -219,6 +219,7 @@ export type CalibrationRow = {
   nTest: number
   modelRps: number
   baseRps: number
+  marketRps: number | null // de-vigged bookmaker 1X2 scored on the same holdout (null pre-0012)
   homeRps: number
   brier1x2: number
   brierOver25: number
@@ -245,6 +246,7 @@ export const getCalibration = cache(async (): Promise<CalibrationRow[]> => {
       nTest: (r.n_test as number) ?? 0,
       modelRps: r.model_rps as number,
       baseRps: r.base_rps as number,
+      marketRps: (r.market_rps as number | undefined) ?? null,
       homeRps: r.home_rps as number,
       brier1x2: r.model_brier_1x2 as number,
       brierOver25: r.model_brier_over25 as number,

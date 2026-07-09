@@ -7,8 +7,11 @@ use one definition of how a competition is fetched and held out. Read-only again
 from __future__ import annotations
 
 import logging
+import time
+from collections.abc import Callable
 from datetime import datetime
 
+import httpx
 from supabase import Client
 
 from ..model.dixon_coles import DixonColesModel, MatchResult
@@ -18,6 +21,7 @@ from .backtest import BacktestResult, walk_forward
 logger = logging.getLogger("pitchodds.backtest")
 
 _PAGE = 1000
+_DB_RETRIES = 3
 WARMUP_MATCHES = 200  # need at least this much history before scoring anything
 REFIT_EVERY = 3  # refit every 3 date-groups — bounds runtime, never leaks future data
 MIN_TEST_MATCHES = 30  # competitions with a thinner test window are reported as skipped
@@ -27,17 +31,31 @@ def parse_dt(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
+def _with_retries(fetch: Callable[[], list[dict]]) -> list[dict]:
+    """Bounded retries around one Supabase read. Long local runs (backtests, experiments) issue
+    many sequential page reads; a single transient ReadTimeout must not abort a 20-minute job."""
+    for attempt in range(_DB_RETRIES + 1):
+        try:
+            return fetch()
+        except httpx.TransportError as exc:
+            if attempt == _DB_RETRIES:
+                raise
+            logger.warning("Supabase read retry after %r", exc)
+            time.sleep(float(2**attempt))
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
 def fetch_finished(db: Client, competition_id: int) -> list[dict]:
     rows: list[dict] = []
     start = 0
     while True:
-        page = (
-            db.table("matches")
+        page = _with_retries(
+            lambda lo=start, hi=start + _PAGE - 1: db.table("matches")
             .select("id, home_team_id, away_team_id, home_goals, away_goals, utc_date, season_year")
             .eq("competition_id", competition_id)
             .eq("status", "FINISHED")
             .order("utc_date")
-            .range(start, start + _PAGE - 1)
+            .range(lo, hi)
             .execute()
             .data
         )

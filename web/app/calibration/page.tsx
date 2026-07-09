@@ -38,6 +38,7 @@ const f3 = (n: number) => n.toFixed(3)
 export default async function CalibrationPage() {
   const [rows, history] = await Promise.all([getCalibration(), getCalibrationHistory()])
   const overall = aggregate(rows)
+  const hasMarket = rows.some((r) => r.marketRps != null)
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-20 pt-11">
@@ -64,8 +65,14 @@ export default async function CalibrationPage() {
           <p className="mt-1 max-w-[60ch] text-[13px] text-mut">
             RPS is the primary 1X2 metric, Brier the metric for the Over/Under 2.5 and BTTS markets
             (lower is better for all). Figures shown <span className="text-home">in green</span> beat
-            the naive base-rate on that market — the bar our Phase&nbsp;2 gate holds the model to. We
-            sit near the market, not above it — and we say so.
+            the naive base-rate on that market — the bar our Phase&nbsp;2 gate holds the model to.
+            {hasMarket && (
+              <>
+                {' '}<b className="text-ink">Market</b> is the bookmaker&apos;s own de-vigged price
+                scored on the same held-out matches — the honest yardstick. We expect to sit near
+                it, not above it, and we publish the comparison either way.
+              </>
+            )}
           </p>
           <div className="no-scrollbar mt-4 overflow-x-auto">
           <table className="w-full min-w-[480px] border-collapse text-[14px]">
@@ -75,6 +82,7 @@ export default async function CalibrationPage() {
                 <th className="py-2 px-2 text-right font-medium">n</th>
                 <th className="py-2 px-2 text-right font-medium">RPS</th>
                 <th className="py-2 px-2 text-right font-medium">Base</th>
+                {hasMarket && <th className="py-2 px-2 text-right font-medium">Market</th>}
                 <th className="py-2 px-2 text-right font-medium">Brier O/U</th>
                 <th className="py-2 pl-2 text-right font-medium">Brier BTTS</th>
               </tr>
@@ -86,6 +94,11 @@ export default async function CalibrationPage() {
                   <td className="py-2.5 px-2 text-right tabular-nums text-mut">{r.nTest}</td>
                   <td className={`py-2.5 px-2 text-right font-display font-bold tabular-nums ${r.modelRps < r.baseRps ? 'text-home' : ''}`}>{f3(r.modelRps)}</td>
                   <td className="py-2.5 px-2 text-right tabular-nums text-mut">{f3(r.baseRps)}</td>
+                  {hasMarket && (
+                    <td className="py-2.5 px-2 text-right tabular-nums text-mut">
+                      {r.marketRps != null ? f3(r.marketRps) : '—'}
+                    </td>
+                  )}
                   <td className={`py-2.5 px-2 text-right tabular-nums ${r.brierOver25 < r.baseBrierOver25 ? 'font-semibold text-home' : 'text-mut'}`}>{f3(r.brierOver25)}</td>
                   <td className={`py-2.5 pl-2 text-right tabular-nums ${r.brierBtts < r.baseBrierBtts ? 'font-semibold text-home' : 'text-mut'}`}>{f3(r.brierBtts)}</td>
                 </tr>

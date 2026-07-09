@@ -51,6 +51,28 @@ def _load_xg_weights() -> dict[int, float]:
     return {int(k): float(v) for k, v in raw.items() if float(v) > 0.0}
 
 
+# The market's own RPS on the same holdout, measured by the pre-registered market experiment
+# (scripts/experiment_market.py -> data/market_benchmark.json). Published alongside our RPS on
+# /calibration — the honest yardstick. Empty file/absence just omits the columns.
+_MARKET_BENCHMARK = Path(__file__).resolve().parents[1] / "data" / "market_benchmark.json"
+
+
+def _load_market_benchmark() -> dict[int, dict]:
+    if not _MARKET_BENCHMARK.exists():
+        return {}
+    raw = json.loads(_MARKET_BENCHMARK.read_text(encoding="utf-8"))
+    return {int(k): v for k, v in raw.items()}
+
+
+def _calibration_has_market_cols(db) -> bool:
+    """True once migration 0012 added market_rps/market_n to calibration."""
+    try:
+        db.table("calibration").select("market_rps").limit(1).execute()
+        return True
+    except Exception:  # noqa: BLE001 — column probe; any failure means "not yet"
+        return False
+
+
 def main() -> None:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -68,6 +90,8 @@ def main() -> None:
     print("-" * len(header))
     pass_base = pass_home = pass_over = pass_btts = evaluated = 0
     ratings = load_ratings(_RATINGS_CSV)
+    market_benchmark = _load_market_benchmark()
+    market_cols = _calibration_has_market_cols(db) if market_benchmark else False
     for cid in competition_ids:
         w = xg_weights.get(cid, 0.0)
         if w > 0.0:
@@ -87,26 +111,30 @@ def main() -> None:
         pass_home += res.beats_always_home
         pass_over += res.beats_base_rate_over25
         pass_btts += res.beats_base_rate_btts
-        db.table("calibration").insert(
-            {
-                "competition_id": cid,
-                "n_test": res.n_test_matches,
-                "model_rps": res.model.rps,
-                "base_rps": res.base_rate.rps,
-                "home_rps": res.always_home_rps,
-                "model_brier_1x2": res.model.brier_1x2,
-                "model_brier_over25": res.model.brier_over25,
-                "model_brier_btts": res.model.brier_btts,
-                "base_brier_over25": res.base_rate.brier_over25,
-                "base_brier_btts": res.base_rate.brier_btts,
-                "model_logloss_1x2": res.model.logloss_1x2,
-                "reliability": res.reliability_home,
-                "notes": (
-                    f"walk-forward, refit_every={REFIT_EVERY}, warmup={WARMUP_MATCHES}, "
-                    f"blend_w={w}"
-                ),
-            }
-        ).execute()
+        row = {
+            "competition_id": cid,
+            "n_test": res.n_test_matches,
+            "model_rps": res.model.rps,
+            "base_rps": res.base_rate.rps,
+            "home_rps": res.always_home_rps,
+            "model_brier_1x2": res.model.brier_1x2,
+            "model_brier_over25": res.model.brier_over25,
+            "model_brier_btts": res.model.brier_btts,
+            "base_brier_over25": res.base_rate.brier_over25,
+            "base_brier_btts": res.base_rate.brier_btts,
+            "model_logloss_1x2": res.model.logloss_1x2,
+            "reliability": res.reliability_home,
+            "notes": (
+                f"walk-forward, refit_every={REFIT_EVERY}, warmup={WARMUP_MATCHES}, " f"blend_w={w}"
+            ),
+        }
+        # The market's RPS on (a subset of) the same holdout — measured once by the market
+        # experiment on odds-covered matches. n differs from n_test where odds coverage does;
+        # market_n records that honestly.
+        if market_cols and cid in market_benchmark:
+            row["market_rps"] = market_benchmark[cid]["market_rps"]
+            row["market_n"] = market_benchmark[cid]["n"]
+        db.table("calibration").insert(row).execute()
 
         def mark(ok: bool) -> str:
             return "PASS" if ok else "FAIL"
