@@ -31,7 +31,7 @@ from pathlib import Path
 from pitchodds.config import Settings
 from pitchodds.db import make_client
 from pitchodds.eval.lowdata import rps_1x2
-from pitchodds.eval.runner import fetch_finished, to_results
+from pitchodds.eval.runner import fetch_finished, to_results, with_retries
 from pitchodds.ingest.oddshistory import (
     CSV_DIVISIONS,
     MIN_MATCH_RATE,
@@ -64,13 +64,15 @@ def _team_roster(db, comp_matches: list[dict]) -> dict[int, list[str]]:
     )
     roster: dict[int, list[str]] = {}
     for i in range(0, len(ids), 200):
-        for t in (
-            db.table("teams")
+        chunk = ids[i : i + 200]
+        rows = with_retries(
+            lambda c=chunk: db.table("teams")
             .select("id, name, short_name, tla")
-            .in_("id", ids[i : i + 200])
+            .in_("id", c)
             .execute()
             .data
-        ):
+        )
+        for t in rows:
             roster[t["id"]] = [t["name"], t["short_name"], t["tla"]]
     return roster
 

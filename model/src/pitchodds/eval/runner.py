@@ -31,9 +31,9 @@ def parse_dt(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def _with_retries(fetch: Callable[[], list[dict]]) -> list[dict]:
+def with_retries(fetch: Callable[[], list[dict]]) -> list[dict]:
     """Bounded retries around one Supabase read. Long local runs (backtests, experiments) issue
-    many sequential page reads; a single transient ReadTimeout must not abort a 20-minute job."""
+    many sequential reads; a single transient ReadTimeout must not abort a 20-minute job."""
     for attempt in range(_DB_RETRIES + 1):
         try:
             return fetch()
@@ -43,6 +43,9 @@ def _with_retries(fetch: Callable[[], list[dict]]) -> list[dict]:
             logger.warning("Supabase read retry after %r", exc)
             time.sleep(float(2**attempt))
     raise AssertionError("unreachable")  # pragma: no cover
+
+
+_with_retries = with_retries  # internal alias
 
 
 def fetch_finished(db: Client, competition_id: int) -> list[dict]:

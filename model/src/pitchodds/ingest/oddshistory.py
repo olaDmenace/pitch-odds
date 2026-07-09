@@ -65,17 +65,20 @@ _ALIASES: dict[str, str] = {
     "sociedad": "real sociedad",
     "betis": "real betis",
     "vallecano": "rayo vallecano",
-    "paris sg": "paris saint germain",
+    "paris sg": "paris saint germain",  # exact vs our 'Paris Saint-Germain FC'; NOT 'Paris FC'
+    "rennes": "stade rennais",  # our 'Stade Rennais FC 1901' shares no substring with 'Rennes'
     "st etienne": "saint etienne",
     "sp lisbon": "sporting",  # Sporting CP
+    "estrela": "estrela da amadora",
     "guimaraes": "vitoria guimaraes",
     "sp braga": "braga",
     "psv eindhoven": "psv",
+    "az alkmaar": "az",  # every identifier of AZ is 2 letters — exact-only, needs the pin
     "for sittard": "fortuna sittard",
     "nijmegen": "nec",
     "waalwijk": "rkc waalwijk",
     "groningen": "fc groningen",
-    "inter": "inter milano",
+    "inter": "internazionale",  # our 'FC Internazionale Milano'
 }
 
 
@@ -85,9 +88,14 @@ def season_code(start_year: int) -> str:
 
 
 def normalize(name: str) -> str:
-    """Lowercase, strip accents/punctuation and org noise ('FC', 'CF', '1.') for matching."""
+    """Lowercase, strip accents/punctuation and org noise ('FC', 'CF', '1.') for matching.
+
+    Hyphens become SPACES (not deleted): 'Saint-Étienne' must normalize to 'saint etienne',
+    not the unmatchable 'saintetienne' — a one-word fusion once misrouted every Paris SG row
+    to the newly-promoted Paris FC via the containment rule."""
     s = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
-    s = re.sub(r"[^a-z0-9 ]", "", s.lower().replace("'", ""))
+    s = re.sub(r"[-–—]", " ", s.lower()).replace("'", "")
+    s = re.sub(r"[^a-z0-9 ]", "", s)
     words = [w for w in s.split() if w not in {"fc", "cf", "afc", "ac", "cd", "sc", "1", "de"}]
     return " ".join(words)
 
@@ -120,7 +128,11 @@ class NameResolver:
                 norm = normalize(n)
                 if norm:
                     self._exact.setdefault(norm, tid)
-                    self._norms.append((norm, tid))
+                    # Containment/fuzzy corpus excludes short codes: a 3-letter TLA like 'EST'
+                    # (Estoril) is a substring of half the league ('ESTrela'...), poisoning the
+                    # containment rule with false ambiguity. TLAs still match exactly above.
+                    if len(norm) >= 4:
+                        self._norms.append((norm, tid))
         self._cache: dict[str, int | None] = {}
 
     def resolve(self, csv_name: str) -> int | None:
