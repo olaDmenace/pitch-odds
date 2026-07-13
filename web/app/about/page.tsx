@@ -132,7 +132,7 @@ export default function AboutPage() {
       <Section title="Follow along">
         <p>
           Daily prediction digests land on our Telegram channel:{' '}
-          <a href="https://t.me/pitchOddsPredictions" className="text-home" rel="noopener">
+          <a href="https://telegram.me/pitchOddsPredictions" className="text-home" rel="noopener">
             t.me/pitchOddsPredictions
           </a>
           . Same honest numbers as the site — calibrated probabilities, never tips.

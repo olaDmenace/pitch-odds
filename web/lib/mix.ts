@@ -109,6 +109,7 @@ export function shareHref(target: ShareTarget, url: string, caption: string): st
     case 'whatsapp':
       return `https://wa.me/?text=${encodeURIComponent(caption + ' ' + url)}`
     case 'telegram':
-      return `https://t.me/share/url?url=${u}&text=${t}`
+      // telegram.me (official alias): some ISPs' DNS fails to resolve the short t.me domain.
+      return `https://telegram.me/share/url?url=${u}&text=${t}`
   }
 }

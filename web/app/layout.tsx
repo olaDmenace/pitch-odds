@@ -49,7 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main>{children}</main>
         <footer className="mx-auto max-w-3xl px-4 py-12 text-center text-[13px] text-mut">
           PitchOdds · shown reasoning + an honest record · not betting advice ·{' '}
-          <a href="https://t.me/pitchOddsPredictions" className="text-home" rel="noopener">
+          <a href="https://telegram.me/pitchOddsPredictions" className="text-home" rel="noopener">
             Telegram
           </a>
           <Suspense fallback={null}>

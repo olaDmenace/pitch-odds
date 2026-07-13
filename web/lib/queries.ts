@@ -496,6 +496,39 @@ export const getLastUpdated = cache(async (): Promise<string | null> => {
   return data?.[0]?.created_at ?? null
 })
 
+export type BookOdds = {
+  bookmaker: string
+  capturedAt: string
+  x1x2?: { home: number; draw: number; away: number }
+  ou25?: { over: number; under: number }
+}
+
+// Latest pre-kickoff odds snapshot per bookmaker for one match (live capture writes snapshots
+// append-only). Display context only — shown next to OUR probabilities, never as advice.
+export const getLatestOdds = cache(async (matchId: number): Promise<BookOdds[]> => {
+  const { data } = await supabase()
+    .from('odds')
+    .select('bookmaker, market, captured_at, home, draw, away, over, under')
+    .eq('match_id', matchId)
+    .order('captured_at', { ascending: false })
+    .limit(40)
+  const byBook = new Map<string, BookOdds>()
+  for (const r of data ?? []) {
+    const b: BookOdds = byBook.get(r.bookmaker) ?? {
+      bookmaker: r.bookmaker,
+      capturedAt: r.captured_at,
+    }
+    if (r.market === '1x2' && !b.x1x2 && r.home && r.draw && r.away) {
+      b.x1x2 = { home: r.home, draw: r.draw, away: r.away }
+    }
+    if (r.market === 'ou25' && !b.ou25 && r.over && r.under) {
+      b.ou25 = { over: r.over, under: r.under }
+    }
+    byBook.set(r.bookmaker, b)
+  }
+  return [...byBook.values()].filter((b) => b.x1x2 || b.ou25)
+})
+
 export const getMatchWithPrediction = cache(
   async (id: number): Promise<FixtureRow | null> => {
     const db = supabase()

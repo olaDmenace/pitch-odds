@@ -4,12 +4,14 @@ import { notFound } from 'next/navigation'
 import {
   getCompetitions,
   getH2H,
+  getLatestOdds,
   getMatchWithPrediction,
   getRecentForm,
   getSimCompetitionIds,
   getTeams,
   type FinishedMatch,
 } from '@/lib/queries'
+import BookmakerOdds from '@/components/BookmakerOdds'
 import type { Team } from '@/lib/types'
 import { lean1x2, leanExplanation, outcomeChar, pct } from '@/lib/format'
 import ProbBar from '@/components/ProbBar'
@@ -53,13 +55,14 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
   const homeId = m.home_team_id ?? -1
   const awayId = m.away_team_id ?? -1
 
-  const [teams, comps, homeForm, awayForm, h2h, simIds] = await Promise.all([
+  const [teams, comps, homeForm, awayForm, h2h, simIds, bookOdds] = await Promise.all([
     getTeams(),
     getCompetitions(),
     getRecentForm(m.competition_id, homeId, m.utc_date),
     getRecentForm(m.competition_id, awayId, m.utc_date),
     getH2H(homeId, awayId, m.utc_date),
     getSimCompetitionIds(),
+    getLatestOdds(m.id),
   ])
   const lowConfidence = simIds.has(m.competition_id)
   const home = nm(teams.get(homeId), m.home_team_id)
@@ -181,6 +184,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
             rough, informational probabilities, <b className="text-ink">not tips or betting advice</b>.
           </p>
         )}
+        <BookmakerOdds odds={bookOdds} />
         <MatchTabs panels={panels} />
       </div>
     </div>
