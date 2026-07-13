@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Space_Grotesk } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { Suspense } from 'react'
 import TopBar from '@/components/TopBar'
+import TelegramFloat from '@/components/TelegramFloat'
 import Tracker from '@/components/Tracker'
 import DataFreshness from '@/components/DataFreshness'
 import './globals.css'
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <DataFreshness />
           </Suspense>
         </footer>
+        <TelegramFloat />
         <Analytics />
         <Tracker />
       </body>

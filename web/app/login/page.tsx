@@ -13,7 +13,7 @@ export default function LoginPage() {
     setState('sending')
     const { error } = await supabaseBrowser().auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: `${location.origin}/auth/callback?next=/admin` },
+      options: { emailRedirectTo: `${location.origin}/auth/callback` },
     })
     setState(error ? 'error' : 'sent')
   }

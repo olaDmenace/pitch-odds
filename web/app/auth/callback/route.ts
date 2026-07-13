@@ -5,7 +5,7 @@ import { supabaseAuth } from '@/lib/supabaseAuth'
 export async function GET(request: Request) {
   const url = new URL(request.url)
   const code = url.searchParams.get('code')
-  const next = url.searchParams.get('next') ?? '/'
+  const next = url.searchParams.get('next') ?? '/account'
   if (code) {
     const supabase = await supabaseAuth()
     await supabase.auth.exchangeCodeForSession(code)
