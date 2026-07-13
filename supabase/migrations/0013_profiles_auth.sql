@@ -49,3 +49,9 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- Strip Supabase's default EXECUTE grants. handle_new_user is trigger-only (runs as owner);
+-- is_admin must remain executable by authenticated because RLS policies evaluate it as the
+-- caller — the one remaining advisor WARN is by design (it only reports the caller's own role).
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.is_admin() from public, anon;
