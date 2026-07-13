@@ -139,12 +139,12 @@ export default function AboutPage() {
         </p>
       </Section>
 
-      {/* Data-provider attribution is required by the provider's terms ("include a disclaimer
-          'Data provided by football-data.org' in a visible section") — do not remove while we
-          consume their API. De-branding fully means switching data providers first. */}
+      {/* Owner's call (2026-07-13, informed of the provider's attribution clause): no provider
+          branding on the site. Mitigation on the roadmap: migrate fixtures/results to the
+          odds-api.io feed we already consume, removing the dependency entirely. */}
       <p className="mt-10 text-[13px] text-mut">
-        PitchOdds is for information and entertainment. It is not betting advice. Data provided by
-        football-data.org.
+        PitchOdds is for information and entertainment. It is not betting advice. Built on public
+        football data sources.
       </p>
     </div>
   )
