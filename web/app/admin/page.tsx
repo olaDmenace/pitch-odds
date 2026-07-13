@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { supabaseAuth } from '@/lib/supabaseAuth'
 import UsageStats from '@/components/UsageStats'
+import AdminControls from '@/components/AdminControls'
 import PipelineHealth from '@/components/PipelineHealth'
 import SignOut from '@/components/SignOut'
 
@@ -28,6 +29,7 @@ export default async function AdminPage() {
     .eq('id', user.id)
     .single()
   if (profile?.role !== 'admin') redirect('/login')
+  const { data: plan } = await supabase.from('plans').select('price_ngn').eq('id', 'pro').single()
 
   return (
     <div>
@@ -39,6 +41,7 @@ export default async function AdminPage() {
           <span className="flex items-center gap-3 text-mut">referral code: {profile?.referral_code ?? '—'} <SignOut /></span>
         </div>
       </div>
+      <AdminControls currentPrice={plan?.price_ngn ?? 20000} />
       <PipelineHealth />
       <UsageStats />
     </div>

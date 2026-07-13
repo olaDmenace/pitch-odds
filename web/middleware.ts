@@ -11,6 +11,15 @@ export async function middleware(request: NextRequest) {
     url.pathname = '/auth/callback'
     return NextResponse.redirect(url)
   }
+  // Referral landing: stash ?ref= in a 30-day cookie so it survives until the visitor signs up.
+  const ref = request.nextUrl.searchParams.get('ref')
+  if (request.nextUrl.pathname === '/' && ref && /^[a-z0-9]{4,16}$/i.test(ref)) {
+    const clean = request.nextUrl.clone()
+    clean.searchParams.delete('ref')
+    const res = NextResponse.redirect(clean)
+    res.cookies.set('po_ref', ref, { maxAge: 30 * 24 * 3600, path: '/' })
+    return res
+  }
   let response = NextResponse.next({ request })
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

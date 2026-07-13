@@ -11,9 +11,14 @@ export default function LoginPage() {
   const send = async (e: React.FormEvent) => {
     e.preventDefault()
     setState('sending')
+    const ref = document.cookie.match(/(?:^|; )po_ref=([a-z0-9]{4,16})/i)?.[1]
     const { error } = await supabaseBrowser().auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: `${location.origin}/auth/callback` },
+      options: {
+        emailRedirectTo: `${location.origin}/auth/callback`,
+        // Referral attribution: read by the signup trigger; ignored for existing accounts.
+        data: ref ? { referred_by_code: ref } : undefined,
+      },
     })
     setState(error ? 'error' : 'sent')
   }
