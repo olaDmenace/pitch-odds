@@ -12,6 +12,8 @@ import {
   type FinishedMatch,
 } from '@/lib/queries'
 import BookmakerOdds from '@/components/BookmakerOdds'
+import ModelVsMarket from '@/components/ModelVsMarket'
+import { isPro } from '@/lib/entitlement'
 import type { Team } from '@/lib/types'
 import { lean1x2, leanExplanation, outcomeChar, pct } from '@/lib/format'
 import ProbBar from '@/components/ProbBar'
@@ -64,6 +66,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
     getSimCompetitionIds(),
     getLatestOdds(m.id),
   ])
+  const pro = await isPro()
   const lowConfidence = simIds.has(m.competition_id)
   const home = nm(teams.get(homeId), m.home_team_id)
   const away = nm(teams.get(awayId), m.away_team_id)
@@ -185,6 +188,15 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
           </p>
         )}
         <BookmakerOdds odds={bookOdds} />
+        <ModelVsMarket
+          odds={bookOdds}
+          pHome={p.p_home}
+          pDraw={p.p_draw}
+          pAway={p.p_away}
+          home={home}
+          away={away}
+          pro={pro}
+        />
         <MatchTabs panels={panels} />
       </div>
     </div>
