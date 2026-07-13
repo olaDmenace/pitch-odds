@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { supabaseAuth } from '@/lib/supabaseAuth'
+import { activateFromTransaction } from '@/lib/billing'
 import BillingActions from '@/components/BillingActions'
 
 export const metadata: Metadata = { title: 'Account', robots: { index: false, follow: false } }
@@ -8,12 +9,28 @@ export const dynamic = 'force-dynamic'
 
 // Member home: plan status, subscribe/renew, promo redemption, referral link. Reads use the
 // caller's session (RLS: own rows only); mutations go through the billing routes.
-export default async function AccountPage() {
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ transaction_id?: string; status?: string }>
+}) {
   const supabase = await supabaseAuth()
   const {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) redirect('/login')
+
+  // Checkout redirect fallback: activate instantly on return (verified against the Flutterwave
+  // API — same trust bar as the webhook, which still covers renewals and closed-tab cases).
+  const sp = await searchParams
+  if (sp.transaction_id && sp.status === 'successful') {
+    try {
+      await activateFromTransaction(sp.transaction_id)
+    } catch {
+      /* webhook will catch up */
+    }
+    redirect('/account')
+  }
 
   const [{ data: profile }, { data: sub }, { data: plan }] = await Promise.all([
     supabase.from('profiles').select('role, referral_code').eq('id', user.id).single(),
@@ -60,7 +77,8 @@ export default async function AccountPage() {
       <div className="mt-6 rounded-2xl border border-bd bg-surface px-5 py-4">
         <b className="font-display">Your referral link</b>
         <p className="mt-1 break-all text-[13px] text-mut">
-          https://pitch-odds.vercel.app/?ref={profile?.referral_code}
+          {process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitch-odds.vercel.app'}/?ref=
+          {profile?.referral_code}
         </p>
         <p className="mt-2 text-[12px] text-mut">
           Referral rewards activate with public launch — every friend who goes Pro earns you free days.
