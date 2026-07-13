@@ -3,7 +3,7 @@
 export const MIX_SIZES = [5, 10, 15, 20] as const
 export type MixSize = (typeof MIX_SIZES)[number]
 export const MAX_MIX = 20
-export type ShareTarget = 'x' | 'facebook' | 'whatsapp'
+export type ShareTarget = 'x' | 'facebook' | 'whatsapp' | 'telegram'
 
 // A Mix should be a realistic slip — matches kicking off around the same time, not scattered across
 // months. The window restricts which fixtures the random pick draws from. All windows are computed
@@ -108,5 +108,7 @@ export function shareHref(target: ShareTarget, url: string, caption: string): st
       return `https://www.facebook.com/sharer/sharer.php?u=${u}`
     case 'whatsapp':
       return `https://wa.me/?text=${encodeURIComponent(caption + ' ' + url)}`
+    case 'telegram':
+      return `https://t.me/share/url?url=${u}&text=${t}`
   }
 }

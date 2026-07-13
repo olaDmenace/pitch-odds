@@ -129,8 +129,21 @@ export default function AboutPage() {
         </p>
       </Section>
 
+      <Section title="Follow along">
+        <p>
+          Daily prediction digests land on our Telegram channel:{' '}
+          <a href="https://t.me/pitchOddsPredictions" className="text-home" rel="noopener">
+            t.me/pitchOddsPredictions
+          </a>
+          . Same honest numbers as the site — calibrated probabilities, never tips.
+        </p>
+      </Section>
+
+      {/* Data-provider attribution is required by the provider's terms ("include a disclaimer
+          'Data provided by football-data.org' in a visible section") — do not remove while we
+          consume their API. De-branding fully means switching data providers first. */}
       <p className="mt-10 text-[13px] text-mut">
-        PitchOdds is for information and entertainment. It is not betting advice. Data from
+        PitchOdds is for information and entertainment. It is not betting advice. Data provided by
         football-data.org.
       </p>
     </div>

@@ -2,16 +2,14 @@
 
 Run from model/:  uv run python scripts/capture_odds.py [days_ahead]
 
-No-ops politely when ODDS_API_IO_KEY is unset (so the pipeline step can ship now and activate
-the moment the secret is added) or when the odds table doesn't exist yet (migration 0012).
+No-ops politely when ODDS_API_IO_KEY is unset (so the pipeline step ships dark and activates the
+moment the secret is added). Payload shapes verified against the live API 2026-07-13.
 
-For each upcoming fixture within ``days_ahead`` (default 3): find the odds-api.io event by
-league + team names + kickoff window, fetch 1X2 and O/U-2.5 prices for the configured
-bookmakers, and append one snapshot per bookmaker/market with captured_at = now. Append-only:
-snapshots are never overwritten, so "the odds at prediction time" stays reconstructable.
-
-FIRST KEYED RUN IS A SUPERVISED SHAKEDOWN: the event/odds payload shapes in _parse_event_odds
-are written from public docs and must be confirmed against a real response.
+For each of our upcoming fixtures within ``days_ahead`` (default 3): find the odds-api.io event
+in the same league by team-name resolution + kickoff within 3 hours, fetch SportyBet/Bet9ja
+prices, and append one snapshot per bookmaker/market ('1x2' from their 'ML', 'ou25' from the
+2.5 line of their 'Totals') with captured_at = now. Append-only: snapshots are never
+overwritten, so "the odds at prediction time" stays reconstructable forever.
 """
 
 from __future__ import annotations
@@ -23,12 +21,19 @@ from datetime import UTC, datetime, timedelta
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client
-from pitchodds.ingest.oddsapi import DEFAULT_BOOKMAKERS, LEAGUE_HINTS, OddsApiClient
+from pitchodds.ingest.oddsapi import DEFAULT_BOOKMAKERS, LEAGUE_SLUGS, OddsApiClient
 from pitchodds.ingest.oddshistory import NameResolver
 
 logger = logging.getLogger("pitchodds.capture_odds")
 
 _KICKOFF_TOLERANCE = timedelta(hours=3)
+
+
+def _fnum(v) -> float | None:
+    try:
+        return float(v) if v not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
 
 
 def _upcoming(db, days_ahead: int) -> list[dict]:
@@ -61,37 +66,39 @@ def _rosters(db, matches: list[dict]) -> dict[int, list[str]]:
     return out
 
 
-def _parse_event_odds(payload: dict, bookmakers: tuple[str, ...]) -> dict[str, dict]:
-    """{bookmaker: {'1x2': {...}, 'ou25': {...}}} from one event's odds payload.
+def parse_event_odds(payload: dict, bookmakers: tuple[str, ...]) -> dict[str, dict]:
+    """{normalized_bookmaker: {'1x2': {...}, 'ou25': {...}}} from a verified /odds payload.
 
-    Defensive by design — shapes confirmed on the first keyed run. Expected rough shape:
-    payload['bookmakers'][i] = {'name'|'key', 'markets': [{'name'|'key', 'outcomes'|'odds': ...}]}
+    payload['bookmakers'] is a dict keyed by DISPLAY name; each value is a list of markets:
+    'ML' (1X2, one odds row), 'Totals' (rows per handicap line — we take hdp == 2.5), and
+    others we ignore. Odds arrive as strings.
     """
+    wanted = {b.lower().replace(" ", ""): b for b in bookmakers}
     out: dict[str, dict] = {}
-    for bm in payload.get("bookmakers", []):
-        name = str(bm.get("key") or bm.get("name") or "").lower().replace(" ", "")
-        if name not in bookmakers:
+    for display, markets in (payload.get("bookmakers") or {}).items():
+        key = display.lower().replace(" ", "")
+        if key not in wanted:
             continue
-        markets: dict[str, dict] = {}
-        for mk in bm.get("markets", []):
-            mk_name = str(mk.get("key") or mk.get("name") or "").lower()
-            outcomes = {
-                str(o.get("name") or o.get("key") or "").lower(): o.get("price") or o.get("odds")
-                for o in mk.get("outcomes", mk.get("odds", []))
-            }
-            if mk_name in ("1x2", "ml", "match winner", "h2h"):
-                markets["1x2"] = {
-                    "home": outcomes.get("home") or outcomes.get("1"),
-                    "draw": outcomes.get("draw") or outcomes.get("x"),
-                    "away": outcomes.get("away") or outcomes.get("2"),
+        parsed: dict[str, dict] = {}
+        for mk in markets or []:
+            name = (mk.get("name") or "").lower()
+            rows = mk.get("odds") or []
+            if name == "ml" and rows:
+                parsed["1x2"] = {
+                    "home": _fnum(rows[0].get("home")),
+                    "draw": _fnum(rows[0].get("draw")),
+                    "away": _fnum(rows[0].get("away")),
                 }
-            elif "2.5" in mk_name or mk_name in ("totals", "over/under"):
-                markets["ou25"] = {
-                    "over": outcomes.get("over 2.5") or outcomes.get("over"),
-                    "under": outcomes.get("under 2.5") or outcomes.get("under"),
-                }
-        if markets:
-            out[name] = markets
+            elif name == "totals":
+                for row in rows:
+                    if _fnum(row.get("hdp")) == 2.5:
+                        parsed["ou25"] = {
+                            "over": _fnum(row.get("over")),
+                            "under": _fnum(row.get("under")),
+                        }
+                        break
+        if parsed:
+            out[key] = parsed
     return out
 
 
@@ -120,48 +127,49 @@ def main() -> None:
     resolver = NameResolver(roster)
     now = datetime.now(UTC).isoformat()
 
-    written = missed = 0
+    written = matched = missed = 0
     with OddsApiClient(key) as api:
-        # Resolve events league-by-league to keep request counts tiny (one /events per comp,
-        # then batched /odds/multi calls).
         by_comp: dict[int, list[dict]] = {}
         for m in matches:
             by_comp.setdefault(m["competition_id"], []).append(m)
         for cid, ms in by_comp.items():
-            hint = LEAGUE_HINTS.get(cid)
-            if hint is None:
+            slug = LEAGUE_SLUGS.get(cid)
+            if slug is None:
                 continue
             try:
-                events = api.events(hint)
+                events = api.events(slug)
             except Exception as exc:  # noqa: BLE001 — one league must not kill the run
-                logger.warning("comp %d: events fetch failed: %s", cid, exc)
+                logger.warning("comp %d (%s): events fetch failed: %s", cid, slug, exc)
                 continue
-            # Index their events by (home_id, away_id) via name resolution + kickoff window.
+            # Index their events by (home_id, away_id): resolve their names onto our roster and
+            # require the kickoff to agree within tolerance (guards against name collisions).
             ev_by_teams: dict[tuple[int, int], dict] = {}
             for ev in events:
-                hid = resolver.resolve(str(ev.get("home") or ev.get("homeTeam") or ""))
-                aid = resolver.resolve(str(ev.get("away") or ev.get("awayTeam") or ""))
+                hid = resolver.resolve(str(ev.get("home") or ""))
+                aid = resolver.resolve(str(ev.get("away") or ""))
                 if hid and aid:
                     ev_by_teams[(hid, aid)] = ev
 
             for m in ms:
                 ev = ev_by_teams.get((m["home_team_id"], m["away_team_id"]))
+                if ev is not None:
+                    ours = datetime.fromisoformat(m["utc_date"].replace("Z", "+00:00"))
+                    theirs = datetime.fromisoformat(str(ev["date"]).replace("Z", "+00:00"))
+                    if abs(ours - theirs) > _KICKOFF_TOLERANCE:
+                        ev = None
                 if ev is None:
                     missed += 1
                     continue
+                matched += 1
                 try:
-                    payload = api.get(
-                        "/odds",
-                        {"eventId": ev.get("id"), "bookmakers": ",".join(DEFAULT_BOOKMAKERS)},
-                    )
-                    parsed = _parse_event_odds(payload or {}, DEFAULT_BOOKMAKERS)
+                    parsed = parse_event_odds(api.odds(ev["id"]), DEFAULT_BOOKMAKERS)
                 except Exception as exc:  # noqa: BLE001
                     logger.warning("match %d: odds fetch failed: %s", m["id"], exc)
                     continue
                 rows = []
                 for bm, markets in parsed.items():
                     for market, vals in markets.items():
-                        if not any(vals.values()):
+                        if not any(v for v in vals.values()):
                             continue
                         rows.append(
                             {
@@ -177,7 +185,12 @@ def main() -> None:
                     db.table("odds").insert(rows).execute()
                     written += len(rows)
 
-    logger.info("Odds capture done: %d rows written, %d fixtures unmatched.", written, missed)
+    logger.info(
+        "Odds capture done: %d rows written across %d matched fixtures; %d unmatched.",
+        written,
+        matched,
+        missed,
+    )
 
 
 if __name__ == "__main__":

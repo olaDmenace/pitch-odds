@@ -41,6 +41,7 @@ export default function ShareBar({ url, count }: { url: string; count: number })
       <button className={btn} onClick={() => open('x')}>X</button>
       <button className={btn} onClick={() => open('facebook')}>Facebook</button>
       <button className={btn} onClick={() => open('whatsapp')}>WhatsApp</button>
+      <button className={btn} onClick={() => open('telegram')}>Telegram</button>
       <button className={btn} onClick={copy}>{copied ? 'Copied ✓' : 'Copy link'}</button>
       {canNativeShare && <button className={btn} onClick={native}>Share…</button>}
     </div>
