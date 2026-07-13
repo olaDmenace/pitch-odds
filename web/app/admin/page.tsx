@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { supabaseAuth } from '@/lib/supabaseAuth'
-import StatsPage from '../stats/page'
+import UsageStats from '@/components/UsageStats'
+import PipelineHealth from '@/components/PipelineHealth'
+import SignOut from '@/components/SignOut'
 
 export const metadata: Metadata = {
   title: 'Admin',
@@ -34,10 +36,11 @@ export default async function AdminPage() {
           <span>
             <b className="font-display">Admin</b> · signed in as {user.email}
           </span>
-          <span className="text-mut">referral code: {profile?.referral_code ?? '—'}</span>
+          <span className="flex items-center gap-3 text-mut">referral code: {profile?.referral_code ?? '—'} <SignOut /></span>
         </div>
       </div>
-      <StatsPage />
+      <PipelineHealth />
+      <UsageStats />
     </div>
   )
 }
