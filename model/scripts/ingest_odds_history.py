@@ -13,8 +13,11 @@ for durability and the future odds display: one queryable home for historical + 
 from __future__ import annotations
 
 import logging
+import time
 from collections import defaultdict
 from pathlib import Path
+
+import httpx
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client, upsert
@@ -97,13 +100,24 @@ def main() -> None:
                 )
                 if any(v for v in vals.values())
             ]
-            for i in range(0, len(payload), 500):
-                upsert(
-                    db,
-                    "odds",
-                    payload[i : i + 500],
-                    on_conflict="match_id,bookmaker,market,source,captured_at",
-                )
+            # Idempotent upserts are safe to retry; smaller batches + bounded retries ride out
+            # the stream resets a flaky uplink throws at large payloads.
+            for i in range(0, len(payload), 200):
+                batch = payload[i : i + 200]
+                for attempt in range(4):
+                    try:
+                        upsert(
+                            db,
+                            "odds",
+                            batch,
+                            on_conflict="match_id,bookmaker,market,source,captured_at",
+                        )
+                        break
+                    except httpx.TransportError as exc:
+                        if attempt == 3:
+                            raise
+                        logger.warning("odds upsert retry after %r", exc)
+                        time.sleep(float(2**attempt))
             total += len(payload)
             logger.info("comp %d season %d: %d odds rows upserted", cid, year, len(payload))
     logger.info("Done: %d odds rows total", total)

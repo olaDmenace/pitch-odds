@@ -13,7 +13,10 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from pathlib import Path
+
+import httpx
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client
@@ -62,6 +65,21 @@ def _load_market_benchmark() -> dict[int, dict]:
         return {}
     raw = json.loads(_MARKET_BENCHMARK.read_text(encoding="utf-8"))
     return {int(k): v for k, v in raw.items()}
+
+
+def _insert_calibration(db, row: dict) -> None:
+    """Insert with bounded retries: a transient transport error at the end of a 15-minute
+    walk-forward must not discard the whole run. A retry after a sent-but-unacked insert can at
+    worst duplicate a row with identical values — readers take the latest per competition."""
+    for attempt in range(4):
+        try:
+            db.table("calibration").insert(row).execute()
+            return
+        except httpx.TransportError as exc:
+            if attempt == 3:
+                raise
+            logger.warning("calibration insert retry after %r", exc)
+            time.sleep(float(2**attempt))
 
 
 def _calibration_has_market_cols(db) -> bool:
@@ -134,7 +152,7 @@ def main() -> None:
         if market_cols and cid in market_benchmark:
             row["market_rps"] = market_benchmark[cid]["market_rps"]
             row["market_n"] = market_benchmark[cid]["n"]
-        db.table("calibration").insert(row).execute()
+        _insert_calibration(db, row)
 
         def mark(ok: bool) -> str:
             return "PASS" if ok else "FAIL"
