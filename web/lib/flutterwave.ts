@@ -4,7 +4,7 @@
 const BASE = 'https://api.flutterwave.com/v3'
 
 function headers() {
-  const key = process.env.FLUTTERWAVE_SECRET_KEY
+  const key = process.env.FLUTTERWAVE_SECRET_KEY?.trim()
   if (!key) throw new Error('Missing FLUTTERWAVE_SECRET_KEY')
   return { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }
 }

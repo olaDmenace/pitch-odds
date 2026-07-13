@@ -19,7 +19,6 @@ export default async function TopBar() {
     { href: '/results', label: 'Results' },
     { href: '/calibration', label: 'Calibration' },
     { href: '/about', label: 'How it works' },
-    { href: '/account', label: 'Go Pro' },
   ]
   return (
     <div className="sticky top-0 z-10 border-b border-bd bg-page/85 backdrop-blur">
@@ -28,6 +27,12 @@ export default async function TopBar() {
           Pitch<span className="text-home">Odds</span>
         </Link>
         <NavLinks links={links} />
+        <Link
+          href="/account"
+          className="shrink-0 rounded-full border border-home bg-home px-3.5 py-1.5 text-[13px] font-semibold text-on-home transition hover:opacity-90"
+        >
+          Go Pro
+        </Link>
         <ThemeToggle />
       </div>
     </div>
