@@ -1,0 +1,71 @@
+import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
+import { supabaseAuth } from '@/lib/supabaseAuth'
+import BillingActions from '@/components/BillingActions'
+
+export const metadata: Metadata = { title: 'Account', robots: { index: false, follow: false } }
+export const dynamic = 'force-dynamic'
+
+// Member home: plan status, subscribe/renew, promo redemption, referral link. Reads use the
+// caller's session (RLS: own rows only); mutations go through the billing routes.
+export default async function AccountPage() {
+  const supabase = await supabaseAuth()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
+  const [{ data: profile }, { data: sub }, { data: plan }] = await Promise.all([
+    supabase.from('profiles').select('role, referral_code').eq('id', user.id).single(),
+    supabase
+      .from('subscriptions')
+      .select('status, current_period_end')
+      .eq('profile_id', user.id)
+      .eq('plan_id', 'pro')
+      .maybeSingle(),
+    supabase.from('plans').select('name, price_ngn, perks').eq('id', 'pro').single(),
+  ])
+
+  // eslint-disable-next-line react-hooks/purity -- entitlement check needs the real clock
+  const active =
+    (sub?.status === 'active' || sub?.status === 'trialing') &&
+    (!sub?.current_period_end || new Date(sub.current_period_end).getTime() > Date.now())
+  const until = sub?.current_period_end?.slice(0, 10)
+
+  return (
+    <div className="mx-auto max-w-xl px-4 pb-20 pt-12">
+      <h1 className="font-display text-[30px] font-extrabold tracking-tight">Account</h1>
+      <p className="mt-1 text-[14px] text-mut">{user.email}{profile?.role === 'admin' ? ' · admin' : ''}</p>
+
+      <div className="mt-6 rounded-2xl border border-bd bg-surface px-5 py-4">
+        <div className="flex items-baseline justify-between">
+          <b className="font-display text-lg">{plan?.name ?? 'PitchOdds Pro'}</b>
+          <span className="text-[14px] text-mut">₦{(plan?.price_ngn ?? 0).toLocaleString('en-NG')}/month</span>
+        </div>
+        <ul className="mt-2 ml-4 list-disc space-y-1 text-[13px] text-mut">
+          {((plan?.perks as string[]) ?? []).map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+        <p className="mt-3 text-[14px]">
+          {active ? (
+            <span className="text-home">Pro is active{until ? ` until ${until}` : ''} ✓</span>
+          ) : (
+            <span className="text-mut">You&apos;re on the free tier.</span>
+          )}
+        </p>
+        <BillingActions active={active} />
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-bd bg-surface px-5 py-4">
+        <b className="font-display">Your referral link</b>
+        <p className="mt-1 break-all text-[13px] text-mut">
+          https://pitch-odds.vercel.app/?ref={profile?.referral_code}
+        </p>
+        <p className="mt-2 text-[12px] text-mut">
+          Referral rewards activate with public launch — every friend who goes Pro earns you free days.
+        </p>
+      </div>
+    </div>
+  )
+}

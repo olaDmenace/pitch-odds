@@ -23,4 +23,4 @@ export async function middleware(request: NextRequest) {
   return response
 }
 
-export const config = { matcher: ['/admin/:path*', '/login', '/auth/:path*'] }
+export const config = { matcher: ['/admin/:path*', '/account', '/login', '/auth/:path*'] }
