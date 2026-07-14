@@ -24,6 +24,30 @@ from pitchodds.db import make_client
 
 logger = logging.getLogger("pitchodds.reconcile")
 BASE = "https://api.flutterwave.com/v3"
+SITE = os.getenv("SITE_URL", "https://pitch-odds.vercel.app")
+
+
+def _send_email(to: str | None, subject: str, body_html: str) -> None:
+    """Lifecycle emails via Resend — dormant until RESEND_API_KEY exists; never blocks billing."""
+    key = os.getenv("RESEND_API_KEY", "").strip()
+    if not key or not to:
+        return
+    try:
+        httpx.post(
+            "https://api.resend.com/emails",
+            headers={"Authorization": f"Bearer {key}"},
+            json={
+                "from": os.getenv("EMAIL_FROM", "PitchOdds <hello@pitchodds.app>"),
+                "to": to,
+                "subject": subject,
+                "html": body_html
+                + '<p style="font-size:11px;color:#9a9a93">Calibrated probabilities, '
+                f'never betting advice. <a href="{SITE}/account">Manage account</a></p>',
+            },
+            timeout=15.0,
+        )
+    except httpx.HTTPError:
+        logger.warning("lifecycle email failed for %s", to)
 
 
 def _tx_ok(tx: dict, price: int, flw_plan: str | None) -> bool:
@@ -107,10 +131,24 @@ def main() -> None:
                     {"status": "cancelled", "updated_at": now.isoformat()}
                 ).eq("id", sub["id"]).execute()
                 lapsed += 1
+                _send_email(
+                    email,
+                    "Your Pro membership has ended",
+                    "<p>Your membership is now cancelled — no further charges. Everything free "
+                    "stays free: predictions, explanations, and the public track record.</p>"
+                    f'<p><a href="{SITE}/account">Rejoin Pro</a></p>',
+                )
             elif end < now - timedelta(days=3) and sub["status"] != "past_due":
                 db.table("subscriptions").update(
                     {"status": "past_due", "updated_at": now.isoformat()}
                 ).eq("id", sub["id"]).execute()
+                _send_email(
+                    email,
+                    "Your Pro renewal did not go through",
+                    "<p>We couldn't collect your renewal — usually an expired card. Pro stays on "
+                    "during a short grace period while you sort it.</p>"
+                    f'<p><a href="{SITE}/account">Renew now</a></p>',
+                )
 
     logger.info("Reconciliation done: %d renewed, %d lapsed.", renewed, lapsed)
 

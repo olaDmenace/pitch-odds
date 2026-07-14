@@ -22,7 +22,7 @@ from supabase import Client
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client
-from pitchodds.reasoning.explain import MODEL, FixtureFacts, generate
+from pitchodds.reasoning.explain import ANGLES, MODEL, FixtureFacts, generate
 from pitchodds.reasoning.facts import form_from_matches, h2h_lines
 from pitchodds.reasoning.reuse import display_key
 
@@ -241,7 +241,10 @@ def main() -> None:
                 continue
 
             facts = _facts_for(db, pred, names)
-            result = generate(llm, facts, model=REASONING_MODEL)
+            # Deterministic per fixture: neighbouring matches open differently, and a reused
+            # text stays coherent with the angle it was originally written from.
+            angle = ANGLES[pred["match_id"] % len(ANGLES)]
+            result = generate(llm, facts, model=REASONING_MODEL, angle=angle)
             db.table("predictions").update({"reasoning": result.text}).eq(
                 "id", pred["id"]
             ).execute()

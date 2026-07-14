@@ -120,7 +120,7 @@ def test_explain_extracts_and_strips_text_blocks():
     assert out == "Arsenal are favoured at 48%. A high-scoring game looks likely."
     # Hard rules are sent as the system prompt, and low temperature is used.
     assert "never invent" in client.messages.captured["system"].lower()
-    assert client.messages.captured["temperature"] == 0.3
+    assert client.messages.captured["temperature"] == 0.55
     assert client.messages.captured["model"] == "claude-haiku-4-5"
 
 

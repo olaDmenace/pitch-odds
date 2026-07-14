@@ -1,5 +1,6 @@
 import { supabaseService } from './supabaseService'
 import { verifyTransaction } from './flutterwave'
+import { sendEmail, templates } from './emails'
 
 // Shared activation: verify a Flutterwave transaction server-side and, if it's a genuine
 // successful NGN charge for our plan at (>=) the DB price, activate/extend the subscription.
@@ -24,5 +25,26 @@ export async function activateFromTransaction(txId: string | number): Promise<bo
     },
     { onConflict: 'profile_id,plan_id' }
   )
+  if (tx.email) await sendEmail(tx.email, templates.pro_activated(periodEnd.slice(0, 10)))
+
+  // Referral conversion: idempotent in SQL (one reward per referee, ever) — safe on renewals.
+  const { data: rewarded } = await svc
+    .rpc('grant_referral_reward', { referee: tx.profileId })
+    .then((r) => r, () => ({ data: false }))
+  if (rewarded === true) {
+    const { data: referee } = await svc
+      .from('profiles').select('referred_by').eq('id', tx.profileId).single()
+    if (referee?.referred_by) {
+      const [{ data: refProf }, { data: refSub }] = await Promise.all([
+        svc.from('profiles').select('email').eq('id', referee.referred_by).single(),
+        svc.from('subscriptions').select('current_period_end')
+          .eq('profile_id', referee.referred_by).eq('plan_id', 'pro').maybeSingle(),
+      ])
+      if (refProf?.email) {
+        await sendEmail(refProf.email,
+          templates.referral_reward(30, String(refSub?.current_period_end ?? '').slice(0, 10)))
+      }
+    }
+  }
   return true
 }

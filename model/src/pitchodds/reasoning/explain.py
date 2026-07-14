@@ -18,7 +18,19 @@ from typing import Any, Protocol
 # current Claude model catalog). Upgrade to claude-sonnet-4-6 only if quality demands.
 MODEL = "claude-haiku-4-5"
 MAX_TOKENS = 300
-TEMPERATURE = 0.3
+TEMPERATURE = 0.55  # a little looser so phrasing varies; the numbers are pinned by the rules
+
+# Rotating narrative angles so similar probabilities don't all read like the same sentence.
+# Deterministic per fixture (match_id % len) — a reused explanation stays coherent with its
+# original angle, and neighbouring fixtures on the same page get different openings.
+ANGLES = (
+    "Lead with what the recent form says about each side, then land on the probabilities.",
+    "Lead with the expected-goals picture (tight/open game), then the win probabilities.",
+    "Lead with the draw risk and how close the sides are, then who edges it and why.",
+    "Lead with the head-to-head history if any is given, then the model's current read.",
+    "Lead with the away side's chances first, then the home side's counter-case.",
+    "Lead with the goals markets (over/under, both teams to score), then the result.",
+)
 
 SYSTEM_PROMPT = (
     "You are a football analyst writing a brief, factual explanation of a pre-match "
@@ -30,7 +42,9 @@ SYSTEM_PROMPT = (
     "- Give no betting, staking, or tipping advice. Never tell anyone to place a bet.\n"
     "- Write 2 to 4 plain sentences. Refer to the actual probabilities and form.\n"
     "- If the numbers are too close or uninformative to say anything specific, give a single "
-    "neutral sentence saying the match looks evenly balanced."
+    "neutral sentence saying the match looks evenly balanced.\n"
+    "- Vary your sentence structure and vocabulary; do not fall into a template. Follow the "
+    "angle instruction in the message for how to open."
 )
 
 
@@ -64,7 +78,7 @@ def _pct(p: float) -> str:
     return f"{round(100 * p)}%"
 
 
-def build_user_prompt(facts: FixtureFacts) -> str:
+def build_user_prompt(facts: FixtureFacts, angle: str | None = None) -> str:
     """Render the facts as a compact, unambiguous block. Pure — no I/O, fully testable."""
     home_form = " ".join(facts.home_form) if facts.home_form else "no recent matches"
     away_form = " ".join(facts.away_form) if facts.away_form else "no recent matches"
@@ -102,6 +116,7 @@ def generate(
     model: str = MODEL,
     max_tokens: int = MAX_TOKENS,
     temperature: float = TEMPERATURE,
+    angle: str | None = None,
 ) -> Reasoning:
     """Call Claude for a grounded explanation of ``facts``; return text + token usage."""
     message = client.messages.create(
@@ -109,7 +124,7 @@ def generate(
         max_tokens=max_tokens,
         temperature=temperature,
         system=SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": build_user_prompt(facts)}],
+        messages=[{"role": "user", "content": build_user_prompt(facts, angle)}],
     )
     text = "".join(block.text for block in message.content if block.type == "text").strip()
     usage = getattr(message, "usage", None)
