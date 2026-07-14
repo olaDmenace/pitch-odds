@@ -95,7 +95,7 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
 
   return (
     <>
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto sm:flex-wrap sm:overflow-x-visible">
         <Chip
           active={view.league === 'all' && !followingOnly}
           onClick={() => {
@@ -135,7 +135,7 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
         ))}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+      <div className="no-scrollbar mt-3 flex items-center gap-x-5 gap-y-2 overflow-x-auto text-[13px] sm:flex-wrap sm:overflow-x-visible">
         <Segment
           label="Show"
           value={view.show}
@@ -213,7 +213,7 @@ function Chip({
   starred?: boolean
   onStar?: () => void
 }) {
-  const base = `inline-flex items-center rounded-full border text-[13px] transition ${
+  const base = `inline-flex shrink-0 items-center rounded-full border text-[13px] transition ${
     active ? 'border-home bg-home text-on-home' : 'border-bd bg-surface text-mut hover:text-ink'
   }`
   return (

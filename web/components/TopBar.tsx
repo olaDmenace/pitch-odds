@@ -29,7 +29,7 @@ export default async function TopBar() {
         <NavLinks links={links} />
         <Link
           href="/account"
-          className="shrink-0 rounded-full border border-home bg-home px-3.5 py-1.5 text-[13px] font-semibold text-on-home transition hover:opacity-90"
+          className="shrink-0 rounded-full border border-home bg-home px-3.5 py-1.5 text-[13px] font-semibold text-black transition hover:opacity-90"
         >
           Go Pro
         </Link>
