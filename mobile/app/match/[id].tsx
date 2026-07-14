@@ -1,0 +1,214 @@
+import { useEffect, useState } from 'react'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import Animated, {
+  FadeInDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated'
+import { Ionicons } from '@expo/vector-icons'
+import { getMatch, type MatchDetail } from '../../lib/api'
+import { T } from '../../lib/theme'
+
+// Native match detail: animated probability bars, goals markets, most-likely scores, the
+// model's own explanation, and bookmaker odds as context. No purchase surface (Netflix model).
+export default function Match() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const [m, setM] = useState<MatchDetail | null | undefined>(undefined)
+  const router = useRouter()
+
+  useEffect(() => {
+    getMatch(Number(id)).then(setM)
+  }, [id])
+
+  return (
+    <SafeAreaView style={styles.root} edges={['top']}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 14 }}>
+        <Pressable onPress={() => router.back()} style={styles.back}>
+          <Ionicons name="chevron-back" size={18} color={T.mut} />
+          <Text style={styles.backText}>Fixtures</Text>
+        </Pressable>
+        {m === undefined && <Text style={styles.dim}>Loading…</Text>}
+        {m === null && <Text style={styles.dim}>Match unavailable.</Text>}
+        {m && <Detail m={m} />}
+      </ScrollView>
+    </SafeAreaView>
+  )
+}
+
+function Detail({ m }: { m: MatchDetail }) {
+  const p = m.probabilities
+  const when = new Date(m.utcDate)
+  return (
+    <>
+      <Animated.View entering={FadeInDown.springify()}>
+        <Text style={styles.comp}>{m.competition ?? ''}</Text>
+        <Text style={styles.teams}>
+          {m.home}
+          {'\n'}
+          <Text style={{ color: T.mut, fontSize: 18 }}>vs </Text>
+          <Text style={{ color: T.away }}>{m.away}</Text>
+        </Text>
+        <Text style={styles.when}>
+          {when.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+          {' · '}
+          {when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        </Text>
+      </Animated.View>
+
+      <View style={styles.section}>
+        <ProbRow label={m.home ?? 'Home'} value={p.home} color={T.home} delay={100} />
+        <ProbRow label="Draw" value={p.draw} color={T.draw} delay={220} />
+        <ProbRow label={m.away ?? 'Away'} value={p.away} color={T.away} delay={340} />
+      </View>
+
+      <Animated.View entering={FadeInDown.delay(300).springify()} style={styles.grid}>
+        <Stat label="Over 2.5" value={`${Math.round(m.markets.over2_5 * 100)}%`} />
+        <Stat label="Under 2.5" value={`${Math.round(m.markets.under2_5 * 100)}%`} />
+        <Stat label="BTTS yes" value={`${Math.round(m.markets.btts * 100)}%`} />
+        <Stat
+          label="xG"
+          value={`${m.expectedGoals.home.toFixed(1)} · ${m.expectedGoals.away.toFixed(1)}`}
+        />
+      </Animated.View>
+
+      {m.topScorelines?.length > 0 && (
+        <Animated.View entering={FadeInDown.delay(400).springify()} style={styles.section}>
+          <Text style={styles.h2}>Most likely scores</Text>
+          <View style={styles.scoreRow}>
+            {m.topScorelines.slice(0, 4).map((s) => (
+              <View key={`${s.home}-${s.away}`} style={styles.score}>
+                <Text style={styles.scoreText}>
+                  {s.home}–{s.away}
+                </Text>
+                <Text style={styles.scorePct}>{Math.round(s.prob * 100)}%</Text>
+              </View>
+            ))}
+          </View>
+        </Animated.View>
+      )}
+
+      {m.reasoning && (
+        <Animated.View entering={FadeInDown.delay(500).springify()} style={styles.section}>
+          <Text style={styles.h2}>The model&apos;s read</Text>
+          <Text style={styles.body}>{m.reasoning}</Text>
+        </Animated.View>
+      )}
+
+      {!!m.bookOdds?.length && (
+        <Animated.View entering={FadeInDown.delay(600).springify()} style={styles.section}>
+          <Text style={styles.h2}>What the books are paying</Text>
+          {m.bookOdds.map((b) => (
+            <View key={b.bookmaker} style={styles.oddsRow}>
+              <Text style={styles.oddsBook}>{b.bookmaker}</Text>
+              <Text style={styles.oddsVals}>
+                {b.x1x2
+                  ? `${b.x1x2.home.toFixed(2)}  ${b.x1x2.draw.toFixed(2)}  ${b.x1x2.away.toFixed(2)}`
+                  : '—'}
+              </Text>
+            </View>
+          ))}
+          <Text style={styles.fine}>
+            Snapshots, not live prices. Context only — never betting advice.
+          </Text>
+        </Animated.View>
+      )}
+    </>
+  )
+}
+
+function ProbRow({
+  label,
+  value,
+  color,
+  delay,
+}: {
+  label: string
+  value: number
+  color: string
+  delay: number
+}) {
+  const w = useSharedValue(0)
+  useEffect(() => {
+    w.value = withDelay(delay, withTiming(value, { duration: 700 }))
+  }, [w, value, delay])
+  const style = useAnimatedStyle(() => ({ width: `${w.value * 100}%` }))
+  return (
+    <View style={styles.probRow}>
+      <View style={styles.probMeta}>
+        <Text style={styles.probLabel} numberOfLines={1}>
+          {label}
+        </Text>
+        <Text style={[styles.probPct, { color }]}>{Math.round(value * 100)}%</Text>
+      </View>
+      <View style={styles.probTrack}>
+        <Animated.View style={[styles.probFill, { backgroundColor: color }, style]} />
+      </View>
+    </View>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: T.page },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  backText: { color: T.mut, fontSize: 14 },
+  dim: { color: T.mut, marginTop: 30, textAlign: 'center' },
+  comp: { color: T.mut, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1.5 },
+  teams: { color: T.ink, fontSize: 30, fontWeight: '800', lineHeight: 36, marginTop: 6 },
+  when: { color: T.mut, fontSize: 13, marginTop: 6 },
+  section: {
+    backgroundColor: T.bg,
+    borderColor: T.border,
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 14,
+    gap: 10,
+  },
+  h2: { color: T.ink, fontSize: 15, fontWeight: '800' },
+  body: { color: T.ink, fontSize: 14, lineHeight: 22, opacity: 0.92 },
+  probRow: { gap: 6 },
+  probMeta: { flexDirection: 'row', justifyContent: 'space-between' },
+  probLabel: { color: T.ink, fontSize: 13, fontWeight: '700', flex: 1 },
+  probPct: { fontSize: 13, fontWeight: '800' },
+  probTrack: { height: 10, borderRadius: 5, backgroundColor: T.surface, overflow: 'hidden' },
+  probFill: { height: '100%', borderRadius: 5 },
+  grid: { flexDirection: 'row', gap: 8 },
+  stat: {
+    flex: 1,
+    backgroundColor: T.bg,
+    borderColor: T.border,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 10,
+    alignItems: 'center',
+    gap: 2,
+  },
+  statValue: { color: T.ink, fontSize: 14, fontWeight: '800' },
+  statLabel: { color: T.mut, fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
+  scoreRow: { flexDirection: 'row', gap: 8 },
+  score: {
+    flex: 1,
+    alignItems: 'center',
+    backgroundColor: T.surface,
+    borderRadius: 10,
+    paddingVertical: 8,
+  },
+  scoreText: { color: T.ink, fontSize: 16, fontWeight: '800' },
+  scorePct: { color: T.mut, fontSize: 11, marginTop: 1 },
+  oddsRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  oddsBook: { color: T.ink, fontSize: 13, fontWeight: '700', textTransform: 'capitalize' },
+  oddsVals: { color: T.mut, fontSize: 13, fontVariant: ['tabular-nums'] },
+  fine: { color: T.mut, fontSize: 10.5, marginTop: 2 },
+})

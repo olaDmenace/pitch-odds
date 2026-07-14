@@ -1,17 +1,199 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import * as Haptics from 'expo-haptics'
+import type { Session } from '@supabase/supabase-js'
+import { supabase } from '../../lib/supabaseMobile'
 import { T } from '../../lib/theme'
 
-// Placeholder — native build lands in the phased plan (docs/MOBILE-PLAN.md).
-export default function Screen() {
+// Account: email OTP sign-in (6-digit code — requires {{ .Token }} in the Supabase magic-link
+// email template), Pro status display, sign out. NETFLIX MODEL: no purchase surface, no
+// external purchase links — membership is managed on the website, and we don't say where.
+export default function Account() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      setReady(true)
+    })
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    return () => sub.subscription.unsubscribe()
+  }, [])
+
   return (
-    <View style={styles.root}>
-      <Text style={styles.title}>Coming to the app soon</Text>
-      <Text style={styles.body}>This screen is being rebuilt natively — phase by phase.</Text>
+    <SafeAreaView style={styles.root} edges={['top']}>
+      <Text style={styles.h1}>Account</Text>
+      {!ready ? (
+        <ActivityIndicator color={T.home} style={{ marginTop: 40 }} />
+      ) : session ? (
+        <SignedIn email={session.user.email ?? ''} />
+      ) : (
+        <SignIn />
+      )}
+    </SafeAreaView>
+  )
+}
+
+function SignIn() {
+  const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
+  const [stage, setStage] = useState<'email' | 'code'>('email')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+
+  const sendCode = async () => {
+    setBusy(true)
+    setMsg(null)
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim() })
+    setBusy(false)
+    if (error) setMsg('Could not send the code — check the address and try again.')
+    else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      setStage('code')
+    }
+  }
+  const verify = async () => {
+    setBusy(true)
+    setMsg(null)
+    const { error } = await supabase.auth.verifyOtp({
+      email: email.trim(),
+      token: code.trim(),
+      type: 'email',
+    })
+    setBusy(false)
+    if (error) setMsg('That code did not match — try again or resend.')
+    else Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+  }
+
+  return (
+    <View style={styles.card}>
+      {stage === 'email' ? (
+        <>
+          <Text style={styles.label}>Sign in with your email</Text>
+          <TextInput
+            value={email}
+            onChangeText={setEmail}
+            placeholder="you@example.com"
+            placeholderTextColor={T.mut}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            style={styles.input}
+          />
+          <Pressable style={styles.cta} disabled={busy || !email.includes('@')} onPress={sendCode}>
+            <Text style={styles.ctaText}>{busy ? 'Sending…' : 'Email me a code'}</Text>
+          </Pressable>
+        </>
+      ) : (
+        <>
+          <Text style={styles.label}>Enter the 6-digit code we emailed to {email.trim()}</Text>
+          <TextInput
+            value={code}
+            onChangeText={setCode}
+            placeholder="123456"
+            placeholderTextColor={T.mut}
+            keyboardType="number-pad"
+            maxLength={6}
+            style={[styles.input, styles.codeInput]}
+          />
+          <Pressable style={styles.cta} disabled={busy || code.length !== 6} onPress={verify}>
+            <Text style={styles.ctaText}>{busy ? 'Checking…' : 'Sign in'}</Text>
+          </Pressable>
+          <Pressable onPress={() => setStage('email')}>
+            <Text style={styles.dimLink}>Use a different email</Text>
+          </Pressable>
+        </>
+      )}
+      {msg && <Text style={styles.err}>{msg}</Text>}
     </View>
   )
 }
+
+function SignedIn({ email }: { email: string }) {
+  const [pro, setPro] = useState<boolean | null>(null)
+  const [until, setUntil] = useState<string | null>(null)
+
+  useEffect(() => {
+    supabase.rpc('is_pro').then(({ data }) => setPro(data === true))
+    supabase
+      .from('subscriptions')
+      .select('current_period_end')
+      .eq('plan_id', 'pro')
+      .maybeSingle()
+      .then(({ data }) => setUntil(data?.current_period_end?.slice(0, 10) ?? null))
+  }, [])
+
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={styles.card}>
+        <Text style={styles.label}>Signed in as</Text>
+        <Text style={styles.email}>{email}</Text>
+        <Text style={[styles.status, { color: pro ? T.home : T.mut }]}>
+          {pro === null
+            ? '…'
+            : pro
+              ? `Pro member ✓${until ? `  ·  until ${until}` : ''}`
+              : 'Free tier'}
+        </Text>
+        {pro === false && (
+          <Text style={styles.fine}>Membership is managed from your account on the website.</Text>
+        )}
+      </View>
+      <Pressable
+        style={styles.signOut}
+        onPress={async () => {
+          await supabase.auth.signOut()
+          Haptics.selectionAsync()
+        }}
+      >
+        <Text style={styles.signOutText}>Sign out</Text>
+      </Pressable>
+      <Text style={styles.fine}>
+        Questions or account deletion: oladmenace@gmail.com. Calibrated probabilities — never
+        betting advice.
+      </Text>
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: T.page, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
-  title: { color: T.ink, fontSize: 19, fontWeight: '800' },
-  body: { color: T.mut, fontSize: 14, textAlign: 'center' },
+  root: { flex: 1, backgroundColor: T.page, padding: 16 },
+  h1: { color: T.ink, fontSize: 26, fontWeight: '800', marginTop: 10, marginBottom: 14 },
+  card: {
+    backgroundColor: T.bg,
+    borderColor: T.border,
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 16,
+    gap: 10,
+  },
+  label: { color: T.mut, fontSize: 13 },
+  input: {
+    backgroundColor: T.surface,
+    borderColor: T.border,
+    borderWidth: 1,
+    borderRadius: 12,
+    color: T.ink,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    fontSize: 15,
+  },
+  codeInput: { letterSpacing: 8, fontSize: 20, textAlign: 'center', fontWeight: '800' },
+  cta: { backgroundColor: T.home, borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
+  ctaText: { color: '#000', fontSize: 15, fontWeight: '800' },
+  dimLink: { color: T.mut, fontSize: 13, textAlign: 'center', marginTop: 4 },
+  err: { color: T.away, fontSize: 13 },
+  email: { color: T.ink, fontSize: 16, fontWeight: '700' },
+  status: { fontSize: 14, fontWeight: '800', marginTop: 2 },
+  signOut: {
+    borderColor: T.border,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+    backgroundColor: T.surface,
+  },
+  signOutText: { color: T.mut, fontSize: 14, fontWeight: '700' },
+  fine: { color: T.mut, fontSize: 11.5, lineHeight: 17 },
 })

@@ -77,7 +77,7 @@ function Bar({ color, height, delay }: { color: string; height: number; delay: n
 
 const styles = StyleSheet.create({
   root: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 10,
     alignItems: 'center',
     justifyContent: 'center',

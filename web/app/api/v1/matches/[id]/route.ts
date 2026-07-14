@@ -1,5 +1,5 @@
 import { apiJson, API_DISCLAIMER } from '@/lib/api'
-import { getCompetitions, getMatchWithPrediction, getTeams } from '@/lib/queries'
+import { getCompetitions, getLatestOdds, getMatchWithPrediction, getTeams } from '@/lib/queries'
 
 export const revalidate = 1800
 
@@ -14,7 +14,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!row) return apiJson({ error: 'match not found or has no prediction' }, 404)
 
   const { match: m, pred: p } = row
-  const [teams, comps] = await Promise.all([getTeams(), getCompetitions()])
+  const [teams, comps, bookOdds] = await Promise.all([getTeams(), getCompetitions(), getLatestOdds(matchId)])
   const name = (tid: number | null) =>
     (tid != null && (teams.get(tid)?.short_name ?? teams.get(tid)?.name)) || null
 
@@ -40,6 +40,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       prob: s.prob,
     })),
     reasoning: p.reasoning ?? null,
+    bookOdds,
     updated: p.created_at,
     disclaimer: API_DISCLAIMER,
   })

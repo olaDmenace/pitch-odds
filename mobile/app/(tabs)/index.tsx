@@ -1,31 +1,22 @@
-import { useCallback, useEffect, useState } from 'react'
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Animated, { FadeInDown } from 'react-native-reanimated'
+import { useRouter } from 'expo-router'
+import * as Haptics from 'expo-haptics'
+import { getFixtures, type Fixture } from '../../lib/api'
 import { T } from '../../lib/theme'
 
-// Native fixtures list v1: our public API, staggered entrance, pull-to-refresh.
-// League filter chips + match detail navigation land in the next phase.
-const SITE = 'https://pitch-odds.vercel.app'
-
-type Fixture = {
-  matchId: number
-  competition: string | null
-  utcDate: string
-  home: string | null
-  away: string | null
-  probabilities: { home: number; draw: number; away: number }
-}
-
+// Native fixtures: league chips filter, staggered entrances, pull-to-refresh, tap -> detail.
 export default function Fixtures() {
   const [fixtures, setFixtures] = useState<Fixture[] | null>(null)
+  const [league, setLeague] = useState<number | 'all'>('all')
   const [refreshing, setRefreshing] = useState(false)
+  const router = useRouter()
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`${SITE}/api/v1/fixtures`)
-      const body = await res.json()
-      setFixtures(body.fixtures ?? [])
+      setFixtures(await getFixtures())
     } catch {
       setFixtures([])
     }
@@ -34,14 +25,32 @@ export default function Fixtures() {
     load()
   }, [load])
 
+  const leagues = useMemo(() => {
+    const seen = new Map<number, string>()
+    for (const f of fixtures ?? []) if (f.competition) seen.set(f.competitionId, f.competition)
+    return [...seen.entries()]
+  }, [fixtures])
+  const shown = useMemo(
+    () => (fixtures ?? []).filter((f) => league === 'all' || f.competitionId === league),
+    [fixtures, league]
+  )
+
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
       <Text style={styles.h1}>
         Pitch<Text style={{ color: T.home }}>Odds</Text>
       </Text>
       <Text style={styles.sub}>Calibrated probabilities · never betting advice</Text>
+      <View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <Chip label="All" active={league === 'all'} onPress={() => setLeague('all')} />
+          {leagues.map(([id, name]) => (
+            <Chip key={id} label={name} active={league === id} onPress={() => setLeague(id)} />
+          ))}
+        </ScrollView>
+      </View>
       <FlatList
-        data={fixtures ?? []}
+        data={shown}
         keyExtractor={(f) => String(f.matchId)}
         contentContainerStyle={{ padding: 16, gap: 10 }}
         refreshControl={
@@ -62,11 +71,34 @@ export default function Fixtures() {
         }
         renderItem={({ item, index }) => (
           <Animated.View entering={FadeInDown.delay(Math.min(index, 12) * 40).springify()}>
-            <FixtureCard f={item} />
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync()
+                router.push(`/match/${item.matchId}`)
+              }}
+            >
+              <FixtureCard f={item} />
+            </Pressable>
           </Animated.View>
         )}
       />
     </SafeAreaView>
+  )
+}
+
+function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={() => {
+        Haptics.selectionAsync()
+        onPress()
+      }}
+      style={[styles.chip, active && styles.chipActive]}
+    >
+      <Text style={[styles.chipText, active && styles.chipTextActive]} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
   )
 }
 
@@ -79,6 +111,8 @@ function FixtureCard({ f }: { f: Fixture }) {
         <Text style={styles.comp} numberOfLines={1}>{f.competition ?? ''}</Text>
         <Text style={styles.when}>
           {when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
+          {'  '}
+          {when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </Text>
       </View>
       <Text style={styles.teams} numberOfLines={1}>
@@ -102,6 +136,11 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: T.page },
   h1: { color: T.ink, fontSize: 26, fontWeight: '800', paddingHorizontal: 16, paddingTop: 10 },
   sub: { color: T.mut, fontSize: 12, paddingHorizontal: 16, marginTop: 2 },
+  chips: { gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2 },
+  chip: { borderWidth: 1, borderColor: T.border, backgroundColor: T.surface, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 7, maxWidth: 190 },
+  chipActive: { backgroundColor: T.home, borderColor: T.home },
+  chipText: { color: T.mut, fontSize: 13, fontWeight: '700' },
+  chipTextActive: { color: '#000' },
   card: { backgroundColor: T.bg, borderColor: T.border, borderWidth: 1, borderRadius: 16, padding: 14, gap: 9 },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   comp: { color: T.mut, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1, flex: 1 },
