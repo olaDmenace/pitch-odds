@@ -132,11 +132,15 @@ function FixtureCard({ f }: { f: Fixture }) {
         </Text>
       </View>
       <View style={styles.teamRow}>
-        {f.homeCrest ? <Image source={{ uri: f.homeCrest }} style={styles.crest} /> : null}
-        <Text style={styles.teams} numberOfLines={1}>
-          {f.home} <Text style={{ color: T.mut }}>vs</Text> {f.away}
-        </Text>
-        {f.awayCrest ? <Image source={{ uri: f.awayCrest }} style={styles.crest} /> : null}
+        <View style={styles.side}>
+          {f.homeCrest ? <Image source={{ uri: f.homeCrest }} style={styles.crest} /> : null}
+          <Text style={styles.teams} numberOfLines={1}>{f.home}</Text>
+        </View>
+        <Text style={styles.vs}>vs</Text>
+        <View style={[styles.side, styles.sideRight]}>
+          <Text style={[styles.teams, styles.teamRight]} numberOfLines={1}>{f.away}</Text>
+          {f.awayCrest ? <Image source={{ uri: f.awayCrest }} style={styles.crest} /> : null}
+        </View>
       </View>
       <View style={styles.bar}>
         <View style={{ flex: p.home, backgroundColor: T.home }} />
@@ -170,6 +174,10 @@ const styles = StyleSheet.create({
   comp: { color: T.mut, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1, flex: 1 },
   when: { color: T.mut, fontSize: 11 },
   teamRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  side: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
+  sideRight: { justifyContent: 'flex-end' },
+  teamRight: { textAlign: 'right', flexShrink: 1, flex: 0 },
+  vs: { color: T.mut, fontSize: 12 },
   crest: { width: 18, height: 18, borderRadius: 3 },
   teams: { color: T.ink, fontSize: 15, fontWeight: '700', flex: 1 },
   mkts: { color: T.mut, fontSize: 11.5 },

@@ -100,11 +100,15 @@ export default function Mix() {
                   {item.competition ?? ''}
                 </Text>
                 <View style={styles.teamRow}>
-                  {item.homeCrest ? <Image source={{ uri: item.homeCrest }} style={styles.crest} /> : null}
-                  <Text style={styles.teams} numberOfLines={1}>
-                    {item.home} <Text style={{ color: T.mut }}>vs</Text> {item.away}
-                  </Text>
-                  {item.awayCrest ? <Image source={{ uri: item.awayCrest }} style={styles.crest} /> : null}
+                  <View style={styles.side}>
+                    {item.homeCrest ? <Image source={{ uri: item.homeCrest }} style={styles.crest} /> : null}
+                    <Text style={styles.teams} numberOfLines={1}>{item.home}</Text>
+                  </View>
+                  <Text style={styles.vs}>vs</Text>
+                  <View style={[styles.side, styles.sideRight]}>
+                    <Text style={[styles.teams, styles.teamRight]} numberOfLines={1}>{item.away}</Text>
+                    {item.awayCrest ? <Image source={{ uri: item.awayCrest }} style={styles.crest} /> : null}
+                  </View>
                 </View>
                 <View style={styles.bar}>
                   <View style={{ flex: p.home, backgroundColor: T.home }} />
@@ -151,6 +155,10 @@ const styles = StyleSheet.create({
   card: { backgroundColor: T.bg, borderColor: T.border, borderWidth: 1, borderRadius: 16, padding: 14, gap: 8 },
   comp: { color: T.mut, fontSize: 10.5, textTransform: 'uppercase', letterSpacing: 1 },
   teamRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  side: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
+  sideRight: { justifyContent: 'flex-end' },
+  teamRight: { textAlign: 'right', flexShrink: 1, flex: 0 },
+  vs: { color: T.mut, fontSize: 12 },
   crest: { width: 17, height: 17, borderRadius: 3 },
   teams: { color: T.ink, fontSize: 15, fontWeight: '700', flex: 1 },
   leanRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },

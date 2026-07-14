@@ -32,17 +32,16 @@ export async function activateFromTransaction(txId: string | number): Promise<bo
     .rpc('grant_referral_reward', { referee: tx.profileId })
     .then((r) => r, () => ({ data: false }))
   if (rewarded === true) {
-    const { data: referee } = await svc
-      .from('profiles').select('referred_by').eq('id', tx.profileId).single()
-    if (referee?.referred_by) {
-      const [{ data: refProf }, { data: refSub }] = await Promise.all([
-        svc.from('profiles').select('email').eq('id', referee.referred_by).single(),
-        svc.from('subscriptions').select('current_period_end')
-          .eq('profile_id', referee.referred_by).eq('plan_id', 'pro').maybeSingle(),
-      ])
+    const { data: reward } = await svc
+      .from('referral_rewards')
+      .select('referrer_id, amount_ngn')
+      .eq('referee_id', tx.profileId)
+      .single()
+    if (reward) {
+      const { data: refProf } = await svc
+        .from('profiles').select('email').eq('id', reward.referrer_id).single()
       if (refProf?.email) {
-        await sendEmail(refProf.email,
-          templates.referral_reward(30, String(refSub?.current_period_end ?? '').slice(0, 10)))
+        await sendEmail(refProf.email, templates.referral_reward(reward.amount_ngn ?? 0))
       }
     }
   }

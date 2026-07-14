@@ -81,7 +81,7 @@ export default async function AccountPage({
           {profile?.referral_code}
         </p>
         <p className="mt-2 text-[12px] text-mut">
-          Referral rewards activate with public launch — every friend who goes Pro earns you free days.
+          Every friend who goes Pro earns you a 10% commission of their payment — tracked on your ledger.
         </p>
       </div>
     </div>

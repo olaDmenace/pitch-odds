@@ -61,12 +61,14 @@ export const templates = {
        ${btn(`${SITE}/account`, 'Manage membership')}`
     ),
   }),
-  referral_reward: (days: number, until: string) => ({
-    subject: `You earned ${days} days of Pro 🎁`,
+  referral_reward: (amountNgn: number) => ({
+    subject: `You earned a \u20a6${amountNgn.toLocaleString('en-NG')} referral commission 🎁`,
     html: shell(
-      'Referral reward credited',
-      `<p>Someone you referred just went Pro — so you get <b>${days} free days</b>, extending
-       your access to <b>${until}</b>. Keep sharing your link from your account page.</p>
+      'Referral commission earned',
+      `<p>Someone you referred just went Pro — that's a <b>\u20a6${amountNgn.toLocaleString(
+        'en-NG'
+      )} commission</b> (10% of their payment) credited to your referral ledger. Payouts are
+       settled from the admin ledger. Keep sharing your link from your account page.</p>
        ${btn(`${SITE}/account`, 'See your account')}`
     ),
   }),
