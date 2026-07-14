@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { useRouter } from 'expo-router'
@@ -11,6 +11,7 @@ import { T } from '../../lib/theme'
 export default function Fixtures() {
   const [fixtures, setFixtures] = useState<Fixture[] | null>(null)
   const [league, setLeague] = useState<number | 'all'>('all')
+  const [query, setQuery] = useState('')
   const [refreshing, setRefreshing] = useState(false)
   const router = useRouter()
 
@@ -30,10 +31,17 @@ export default function Fixtures() {
     for (const f of fixtures ?? []) if (f.competition) seen.set(f.competitionId, f.competition)
     return [...seen.entries()]
   }, [fixtures])
-  const shown = useMemo(
-    () => (fixtures ?? []).filter((f) => league === 'all' || f.competitionId === league),
-    [fixtures, league]
-  )
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return (fixtures ?? []).filter(
+      (f) =>
+        (league === 'all' || f.competitionId === league) &&
+        (!q ||
+          f.home?.toLowerCase().includes(q) ||
+          f.away?.toLowerCase().includes(q) ||
+          f.competition?.toLowerCase().includes(q))
+    )
+  }, [fixtures, league, query])
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
@@ -41,6 +49,14 @@ export default function Fixtures() {
         Pitch<Text style={{ color: T.home }}>Odds</Text>
       </Text>
       <Text style={styles.sub}>Calibrated probabilities · never betting advice</Text>
+      <TextInput
+        value={query}
+        onChangeText={setQuery}
+        placeholder="Search teams or leagues…"
+        placeholderTextColor={T.mut}
+        style={styles.search}
+        autoCorrect={false}
+      />
       <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           <Chip label="All" active={league === 'all'} onPress={() => setLeague('all')} />
@@ -136,7 +152,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: T.page },
   h1: { color: T.ink, fontSize: 26, fontWeight: '800', paddingHorizontal: 16, paddingTop: 10 },
   sub: { color: T.mut, fontSize: 12, paddingHorizontal: 16, marginTop: 2 },
-  chips: { gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2 },
+  search: { marginHorizontal: 16, marginTop: 12, backgroundColor: T.surface, borderColor: T.border, borderWidth: 1, borderRadius: 12, color: T.ink, paddingHorizontal: 14, paddingVertical: 9, fontSize: 14 },
+  chips: { gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 2 },
   chip: { borderWidth: 1, borderColor: T.border, backgroundColor: T.surface, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 7, maxWidth: 190 },
   chipActive: { backgroundColor: T.home, borderColor: T.home },
   chipText: { color: T.mut, fontSize: 13, fontWeight: '700' },

@@ -1,17 +1,142 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { useCallback, useEffect, useState } from 'react'
+import { FlatList, Pressable, Share, StyleSheet, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import Animated, { FadeInDown } from 'react-native-reanimated'
+import { useRouter } from 'expo-router'
+import * as Haptics from 'expo-haptics'
+import { getFixtures, SITE, type Fixture } from '../../lib/api'
 import { T } from '../../lib/theme'
 
-// Placeholder — native build lands in the phased plan (docs/MOBILE-PLAN.md).
-export default function Screen() {
+// The Mix, natively: a random handful of upcoming fixtures with our calibrated read.
+// Reshuffle with haptics; share via the native sheet. Not tips, never betting advice.
+const SIZES = [3, 5, 7] as const
+
+function pick(pool: Fixture[], n: number): Fixture[] {
+  const copy = [...pool]
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[copy[i], copy[j]] = [copy[j], copy[i]]
+  }
+  return copy.slice(0, n)
+}
+
+export default function Mix() {
+  const [pool, setPool] = useState<Fixture[]>([])
+  const [size, setSize] = useState<number>(5)
+  const [shown, setShown] = useState<Fixture[]>([])
+  const router = useRouter()
+
+  const reshuffle = useCallback(
+    (p: Fixture[], n: number) => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+      setShown(pick(p, n))
+    },
+    []
+  )
+
+  useEffect(() => {
+    getFixtures()
+      .then((f) => {
+        setPool(f)
+        setShown(pick(f, 5))
+      })
+      .catch(() => setPool([]))
+  }, [])
+
+  const share = async () => {
+    const lines = shown.map((f) => {
+      const p = f.probabilities
+      const lean =
+        p.home >= p.draw && p.home >= p.away
+          ? `${f.home} ${Math.round(p.home * 100)}%`
+          : p.away >= p.draw
+            ? `${f.away} ${Math.round(p.away * 100)}%`
+            : `Draw ${Math.round(p.draw * 100)}%`
+      return `⚽ ${f.home} vs ${f.away} — ${lean}`
+    })
+    await Share.share({
+      message: `My PitchOdds Mix:\n${lines.join('\n')}\n\nCalibrated probabilities, not tips → ${SITE}/mix`,
+    })
+  }
+
   return (
-    <View style={styles.root}>
-      <Text style={styles.title}>Coming to the app soon</Text>
-      <Text style={styles.body}>This screen is being rebuilt natively — phase by phase.</Text>
-    </View>
+    <SafeAreaView style={styles.root} edges={['top']}>
+      <Text style={styles.h1}>The Mix</Text>
+      <Text style={styles.sub}>A random slip of fixtures with our calibrated read — never tips</Text>
+      <View style={styles.controls}>
+        {SIZES.map((n) => (
+          <Pressable
+            key={n}
+            onPress={() => {
+              setSize(n)
+              reshuffle(pool, n)
+            }}
+            style={[styles.sizeBtn, size === n && styles.sizeBtnActive]}
+          >
+            <Text style={[styles.sizeText, size === n && styles.sizeTextActive]}>{n}</Text>
+          </Pressable>
+        ))}
+        <Pressable onPress={() => reshuffle(pool, size)} style={styles.shuffle}>
+          <Text style={styles.shuffleText}>⤮ Surprise me</Text>
+        </Pressable>
+      </View>
+      <FlatList
+        data={shown}
+        keyExtractor={(f) => String(f.matchId)}
+        contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 90 }}
+        ListEmptyComponent={<Text style={styles.empty}>No upcoming fixtures right now.</Text>}
+        renderItem={({ item, index }) => {
+          const p = item.probabilities
+          return (
+            <Animated.View entering={FadeInDown.delay(index * 60).springify()}>
+              <Pressable
+                onPress={() => {
+                  Haptics.selectionAsync()
+                  router.push(`/match/${item.matchId}`)
+                }}
+                style={styles.card}
+              >
+                <Text style={styles.comp} numberOfLines={1}>
+                  {item.competition ?? ''}
+                </Text>
+                <Text style={styles.teams} numberOfLines={1}>
+                  {item.home} <Text style={{ color: T.mut }}>vs</Text> {item.away}
+                </Text>
+                <View style={styles.bar}>
+                  <View style={{ flex: p.home, backgroundColor: T.home }} />
+                  <View style={{ flex: p.draw, backgroundColor: T.draw }} />
+                  <View style={{ flex: p.away, backgroundColor: T.away }} />
+                </View>
+              </Pressable>
+            </Animated.View>
+          )
+        }}
+      />
+      {shown.length > 0 && (
+        <Pressable onPress={share} style={styles.shareBtn}>
+          <Text style={styles.shareText}>Share this Mix</Text>
+        </Pressable>
+      )}
+    </SafeAreaView>
   )
 }
+
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: T.page, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
-  title: { color: T.ink, fontSize: 19, fontWeight: '800' },
-  body: { color: T.mut, fontSize: 14, textAlign: 'center' },
+  root: { flex: 1, backgroundColor: T.page },
+  h1: { color: T.ink, fontSize: 26, fontWeight: '800', paddingHorizontal: 16, paddingTop: 10 },
+  sub: { color: T.mut, fontSize: 12, paddingHorizontal: 16, marginTop: 2 },
+  controls: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 12, alignItems: 'center' },
+  sizeBtn: { borderWidth: 1, borderColor: T.border, backgroundColor: T.surface, borderRadius: 999, width: 38, height: 34, alignItems: 'center', justifyContent: 'center' },
+  sizeBtnActive: { backgroundColor: T.home, borderColor: T.home },
+  sizeText: { color: T.mut, fontWeight: '800', fontSize: 14 },
+  sizeTextActive: { color: '#000' },
+  shuffle: { borderWidth: 1, borderColor: T.border, backgroundColor: T.surface, borderRadius: 999, paddingHorizontal: 14, height: 34, justifyContent: 'center' },
+  shuffleText: { color: T.ink, fontWeight: '700', fontSize: 13 },
+  card: { backgroundColor: T.bg, borderColor: T.border, borderWidth: 1, borderRadius: 16, padding: 14, gap: 8 },
+  comp: { color: T.mut, fontSize: 10.5, textTransform: 'uppercase', letterSpacing: 1 },
+  teams: { color: T.ink, fontSize: 15, fontWeight: '700' },
+  bar: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: T.surface },
+  empty: { color: T.mut, textAlign: 'center', marginTop: 60 },
+  shareBtn: { position: 'absolute', bottom: 16, left: 16, right: 16, backgroundColor: T.home, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
+  shareText: { color: '#000', fontSize: 15, fontWeight: '800' },
 })

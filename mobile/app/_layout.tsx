@@ -9,18 +9,17 @@ import { T } from '../lib/theme'
 // onboarding carousel, returning users land straight in the tabs.
 export default function RootLayout() {
   const [splashDone, setSplashDone] = useState(false)
-  const [onboarded, setOnboarded] = useState<boolean | null>(null)
   const router = useRouter()
   const segments = useSegments()
 
+  // Re-read the flag on EVERY navigation: a state snapshot taken at startup goes stale the
+  // moment onboarding writes it, and a stale false bounced "Get started" back to slide one.
   useEffect(() => {
-    AsyncStorage.getItem('po_onboarded').then((v) => setOnboarded(v === '1'))
-  }, [])
-
-  useEffect(() => {
-    if (!splashDone || onboarded === null) return
-    if (!onboarded && segments[0] !== 'onboarding') router.replace('/onboarding')
-  }, [splashDone, onboarded, segments, router])
+    if (!splashDone) return
+    AsyncStorage.getItem('po_onboarded').then((v) => {
+      if (v !== '1' && segments[0] !== 'onboarding') router.replace('/onboarding')
+    })
+  }, [splashDone, segments, router])
 
   return (
     <>
