@@ -8,6 +8,8 @@ export type Fixture = {
   utcDate: string
   home: string | null
   away: string | null
+  homeCrest: string | null
+  awayCrest: string | null
   probabilities: { home: number; draw: number; away: number }
   expectedGoals: { home: number; away: number }
   markets: { over2_5: number; btts: number }
@@ -20,11 +22,6 @@ export type MatchDetail = Fixture & {
   markets: { over2_5: number; under2_5: number; btts: number; bttsNo: number }
   topScorelines: { home: number; away: number; prob: number }[]
   reasoning: string | null
-  bookOdds?: {
-    bookmaker: string
-    x1x2?: { home: number; draw: number; away: number }
-    ou25?: { over: number; under: number }
-  }[]
 }
 
 export async function getFixtures(): Promise<Fixture[]> {

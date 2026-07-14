@@ -94,6 +94,29 @@ def kickoff(db) -> int:
     if not follows:
         return 0
     profile_ids = sorted({f["profile_id"] for f in follows})
+    # Pro perk: kickoff alerts go to members (active/trialing) and admins only. The daily
+    # digest stays free for everyone — growth stays ungated, personalisation is the perk.
+    subs = (
+        db.table("subscriptions")
+        .select("profile_id, status, current_period_end")
+        .in_("profile_id", profile_ids)
+        .in_("status", ["active", "trialing"])
+        .execute()
+        .data
+    )
+    entitled = {
+        s["profile_id"]
+        for s in subs
+        if s.get("current_period_end") is None or s["current_period_end"] > now.isoformat()
+    }
+    admins = (
+        db.table("profiles").select("id").in_("id", profile_ids).eq("role", "admin").execute().data
+    )
+    entitled |= {a["id"] for a in admins}
+    profile_ids = [p for p in profile_ids if p in entitled]
+    if not profile_ids:
+        return 0
+    follows = [f for f in follows if f["profile_id"] in entitled]
     tokens = (
         db.table("push_tokens")
         .select("token, profile_id")

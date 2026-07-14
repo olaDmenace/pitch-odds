@@ -19,6 +19,8 @@ export async function GET() {
     utcDate: m.utc_date,
     home: name(m.home_team_id),
     away: name(m.away_team_id),
+    homeCrest: (m.home_team_id != null && teams.get(m.home_team_id)?.crest_url) || null,
+    awayCrest: (m.away_team_id != null && teams.get(m.away_team_id)?.crest_url) || null,
     probabilities: { home: p.p_home, draw: p.p_draw, away: p.p_away },
     expectedGoals: { home: p.lambda_home, away: p.lambda_away },
     markets: { over2_5: p.p_over_25, btts: p.p_btts_yes },

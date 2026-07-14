@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import Animated, {
@@ -12,6 +12,7 @@ import Animated, {
 import { Ionicons } from '@expo/vector-icons'
 import { getMatch, type MatchDetail } from '../../lib/api'
 import { followedTeams, toggleFollow } from '../../lib/push'
+import { getMatchOdds, isProUser, marketView, type BookOdds } from '../../lib/pro'
 import { T } from '../../lib/theme'
 
 // Native match detail: animated probability bars, goals markets, most-likely scores, the
@@ -44,9 +45,16 @@ function Detail({ m }: { m: MatchDetail }) {
   const p = m.probabilities
   const when = new Date(m.utcDate)
   const [follows, setFollows] = useState<Set<number>>(new Set())
+  const [pro, setPro] = useState(false)
+  const [odds, setOdds] = useState<BookOdds[]>([])
   useEffect(() => {
     followedTeams().then(setFollows)
-  }, [])
+    isProUser().then((ok) => {
+      setPro(ok)
+      if (ok) getMatchOdds(m.matchId).then(setOdds)
+    })
+  }, [m.matchId])
+  const market = marketView(odds)
   const follow = async (teamId: number | null) => {
     if (teamId == null) return
     const res = await toggleFollow(teamId)
@@ -121,10 +129,34 @@ function Detail({ m }: { m: MatchDetail }) {
         </Animated.View>
       )}
 
-      {!!m.bookOdds?.length && (
-        <Animated.View entering={FadeInDown.delay(600).springify()} style={styles.section}>
+      {pro && market && (
+        <Animated.View entering={FadeInDown.delay(550).springify()} style={styles.section}>
+          <Text style={styles.h2}>Model vs Market · Pro</Text>
+          {(
+            [
+              [m.home ?? 'Home', p.home, market.home],
+              ['Draw', p.draw, market.draw],
+              [m.away ?? 'Away', p.away, market.away],
+            ] as [string, number, number][]
+          ).map(([label, ours, mkt]) => (
+            <View key={label} style={styles.oddsRow}>
+              <Text style={styles.oddsBook} numberOfLines={1}>{label}</Text>
+              <Text style={styles.oddsVals}>
+                us {Math.round(ours * 100)}% · market {Math.round(mkt * 100)}% · {(ours - mkt) * 100 >= 0 ? '+' : ''}{((ours - mkt) * 100).toFixed(1)}pp
+              </Text>
+            </View>
+          ))}
+          <Text style={styles.fine}>
+            Market = de-vigged average. Our record shows the market is usually right when we
+            disagree — context, never value signals.
+          </Text>
+        </Animated.View>
+      )}
+
+      {pro && odds.length > 0 && (
+        <Animated.View entering={FadeInDown.delay(650).springify()} style={styles.section}>
           <Text style={styles.h2}>What the books are paying</Text>
-          {m.bookOdds.map((b) => (
+          {odds.map((b) => (
             <View key={b.bookmaker} style={styles.oddsRow}>
               <Text style={styles.oddsBook}>{b.bookmaker}</Text>
               <Text style={styles.oddsVals}>
@@ -134,11 +166,20 @@ function Detail({ m }: { m: MatchDetail }) {
               </Text>
             </View>
           ))}
+          <Text style={styles.fine}>Snapshots, not live prices. Never betting advice.</Text>
+        </Animated.View>
+      )}
+
+      {!pro && (
+        <Animated.View entering={FadeInDown.delay(550).springify()} style={styles.section}>
+          <Text style={styles.h2}>Model vs Market · Pro</Text>
           <Text style={styles.fine}>
-            Snapshots, not live prices. Context only — never betting advice.
+            Members see the de-vigged market read beside our numbers, bookmaker snapshots, and
+            kickoff alerts for followed teams. Membership is managed on the website.
           </Text>
         </Animated.View>
       )}
+
     </>
   )
 }
@@ -199,7 +240,9 @@ const styles = StyleSheet.create({
   backText: { color: T.mut, fontSize: 14 },
   dim: { color: T.mut, marginTop: 30, textAlign: 'center' },
   comp: { color: T.mut, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1.5 },
-  teams: { color: T.ink, fontSize: 30, fontWeight: '800', lineHeight: 36, marginTop: 6 },
+  teamLine: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
+  crestLg: { width: 30, height: 30, borderRadius: 5 },
+  teams: { color: T.ink, fontSize: 28, fontWeight: '800', lineHeight: 34, flexShrink: 1 },
   when: { color: T.mut, fontSize: 13, marginTop: 6 },
   section: {
     backgroundColor: T.bg,

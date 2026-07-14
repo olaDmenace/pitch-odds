@@ -187,7 +187,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
             rough, informational probabilities, <b className="text-ink">not tips or betting advice</b>.
           </p>
         )}
-        <BookmakerOdds odds={bookOdds} />
+        {pro && <BookmakerOdds odds={bookOdds} />}
         <ModelVsMarket
           odds={bookOdds}
           pHome={p.p_home}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { FlatList, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { useRouter } from 'expo-router'
@@ -131,9 +131,13 @@ function FixtureCard({ f }: { f: Fixture }) {
           {when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </Text>
       </View>
-      <Text style={styles.teams} numberOfLines={1}>
-        {f.home} <Text style={{ color: T.mut }}>vs</Text> {f.away}
-      </Text>
+      <View style={styles.teamRow}>
+        {f.homeCrest ? <Image source={{ uri: f.homeCrest }} style={styles.crest} /> : null}
+        <Text style={styles.teams} numberOfLines={1}>
+          {f.home} <Text style={{ color: T.mut }}>vs</Text> {f.away}
+        </Text>
+        {f.awayCrest ? <Image source={{ uri: f.awayCrest }} style={styles.crest} /> : null}
+      </View>
       <View style={styles.bar}>
         <View style={{ flex: p.home, backgroundColor: T.home }} />
         <View style={{ flex: p.draw, backgroundColor: T.draw }} />
@@ -144,6 +148,9 @@ function FixtureCard({ f }: { f: Fixture }) {
         <Text style={[styles.pct, { color: T.draw }]}>{Math.round(p.draw * 100)}%</Text>
         <Text style={[styles.pct, { color: T.away }]}>{Math.round(p.away * 100)}%</Text>
       </View>
+      <Text style={styles.mkts}>
+        O2.5 {Math.round(f.markets.over2_5 * 100)}% · BTTS {Math.round(f.markets.btts * 100)}%
+      </Text>
     </View>
   )
 }
@@ -162,7 +169,10 @@ const styles = StyleSheet.create({
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   comp: { color: T.mut, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1, flex: 1 },
   when: { color: T.mut, fontSize: 11 },
-  teams: { color: T.ink, fontSize: 15, fontWeight: '700' },
+  teamRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  crest: { width: 18, height: 18, borderRadius: 3 },
+  teams: { color: T.ink, fontSize: 15, fontWeight: '700', flex: 1 },
+  mkts: { color: T.mut, fontSize: 11.5 },
   bar: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: T.surface },
   pcts: { flexDirection: 'row', justifyContent: 'space-between' },
   pct: { fontSize: 12, fontWeight: '800' },

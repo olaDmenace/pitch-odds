@@ -1,5 +1,5 @@
 import { apiJson, API_DISCLAIMER } from '@/lib/api'
-import { getCompetitions, getLatestOdds, getMatchWithPrediction, getTeams } from '@/lib/queries'
+import { getCompetitions, getMatchWithPrediction, getTeams } from '@/lib/queries'
 
 export const revalidate = 1800
 
@@ -14,7 +14,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!row) return apiJson({ error: 'match not found or has no prediction' }, 404)
 
   const { match: m, pred: p } = row
-  const [teams, comps, bookOdds] = await Promise.all([getTeams(), getCompetitions(), getLatestOdds(matchId)])
+  const [teams, comps] = await Promise.all([getTeams(), getCompetitions()])
   const name = (tid: number | null) =>
     (tid != null && (teams.get(tid)?.short_name ?? teams.get(tid)?.name)) || null
 
@@ -28,6 +28,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     away: name(m.away_team_id),
     homeId: m.home_team_id,
     awayId: m.away_team_id,
+    homeCrest: (m.home_team_id != null && teams.get(m.home_team_id)?.crest_url) || null,
+    awayCrest: (m.away_team_id != null && teams.get(m.away_team_id)?.crest_url) || null,
     probabilities: { home: p.p_home, draw: p.p_draw, away: p.p_away },
     expectedGoals: { home: p.lambda_home, away: p.lambda_away },
     markets: {
@@ -42,7 +44,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       prob: s.prob,
     })),
     reasoning: p.reasoning ?? null,
-    bookOdds,
     updated: p.created_at,
     disclaimer: API_DISCLAIMER,
   })

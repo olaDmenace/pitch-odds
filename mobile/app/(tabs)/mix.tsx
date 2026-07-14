@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { FlatList, Pressable, Share, StyleSheet, Text, View } from 'react-native'
+import { FlatList, Image, Pressable, Share, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { useRouter } from 'expo-router'
@@ -99,13 +99,29 @@ export default function Mix() {
                 <Text style={styles.comp} numberOfLines={1}>
                   {item.competition ?? ''}
                 </Text>
-                <Text style={styles.teams} numberOfLines={1}>
-                  {item.home} <Text style={{ color: T.mut }}>vs</Text> {item.away}
-                </Text>
+                <View style={styles.teamRow}>
+                  {item.homeCrest ? <Image source={{ uri: item.homeCrest }} style={styles.crest} /> : null}
+                  <Text style={styles.teams} numberOfLines={1}>
+                    {item.home} <Text style={{ color: T.mut }}>vs</Text> {item.away}
+                  </Text>
+                  {item.awayCrest ? <Image source={{ uri: item.awayCrest }} style={styles.crest} /> : null}
+                </View>
                 <View style={styles.bar}>
                   <View style={{ flex: p.home, backgroundColor: T.home }} />
                   <View style={{ flex: p.draw, backgroundColor: T.draw }} />
                   <View style={{ flex: p.away, backgroundColor: T.away }} />
+                </View>
+                <View style={styles.leanRow}>
+                  <Text style={styles.lean} numberOfLines={1}>
+                    {p.home >= p.draw && p.home >= p.away
+                      ? (p.home >= 0.5 ? '' : 'Lean: ') + (item.home ?? '') + ' ' + Math.round(p.home * 100) + '%'
+                      : p.away >= p.draw
+                        ? (p.away >= 0.5 ? '' : 'Lean: ') + (item.away ?? '') + ' ' + Math.round(p.away * 100) + '%'
+                        : 'Draw leaning ' + Math.round(p.draw * 100) + '%'}
+                  </Text>
+                  <Text style={styles.mkts}>
+                    O2.5 {Math.round(item.markets.over2_5 * 100)}% · BTTS {Math.round(item.markets.btts * 100)}%
+                  </Text>
                 </View>
               </Pressable>
             </Animated.View>
@@ -134,7 +150,12 @@ const styles = StyleSheet.create({
   shuffleText: { color: T.ink, fontWeight: '700', fontSize: 13 },
   card: { backgroundColor: T.bg, borderColor: T.border, borderWidth: 1, borderRadius: 16, padding: 14, gap: 8 },
   comp: { color: T.mut, fontSize: 10.5, textTransform: 'uppercase', letterSpacing: 1 },
-  teams: { color: T.ink, fontSize: 15, fontWeight: '700' },
+  teamRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  crest: { width: 17, height: 17, borderRadius: 3 },
+  teams: { color: T.ink, fontSize: 15, fontWeight: '700', flex: 1 },
+  leanRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  lean: { color: T.ink, fontSize: 12, fontWeight: '700', flexShrink: 1 },
+  mkts: { color: T.mut, fontSize: 11.5 },
   bar: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: T.surface },
   empty: { color: T.mut, textAlign: 'center', marginTop: 60 },
   shareBtn: { position: 'absolute', bottom: 16, left: 16, right: 16, backgroundColor: T.home, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },

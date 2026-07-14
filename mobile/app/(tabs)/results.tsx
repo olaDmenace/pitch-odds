@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { supabase } from '../../lib/supabaseMobile'
@@ -15,23 +15,28 @@ type Row = {
   home_goals: number
   away_goals: number
   hit_1x2: boolean
+  p_over_25: number
+  p_btts_yes: number
   utc_date: string
   home: string
   away: string
+  homeCrest: string | null
+  awayCrest: string | null
 }
 
 export default function Results() {
   const [rows, setRows] = useState<Row[] | null>(null)
   const [hitRate, setHitRate] = useState<number | null>(null)
   const [refreshing, setRefreshing] = useState(false)
+  const [limit, setLimit] = useState(30)
 
   const load = useCallback(async () => {
     try {
       const { data: scores } = await supabase
         .from('prediction_scores')
-        .select('match_id, p_home, p_draw, p_away, home_goals, away_goals, hit_1x2, utc_date')
+        .select('match_id, p_home, p_draw, p_away, p_over_25, p_btts_yes, home_goals, away_goals, hit_1x2, utc_date')
         .order('utc_date', { ascending: false })
-        .limit(30)
+        .limit(limit)
       const all = scores ?? []
       const { count: total } = await supabase
         .from('prediction_scores')
@@ -52,9 +57,10 @@ export default function Results() {
       ].filter(Boolean)
       const { data: teams } = await supabase
         .from('teams')
-        .select('id, name, short_name')
+        .select('id, name, short_name, crest_url')
         .in('id', teamIds)
       const nameOf = new Map((teams ?? []).map((t) => [t.id, t.short_name ?? t.name]))
+      const crestOf = new Map((teams ?? []).map((t) => [t.id, t.crest_url ?? null]))
       const byMatch = new Map((matches ?? []).map((m) => [m.id, m]))
       setRows(
         all.map((s) => {
@@ -63,13 +69,15 @@ export default function Results() {
             ...s,
             home: nameOf.get(m?.home_team_id) ?? '?',
             away: nameOf.get(m?.away_team_id) ?? '?',
+            homeCrest: crestOf.get(m?.home_team_id) ?? null,
+            awayCrest: crestOf.get(m?.away_team_id) ?? null,
           }
         })
       )
     } catch {
       setRows([])
     }
-  }, [])
+  }, [limit])
   useEffect(() => {
     load()
   }, [load])
@@ -106,14 +114,35 @@ export default function Results() {
             <ResultCard r={item} />
           </Animated.View>
         )}
+        ListFooterComponent={
+          (rows ?? []).length >= limit ? (
+            <Pressable onPress={() => setLimit(limit + 30)} style={styles.more}>
+              <Text style={styles.moreText}>Load more</Text>
+            </Pressable>
+          ) : null
+        }
       />
     </SafeAreaView>
+  )
+}
+
+function Call({ label, ok }: { label: string; ok: boolean }) {
+  return (
+    <Text style={[styles.call, { color: ok ? T.home : T.away, borderColor: ok ? T.home : T.away }]}>
+      {label} {ok ? '\u2713' : '\u2715'}
+    </Text>
   )
 }
 
 function ResultCard({ r }: { r: Row }) {
   const picked =
     r.p_home >= r.p_draw && r.p_home >= r.p_away ? r.home : r.p_away >= r.p_draw ? r.away : 'Draw'
+  const total = r.home_goals + r.away_goals
+  const overCalled = r.p_over_25 >= 0.5
+  const overHit = overCalled ? total >= 3 : total < 3
+  const btts = r.home_goals > 0 && r.away_goals > 0
+  const bttsCalled = r.p_btts_yes >= 0.5
+  const bttsHit = bttsCalled ? btts : !btts
   return (
     <View style={styles.card}>
       <View style={{ flex: 1, gap: 3 }}>
@@ -127,6 +156,10 @@ function ResultCard({ r }: { r: Row }) {
         <Text style={styles.pick} numberOfLines={1}>
           Model leaned {picked} ({Math.round(Math.max(r.p_home, r.p_draw, r.p_away) * 100)}%)
         </Text>
+        <View style={styles.callsRow}>
+          <Call label={overCalled ? 'Over 2.5' : 'Under 2.5'} ok={overHit} />
+          <Call label={bttsCalled ? 'BTTS yes' : 'BTTS no'} ok={bttsHit} />
+        </View>
       </View>
       <View
         style={[
@@ -170,5 +203,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  callsRow: { flexDirection: 'row', gap: 6, marginTop: 2 },
+  call: { fontSize: 10.5, fontWeight: '800', borderWidth: 1, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden' },
+  more: { marginTop: 8, alignItems: 'center', paddingVertical: 10, borderWidth: 1, borderColor: T.border, borderRadius: 12, backgroundColor: T.surface },
+  moreText: { color: T.mut, fontWeight: '700', fontSize: 13 },
   empty: { color: T.mut, textAlign: 'center', marginTop: 60 },
 })
