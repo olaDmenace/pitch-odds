@@ -52,7 +52,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           PitchOdds · shown reasoning + an honest record · not betting advice ·{' '}
           <a href="https://telegram.me/pitchOddsPredictions" className="text-home" rel="noopener">
             Telegram
-          </a>
+          </a>{' '}
+          · <a href="/privacy" className="text-mut hover:text-ink">Privacy</a>
           <Suspense fallback={null}>
             <DataFreshness />
           </Suspense>
