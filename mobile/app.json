@@ -8,7 +8,10 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.pitchodds.mobile"
+      "bundleIdentifier": "app.pitchodds.mobile",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -22,6 +25,14 @@
       "favicon": "./assets/favicon.png"
     },
     "scheme": "pitchodds",
-    "backgroundColor": "#070707"
+    "backgroundColor": "#070707",
+    "extra": {
+      "eas": {
+        "projectId": "10ce6d05-efc4-4d1f-a732-bb6120dff369"
+      }
+    },
+    "plugins": [
+      "expo-router"
+    ]
   }
 }
