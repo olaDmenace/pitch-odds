@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { supabaseAuth } from '@/lib/supabaseAuth'
 import UsageStats from '@/components/UsageStats'
 import AdminControls from '@/components/AdminControls'
+import AdminReferrals from '@/components/AdminReferrals'
 import PipelineHealth from '@/components/PipelineHealth'
 import SignOut from '@/components/SignOut'
 
@@ -42,6 +43,7 @@ export default async function AdminPage() {
         </div>
       </div>
       <AdminControls currentPrice={plan?.price_ngn ?? 20000} />
+      <AdminReferrals />
       <PipelineHealth />
       <UsageStats />
     </div>
