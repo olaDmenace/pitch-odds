@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
 import { getMatch, type MatchDetail } from '../../lib/api'
+import { followedTeams, toggleFollow } from '../../lib/push'
 import { T } from '../../lib/theme'
 
 // Native match detail: animated probability bars, goals markets, most-likely scores, the
@@ -42,6 +43,16 @@ export default function Match() {
 function Detail({ m }: { m: MatchDetail }) {
   const p = m.probabilities
   const when = new Date(m.utcDate)
+  const [follows, setFollows] = useState<Set<number>>(new Set())
+  useEffect(() => {
+    followedTeams().then(setFollows)
+  }, [])
+  const follow = async (teamId: number | null) => {
+    if (teamId == null) return
+    const res = await toggleFollow(teamId)
+    if (res === 'auth') return // sign in on the Account tab first
+    followedTeams().then(setFollows)
+  }
   return (
     <>
       <Animated.View entering={FadeInDown.springify()}>
@@ -57,6 +68,18 @@ function Detail({ m }: { m: MatchDetail }) {
           {' · '}
           {when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </Text>
+        <View style={styles.followRow}>
+          <FollowPill
+            label={m.home ?? 'Home'}
+            active={m.homeId != null && follows.has(m.homeId)}
+            onPress={() => follow(m.homeId)}
+          />
+          <FollowPill
+            label={m.away ?? 'Away'}
+            active={m.awayId != null && follows.has(m.awayId)}
+            onPress={() => follow(m.awayId)}
+          />
+        </View>
       </Animated.View>
 
       <View style={styles.section}>
@@ -120,6 +143,16 @@ function Detail({ m }: { m: MatchDetail }) {
   )
 }
 
+function FollowPill({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={[styles.follow, active && styles.followActive]}>
+      <Text style={[styles.followText, active && styles.followTextActive]} numberOfLines={1}>
+        {active ? '★ ' : '☆ '}{label}
+      </Text>
+    </Pressable>
+  )
+}
+
 function ProbRow({
   label,
   value,
@@ -178,6 +211,11 @@ const styles = StyleSheet.create({
   },
   h2: { color: T.ink, fontSize: 15, fontWeight: '800' },
   body: { color: T.ink, fontSize: 14, lineHeight: 22, opacity: 0.92 },
+  followRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  follow: { borderWidth: 1, borderColor: T.border, backgroundColor: T.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, maxWidth: 170 },
+  followActive: { borderColor: T.home, backgroundColor: T.home },
+  followText: { color: T.mut, fontSize: 12.5, fontWeight: '700' },
+  followTextActive: { color: '#000' },
   probRow: { gap: 6 },
   probMeta: { flexDirection: 'row', justifyContent: 'space-between' },
   probLabel: { color: T.ink, fontSize: 13, fontWeight: '700', flex: 1 },

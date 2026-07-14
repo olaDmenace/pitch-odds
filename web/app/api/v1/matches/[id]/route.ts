@@ -26,6 +26,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     status: m.status,
     home: name(m.home_team_id),
     away: name(m.away_team_id),
+    homeId: m.home_team_id,
+    awayId: m.away_team_id,
     probabilities: { home: p.p_home, draw: p.p_draw, away: p.p_away },
     expectedGoals: { home: p.lambda_home, away: p.lambda_away },
     markets: {

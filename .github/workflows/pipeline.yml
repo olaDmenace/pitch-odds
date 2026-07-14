@@ -130,6 +130,12 @@ jobs:
 
       # Daily digest to the public Telegram channel. Inert until TELEGRAM_BOT_TOKEN exists;
       # best-effort — a Telegram hiccup must never block the pipeline.
+      # Push notifications (digest ping + kickoff alerts). Dormant until devices register.
+      - name: Push notifications
+        env:
+          SITE_URL: https://pitch-odds.vercel.app
+        run: uv run python scripts/send_push.py both || echo "push failed; continuing"
+
       - name: Telegram digest (activates with TELEGRAM_BOT_TOKEN)
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -187,6 +193,10 @@ jobs:
         run: uv run python scripts/run_ingest.py
       - name: Score newly-resolved predictions (live track record)
         run: uv run python scripts/score_predictions.py
+      - name: Kickoff push alerts (followed teams)
+        env:
+          SITE_URL: https://pitch-odds.vercel.app
+        run: uv run python scripts/send_push.py kickoff || echo "push failed; continuing"
       - name: Refresh the site (optional Vercel deploy hook)
         env:
           HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}

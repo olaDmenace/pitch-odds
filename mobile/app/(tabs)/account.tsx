@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import type { Session } from '@supabase/supabase-js'
+import { registerForPush } from '../../lib/push'
 import { supabase } from '../../lib/supabaseMobile'
 import { T } from '../../lib/theme'
 
@@ -140,6 +141,17 @@ function SignedIn({ email }: { email: string }) {
           <Text style={styles.fine}>Membership is managed from your account on the website.</Text>
         )}
       </View>
+      <Pressable
+        style={styles.cta}
+        onPress={async () => {
+          const ok = await registerForPush()
+          Haptics.notificationAsync(
+            ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error
+          )
+        }}
+      >
+        <Text style={styles.ctaText}>Enable notifications</Text>
+      </Pressable>
       <Pressable
         style={styles.signOut}
         onPress={async () => {
