@@ -28,25 +28,29 @@ SITE = os.getenv("SITE_URL", "https://pitch-odds.vercel.app")
 
 
 def _send_email(to: str | None, subject: str, body_html: str) -> None:
-    """Lifecycle emails via Resend — dormant until RESEND_API_KEY exists; never blocks billing."""
-    key = os.getenv("RESEND_API_KEY", "").strip()
-    if not key or not to:
+    """Lifecycle emails via any SMTP relay (SMTP_* env vars, same contract as the web side).
+    Dormant until SMTP_HOST exists; never blocks billing."""
+    host = os.getenv("SMTP_HOST", "").strip()
+    if not host or not to:
         return
+    import smtplib
+    from email.mime.text import MIMEText
+
+    html = body_html + (
+        '<p style="font-size:11px;color:#9a9a93">Calibrated probabilities, '
+        f'never betting advice. <a href="{SITE}/account">Manage account</a></p>'
+    )
+    msg = MIMEText(html, "html", "utf-8")
+    msg["Subject"] = subject
+    msg["From"] = os.getenv("EMAIL_FROM", "PitchOdds <hello@pitchodds.app>")
+    msg["To"] = to
     try:
-        httpx.post(
-            "https://api.resend.com/emails",
-            headers={"Authorization": f"Bearer {key}"},
-            json={
-                "from": os.getenv("EMAIL_FROM", "PitchOdds <hello@pitchodds.app>"),
-                "to": to,
-                "subject": subject,
-                "html": body_html
-                + '<p style="font-size:11px;color:#9a9a93">Calibrated probabilities, '
-                f'never betting advice. <a href="{SITE}/account">Manage account</a></p>',
-            },
-            timeout=15.0,
-        )
-    except httpx.HTTPError:
+        port = int(os.getenv("SMTP_PORT", "587"))
+        with smtplib.SMTP(host, port, timeout=15) as smtp:
+            smtp.starttls()
+            smtp.login(os.getenv("SMTP_USER", "").strip(), os.getenv("SMTP_PASS", "").strip())
+            smtp.send_message(msg)
+    except (smtplib.SMTPException, OSError):
         logger.warning("lifecycle email failed for %s", to)
 
 

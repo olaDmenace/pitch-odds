@@ -1,6 +1,8 @@
-// Transactional email templates + sender. Dormant by design: send() no-ops without
-// RESEND_API_KEY, so every trigger point is wired NOW and lights up when Resend lands.
-// One shared shell keeps everything on-brand; every template ends on the honesty line.
+// Transactional email templates + sender. Provider-agnostic by design: any SMTP relay
+// (Mailrelay today) via SMTP_* env vars — switching providers is an env change, never a code
+// change. Dormant until SMTP_HOST exists, so every trigger point is wired and lights up on
+// configuration. One shared shell keeps everything on-brand; every template ends honestly.
+import nodemailer from 'nodemailer'
 
 const FROM = process.env.EMAIL_FROM ?? 'PitchOdds <hello@pitchodds.app>'
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitch-odds.vercel.app'
@@ -78,14 +80,19 @@ export async function sendEmail(
   to: string,
   tpl: { subject: string; html: string }
 ): Promise<void> {
-  const key = process.env.RESEND_API_KEY?.trim()
-  if (!key) return // Resend not connected yet — wired dark on purpose
+  const host = process.env.SMTP_HOST?.trim()
+  if (!host) return // SMTP not configured yet — wired dark on purpose
   try {
-    await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: FROM, to, subject: tpl.subject, html: tpl.html }),
+    const transport = nodemailer.createTransport({
+      host,
+      port: Number(process.env.SMTP_PORT ?? 587),
+      secure: Number(process.env.SMTP_PORT ?? 587) === 465,
+      auth: {
+        user: process.env.SMTP_USER?.trim(),
+        pass: process.env.SMTP_PASS?.trim(),
+      },
     })
+    await transport.sendMail({ from: FROM, to, subject: tpl.subject, html: tpl.html })
   } catch {
     /* email is never allowed to break billing */
   }
