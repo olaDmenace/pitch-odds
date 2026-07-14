@@ -9,14 +9,23 @@ import { sendEmail, templates } from './emails'
 export async function activateFromTransaction(txId: string | number): Promise<boolean> {
   const tx = await verifyTransaction(txId)
   if (!tx.ok || tx.currency !== 'NGN' || !tx.profileId || !tx.txRef.startsWith('po-')) return false
+  // tx_ref format: po-{plan}-{uid8}-{ts}; legacy refs without a plan segment mean 'pro'.
+  const seg = tx.txRef.split('-')[1]
+  const planId = ['pro', 'season', 'weekend'].includes(seg) ? seg : 'pro'
   const svc = supabaseService()
-  const { data: plan } = await svc.from('plans').select('price_ngn').eq('id', 'pro').single()
+  const { data: plan } = await svc
+    .from('plans')
+    .select('price_ngn, duration_days')
+    .eq('id', planId)
+    .single()
   if (!plan || tx.amount < plan.price_ngn * 0.99) return false
-  const periodEnd = new Date(Date.now() + 32 * 24 * 3600 * 1000).toISOString()
+  const periodEnd = new Date(
+    Date.now() + (plan.duration_days ?? 32) * 24 * 3600 * 1000
+  ).toISOString()
   await svc.from('subscriptions').upsert(
     {
       profile_id: tx.profileId,
-      plan_id: 'pro',
+      plan_id: planId,
       status: 'active',
       current_period_end: periodEnd,
       flw_tx_ref: tx.txRef,
@@ -27,9 +36,10 @@ export async function activateFromTransaction(txId: string | number): Promise<bo
   )
   if (tx.email) await sendEmail(tx.email, templates.pro_activated(periodEnd.slice(0, 10)))
 
+
   // Referral conversion: idempotent in SQL (one reward per referee, ever) — safe on renewals.
   const { data: rewarded } = await svc
-    .rpc('grant_referral_reward', { referee: tx.profileId })
+    .rpc('grant_referral_reward', { referee: tx.profileId, paid_amount: Math.round(tx.amount) })
     .then((r) => r, () => ({ data: false }))
   if (rewarded === true) {
     const { data: reward } = await svc

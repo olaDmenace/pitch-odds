@@ -29,10 +29,11 @@ export async function createPaymentPlan(name: string, amountNgn: number): Promis
 export async function createCheckoutLink(opts: {
   txRef: string
   amountNgn: number
-  planFlwId: string
+  planFlwId?: string // recurring plans only; passes are one-time charges
   email: string
   profileId: string
   redirectUrl: string
+  title?: string
 }): Promise<string> {
   const data = await flw('/payments', {
     method: 'POST',
@@ -40,11 +41,14 @@ export async function createCheckoutLink(opts: {
       tx_ref: opts.txRef,
       amount: opts.amountNgn,
       currency: 'NGN',
-      payment_plan: opts.planFlwId,
+      // OPay rides the NGN hosted checkout as a payment option (enable it in the FLW
+      // dashboard's payment methods); unknown options are ignored gracefully.
+      payment_options: 'card, banktransfer, ussd, opay, account',
+      ...(opts.planFlwId ? { payment_plan: opts.planFlwId } : {}),
       redirect_url: opts.redirectUrl,
       customer: { email: opts.email },
       meta: { profile_id: opts.profileId },
-      customizations: { title: 'PitchOdds Pro' },
+      customizations: { title: opts.title ?? 'PitchOdds Pro' },
     }),
   })
   return String(data.link)

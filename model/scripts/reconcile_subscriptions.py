@@ -83,7 +83,7 @@ def main() -> None:
     )
     subs = (
         db.table("subscriptions")
-        .select("id, profile_id, status, current_period_end, flw_customer")
+        .select("id, profile_id, plan_id, status, current_period_end, flw_customer")
         .in_("status", ["active", "trialing", "past_due"])
         .lte("current_period_end", horizon)
         .execute()
@@ -92,6 +92,16 @@ def main() -> None:
     logger.info("Reconciling %d subscriptions near/past period end", len(subs))
 
     renewed = lapsed = 0
+    # Passes (season/weekend) are one-time purchases: no renewal hunt, no past-due emails —
+    # they simply expire into 'cancelled' once their period lapses.
+    for sub in [s for s in subs if s.get("plan_id") in ("season", "weekend")]:
+        end = datetime.fromisoformat(str(sub["current_period_end"]).replace("Z", "+00:00"))
+        if end < now:
+            db.table("subscriptions").update(
+                {"status": "cancelled", "updated_at": now.isoformat()}
+            ).eq("id", sub["id"]).execute()
+            lapsed += 1
+    subs = [s for s in subs if s.get("plan_id") == "pro"]
     with httpx.Client(timeout=30.0, headers={"Authorization": f"Bearer {key}"}) as http:
         for sub in subs:
             email = sub.get("flw_customer")
