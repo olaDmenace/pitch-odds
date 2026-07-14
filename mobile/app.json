@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "PitchOdds",
+    "slug": "pitchodds",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.pitchodds.mobile"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#070707"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "app.pitchodds.mobile"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "scheme": "pitchodds",
+    "backgroundColor": "#070707"
+  }
+}
