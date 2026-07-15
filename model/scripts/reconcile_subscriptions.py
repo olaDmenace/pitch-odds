@@ -24,7 +24,7 @@ from pitchodds.db import make_client
 
 logger = logging.getLogger("pitchodds.reconcile")
 BASE = "https://api.flutterwave.com/v3"
-SITE = os.getenv("SITE_URL", "https://pitch-odds.vercel.app")
+SITE = os.getenv("SITE_URL", "https://pitchodds.app")
 
 
 def _send_email(to: str | None, subject: str, body_html: str) -> None:

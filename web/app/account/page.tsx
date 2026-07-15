@@ -77,7 +77,7 @@ export default async function AccountPage({
       <div className="mt-6 rounded-2xl border border-bd bg-surface px-5 py-4">
         <b className="font-display">Your referral link</b>
         <p className="mt-1 break-all text-[13px] text-mut">
-          {process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitch-odds.vercel.app'}/?ref=
+          {process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitchodds.app'}/?ref=
           {profile?.referral_code}
         </p>
         <p className="mt-2 text-[12px] text-mut">

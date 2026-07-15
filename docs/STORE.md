@@ -20,7 +20,7 @@ linked from the app). Apple 3.1.1 / Play billing: compliant because the app sell
 - **Description opener:** Calibrated match probabilities for 12 competitions — with the model's
   reasoning shown and every prediction scored publicly. We publish our misses. We never sell tips.
 - **Keywords:** football, predictions, statistics, probabilities, EPL, la liga, serie a
-- **Privacy policy URL:** https://pitch-odds.vercel.app/privacy (update on TLD)
+- **Privacy policy URL:** https://pitchodds.app/privacy
 - **Support contact:** oladmenace@gmail.com
 
 ## Build/submit

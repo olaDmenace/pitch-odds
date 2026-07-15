@@ -5,7 +5,7 @@ import MixBoard from '@/components/MixBoard'
 
 export const revalidate = 1800
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitchodds.vercel.app'
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitchodds.app'
 
 export const metadata: Metadata = {
   title: 'The Mix',

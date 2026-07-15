@@ -1,5 +1,5 @@
 // Thin client for our public API — the app reads PitchOdds data only (same boundary as web).
-export const SITE = 'https://pitch-odds.vercel.app'
+export const SITE = 'https://pitchodds.app'
 
 export type Fixture = {
   matchId: number

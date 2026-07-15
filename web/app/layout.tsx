@@ -11,7 +11,7 @@ import './globals.css'
 const bricolage = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-bricolage' })
 const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk' })
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitchodds.vercel.app'
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitchodds.app'
 const DESCRIPTION =
   'Calibrated pre-match football probabilities with shown reasoning and an honest, public track record. Not a claim to beat the bookmakers.'
 
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     url: SITE_URL,
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'PitchOdds — calibrated football predictions',
     description: DESCRIPTION,
   },

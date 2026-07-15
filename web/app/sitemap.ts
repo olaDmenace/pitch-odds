@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { getTournamentCodes, getUpcomingFixtures } from '@/lib/queries'
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitchodds.vercel.app').replace(/\/$/, '')
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitchodds.app').replace(/\/$/, '')
 
 export const revalidate = 3600
 

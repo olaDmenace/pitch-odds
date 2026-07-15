@@ -5,7 +5,7 @@
 import nodemailer from 'nodemailer'
 
 const FROM = process.env.EMAIL_FROM ?? 'PitchOdds <hello@pitchodds.app>'
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitch-odds.vercel.app'
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitchodds.app'
 
 function shell(title: string, bodyHtml: string): string {
   return `<!doctype html><body style="margin:0;background:#0f0f0e;font-family:Arial,Helvetica,sans-serif;color:#f4f4ef">

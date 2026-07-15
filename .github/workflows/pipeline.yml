@@ -138,13 +138,13 @@ jobs:
       # Push notifications (digest ping + kickoff alerts). Dormant until devices register.
       - name: Push notifications
         env:
-          SITE_URL: https://pitch-odds.vercel.app
+          SITE_URL: https://pitchodds.app
         run: uv run python scripts/send_push.py both || echo "push failed; continuing"
 
       - name: Telegram digest (activates with TELEGRAM_BOT_TOKEN)
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          SITE_URL: https://pitch-odds.vercel.app
+          SITE_URL: https://pitchodds.app
         run: uv run python scripts/post_telegram.py || echo "telegram digest failed; continuing"
 
       - name: Backtest (weekly or manual)
@@ -200,12 +200,12 @@ jobs:
         run: uv run python scripts/score_predictions.py
       - name: Kickoff push alerts (followed teams)
         env:
-          SITE_URL: https://pitch-odds.vercel.app
+          SITE_URL: https://pitchodds.app
         run: uv run python scripts/send_push.py kickoff || echo "push failed; continuing"
       - name: Kickoff alert to the Telegram channel
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          SITE_URL: https://pitch-odds.vercel.app
+          SITE_URL: https://pitchodds.app
         run: uv run python scripts/post_telegram.py kickoff || echo "telegram kickoff failed; continuing"
       - name: Refresh the site (optional Vercel deploy hook)
         env:

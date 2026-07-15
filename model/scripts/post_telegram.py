@@ -25,7 +25,7 @@ from pitchodds.db import make_client
 logger = logging.getLogger("pitchodds.telegram")
 
 CHANNEL = os.getenv("TELEGRAM_CHANNEL", "@pitchOddsPredictions")
-SITE = os.getenv("SITE_URL", "https://pitch-odds.vercel.app")
+SITE = os.getenv("SITE_URL", "https://pitchodds.app")
 DIGEST_SIZE = 8
 
 
