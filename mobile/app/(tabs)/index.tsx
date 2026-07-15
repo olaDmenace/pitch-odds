@@ -5,6 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated'
 import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { getFixtures, type Fixture } from '../../lib/api'
+import { liveNow, type LiveNowItem } from '../../lib/live'
 import { T } from '../../lib/theme'
 
 // Native fixtures: league chips filter, staggered entrances, pull-to-refresh, tap -> detail.
@@ -25,6 +26,18 @@ export default function Fixtures() {
   useEffect(() => {
     load()
   }, [load])
+
+  const [live, setLive] = useState<LiveNowItem[]>([])
+  useEffect(() => {
+    let stop = false
+    const tick = () => liveNow().then((l) => !stop && setLive(l)).catch(() => {})
+    tick()
+    const t = setInterval(tick, 60_000)
+    return () => {
+      stop = true
+      clearInterval(t)
+    }
+  }, [])
 
   const leagues = useMemo(() => {
     const seen = new Map<number, string>()
@@ -57,6 +70,24 @@ export default function Fixtures() {
         style={styles.search}
         autoCorrect={false}
       />
+      {live.length > 0 && (
+        <View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            {live.map((l) => (
+              <Pressable key={l.match_id} style={styles.liveChip} onPress={() => router.push(`/match/${l.match_id}`)}>
+                <Text style={styles.liveChipText}>
+                  <Text style={{ color: T.home }}>● </Text>
+                  {l.home} {l.home_goals}–{l.away_goals} {l.away}
+                  <Text style={{ color: T.mut }}>
+                    {'  '}
+                    {l.status === 'PAUSED' ? 'HT' : l.minute_est != null ? `~${l.minute_est}′` : 'LIVE'}
+                  </Text>
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      )}
       <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           <Chip label="All" active={league === 'all'} onPress={() => setLeague('all')} />
@@ -165,6 +196,15 @@ const styles = StyleSheet.create({
   sub: { color: T.mut, fontSize: 12, paddingHorizontal: 16, marginTop: 2 },
   search: { marginHorizontal: 16, marginTop: 12, backgroundColor: T.surface, borderColor: T.border, borderWidth: 1, borderRadius: 12, color: T.ink, paddingHorizontal: 14, paddingVertical: 9, fontSize: 14 },
   chips: { gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 2 },
+  liveChip: {
+    borderWidth: 1,
+    borderColor: T.home,
+    backgroundColor: T.bg,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  liveChipText: { color: T.ink, fontSize: 13, fontWeight: '700' },
   chip: { borderWidth: 1, borderColor: T.border, backgroundColor: T.surface, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 7, maxWidth: 190 },
   chipActive: { backgroundColor: T.home, borderColor: T.home },
   chipText: { color: T.mut, fontSize: 13, fontWeight: '700' },

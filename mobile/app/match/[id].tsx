@@ -12,7 +12,8 @@ import Animated, {
 import { Ionicons } from '@expo/vector-icons'
 import { getMatch, type MatchDetail } from '../../lib/api'
 import { followedTeams, toggleFollow } from '../../lib/push'
-import { getMatchOdds, isProUser, marketView, type BookOdds } from '../../lib/pro'
+import { getMatchOdds, getTopScores, isProUser, marketView, type BookOdds, type Scoreline } from '../../lib/pro'
+import { liveForMatch, type LiveProbs, type LiveState } from '../../lib/live'
 import { T } from '../../lib/theme'
 
 // Native match detail: animated probability bars, goals markets, most-likely scores, the
@@ -47,13 +48,37 @@ function Detail({ m }: { m: MatchDetail }) {
   const [follows, setFollows] = useState<Set<number>>(new Set())
   const [pro, setPro] = useState(false)
   const [odds, setOdds] = useState<BookOdds[]>([])
+  const [fullScores, setFullScores] = useState<Scoreline[] | null>(null)
+  const [live, setLive] = useState<LiveState | null>(null)
+  const [liveProbs, setLiveProbs] = useState<LiveProbs | null>(null)
   useEffect(() => {
     followedTeams().then(setFollows)
     isProUser().then((ok) => {
       setPro(ok)
-      if (ok) getMatchOdds(m.matchId).then(setOdds)
+      if (ok) {
+        getMatchOdds(m.matchId).then(setOdds)
+        getTopScores(m.matchId).then(setFullScores)
+      }
     })
   }, [m.matchId])
+  useEffect(() => {
+    let stop = false
+    const tick = () =>
+      liveForMatch(m.matchId).then(({ state, probs }) => {
+        if (!stop) {
+          setLive(state)
+          setLiveProbs(probs)
+        }
+      })
+    tick()
+    const t = setInterval(tick, 60_000)
+    return () => {
+      stop = true
+      clearInterval(t)
+    }
+  }, [m.matchId])
+  const isLive = live != null && (live.status === 'IN_PLAY' || live.status === 'PAUSED')
+  const scores = (pro && fullScores?.length ? fullScores : m.topScorelines) ?? []
   const market = marketView(odds)
   const follow = async (teamId: number | null) => {
     if (teamId == null) return
@@ -90,6 +115,38 @@ function Detail({ m }: { m: MatchDetail }) {
         </View>
       </Animated.View>
 
+      {isLive && live && (
+        <Animated.View entering={FadeInDown.springify()} style={[styles.section, { borderColor: T.home }]}>
+          <Text style={styles.liveTag}>
+            ● LIVE{' '}
+            {live.status === 'PAUSED'
+              ? '· half-time'
+              : live.minute_est != null
+                ? `· ~${live.minute_est}′`
+                : ''}
+          </Text>
+          <Text style={styles.liveScore}>
+            {m.home} {live.home_goals}–{live.away_goals} {m.away}
+          </Text>
+          {liveProbs ? (
+            <>
+              <ProbRow label={m.home ?? 'Home'} value={liveProbs.p_home} color={T.home} delay={80} />
+              <ProbRow label="Draw" value={liveProbs.p_draw} color={T.draw} delay={160} />
+              <ProbRow label={m.away ?? 'Away'} value={liveProbs.p_away} color={T.away} delay={240} />
+              <Text style={styles.fine}>
+                In-play probabilities — the pre-match model conditioned on the current score and
+                an estimated minute. Beta. Not betting advice.
+              </Text>
+            </>
+          ) : !pro ? (
+            <Text style={styles.fine}>
+              Win probabilities re-adjust live as the score changes — a Pro feature. Membership
+              is managed on the website.
+            </Text>
+          ) : null}
+        </Animated.View>
+      )}
+
       <View style={styles.section}>
         <ProbRow label={m.home ?? 'Home'} value={p.home} color={T.home} delay={100} />
         <ProbRow label="Draw" value={p.draw} color={T.draw} delay={220} />
@@ -106,11 +163,11 @@ function Detail({ m }: { m: MatchDetail }) {
         />
       </Animated.View>
 
-      {m.topScorelines?.length > 0 && (
+      {scores.length > 0 && (
         <Animated.View entering={FadeInDown.delay(400).springify()} style={styles.section}>
-          <Text style={styles.h2}>Most likely scores</Text>
-          <View style={styles.scoreRow}>
-            {m.topScorelines.slice(0, 4).map((s) => (
+          <Text style={styles.h2}>Most likely scores{pro ? ' · Pro board' : ''}</Text>
+          <View style={styles.scoreWrap}>
+            {scores.slice(0, pro ? 8 : 2).map((s) => (
               <View key={`${s.home}-${s.away}`} style={styles.score}>
                 <Text style={styles.scoreText}>
                   {s.home}–{s.away}
@@ -119,6 +176,12 @@ function Detail({ m }: { m: MatchDetail }) {
               </View>
             ))}
           </View>
+          {!pro && (
+            <Text style={styles.fine}>
+              The full scoreline board — the model&apos;s top eight scores — is a Pro feature.
+              Membership is managed on the website.
+            </Text>
+          )}
         </Animated.View>
       )}
 
@@ -279,13 +342,17 @@ const styles = StyleSheet.create({
   statValue: { color: T.ink, fontSize: 14, fontWeight: '800' },
   statLabel: { color: T.mut, fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
   scoreRow: { flexDirection: 'row', gap: 8 },
+  scoreWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   score: {
-    flex: 1,
+    minWidth: 72,
+    flexGrow: 1,
     alignItems: 'center',
     backgroundColor: T.surface,
     borderRadius: 10,
     paddingVertical: 8,
   },
+  liveTag: { color: T.home, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  liveScore: { color: T.ink, fontSize: 22, fontWeight: '800' },
   scoreText: { color: T.ink, fontSize: 16, fontWeight: '800' },
   scorePct: { color: T.mut, fontSize: 11, marginTop: 1 },
   oddsRow: { flexDirection: 'row', justifyContent: 'space-between' },

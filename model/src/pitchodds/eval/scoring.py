@@ -50,6 +50,20 @@ def score_prediction(pred: Mapping[str, Any], home_goals: int, away_goals: int) 
     side, kind = lean_1x2(pred["p_home"], pred["p_draw"], pred["p_away"])
     actual = _SIDES[idx]
     hit = actual == "draw" if kind in ("tight", "draw") else actual == side
+
+    # Exact-scoreline accuracy (private monitor, admin-only for now): did the model's #1
+    # scoreline / any of its top 3 match the final score, and what probability it assigned to
+    # its #1 (its own expected hit rate). Null when the prediction predates top_scores.
+    top = pred.get("top_scores") or None
+    top_hit = top3_hit = None
+    p_top = None
+    if top:
+        top_hit = int(top[0]["home"]) == home_goals and int(top[0]["away"]) == away_goals
+        top3_hit = any(
+            int(s["home"]) == home_goals and int(s["away"]) == away_goals for s in top[:3]
+        )
+        p_top = float(top[0]["prob"])
+
     return {
         "outcome_1x2": actual,
         "rps": rps(f_1x2, idx),
@@ -58,4 +72,7 @@ def score_prediction(pred: Mapping[str, Any], home_goals: int, away_goals: int) 
         "brier_btts": brier([pred["p_btts_yes"], 1.0 - pred["p_btts_yes"]], btts_idx),
         "logloss_1x2": log_loss(f_1x2, idx),
         "hit_1x2": hit,
+        "top_score_hit": top_hit,
+        "top3_score_hit": top3_hit,
+        "p_top_score": p_top,
     }

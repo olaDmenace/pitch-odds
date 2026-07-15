@@ -1,0 +1,207 @@
+import { useCallback, useState } from 'react'
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { useFocusEffect, useRouter } from 'expo-router'
+import { Pressable } from 'react-native'
+import Animated, { FadeInDown } from 'react-native-reanimated'
+import { getSlips, legLabel, slipLabels, type MatchLabel, type Slip } from '../../lib/slips'
+import { isProUser } from '../../lib/pro'
+import { T } from '../../lib/theme'
+
+// Daily Slips: today's open slips (Pro — RLS returns none otherwise) + the public settled
+// record, wins and losses alike. No purchase surface (Netflix model).
+export default function Slips() {
+  const [pro, setPro] = useState(false)
+  const [pending, setPending] = useState<Slip[]>([])
+  const [settled, setSettled] = useState<Slip[] | null>(null)
+  const [labels, setLabels] = useState<Map<number, MatchLabel>>(new Map())
+  const [refreshing, setRefreshing] = useState(false)
+
+  const load = useCallback(async () => {
+    const [ok, slips] = await Promise.all([isProUser(), getSlips()])
+    setPro(ok)
+    setPending(slips.pending)
+    setSettled(slips.settled)
+    setLabels(await slipLabels([...slips.pending, ...slips.settled]))
+  }, [])
+
+  useFocusEffect(
+    useCallback(() => {
+      load()
+    }, [load])
+  )
+
+  const decided = (settled ?? []).filter((s) => s.status === 'won' || s.status === 'lost')
+  const won = decided.filter((s) => s.status === 'won').length
+
+  return (
+    <SafeAreaView style={styles.root} edges={['top']}>
+      <FlatList
+        data={settled ?? []}
+        keyExtractor={(s) => String(s.id)}
+        contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 10 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor={T.home}
+            onRefresh={async () => {
+              setRefreshing(true)
+              await load()
+              setRefreshing(false)
+            }}
+          />
+        }
+        ListHeaderComponent={
+          <View style={{ gap: 10 }}>
+            <Text style={styles.h1}>Daily Slips</Text>
+            <Text style={styles.sub}>
+              Accumulators at 5, 10 and 20 combined odds from the model&apos;s most confident
+              calls — with the honest probability of the whole slip landing. Every slip settles
+              publicly. Never betting advice.
+            </Text>
+
+            <Text style={styles.h2}>Today</Text>
+            {pro ? (
+              pending.length === 0 ? (
+                <Text style={styles.dim}>
+                  No open slips right now — they build each morning when the slate has both
+                  predictions and bookmaker odds.
+                </Text>
+              ) : (
+                <View style={{ gap: 10 }}>
+                  {pending.map((s) => (
+                    <SlipCard key={s.id} slip={s} labels={labels} />
+                  ))}
+                </View>
+              )
+            ) : (
+              <View style={styles.teaser}>
+                <Text style={styles.body}>
+                  Today&apos;s open slips are a <Text style={{ fontWeight: '800' }}>Pro</Text>{' '}
+                  perk. The full win/loss record below stays public — a slip record you
+                  can&apos;t audit is just another tipster channel. Membership is managed on the
+                  website.
+                </Text>
+              </View>
+            )}
+
+            <Text style={styles.h2}>
+              The record{' '}
+              {decided.length > 0 && (
+                <Text style={styles.recordTally}>
+                  · {won} of {decided.length} landed
+                </Text>
+              )}
+            </Text>
+            {settled !== null && settled.length === 0 && (
+              <Text style={styles.dim}>
+                Nothing settled yet — the record starts with the first slip&apos;s final whistle.
+              </Text>
+            )}
+          </View>
+        }
+        renderItem={({ item, index }) => (
+          <Animated.View entering={FadeInDown.delay(Math.min(index, 10) * 40).springify()}>
+            <SlipCard slip={item} labels={labels} />
+          </Animated.View>
+        )}
+      />
+    </SafeAreaView>
+  )
+}
+
+function SlipCard({ slip, labels }: { slip: Slip; labels: Map<number, MatchLabel> }) {
+  const router = useRouter()
+  const badge =
+    slip.status === 'won'
+      ? { text: 'WON', color: T.home }
+      : slip.status === 'lost'
+        ? { text: 'LOST', color: T.away }
+        : { text: 'OPEN', color: T.mut }
+  return (
+    <View style={styles.card}>
+      <View style={styles.cardHead}>
+        <Text style={styles.cardTitle}>{slip.target_odds}-odds slip</Text>
+        <Text style={styles.cardMeta}>
+          {slip.combined_odds.toFixed(2)}x · {slip.slip_date}
+        </Text>
+        <Text style={[styles.badge, { color: badge.color, borderColor: badge.color }]}>
+          {badge.text}
+        </Text>
+      </View>
+      {slip.legs.map((leg, i) => {
+        const lb = labels.get(leg.match_id)
+        const mark = leg.result === 'won' ? '✓' : leg.result === 'lost' ? '✗' : '·'
+        const markColor = leg.result === 'won' ? T.home : leg.result === 'lost' ? T.away : T.mut
+        return (
+          <Pressable
+            key={i}
+            style={styles.leg}
+            onPress={() => router.push(`/match/${leg.match_id}`)}
+          >
+            <Text style={styles.legText} numberOfLines={1}>
+              <Text style={{ color: markColor, fontWeight: '800' }}>{mark} </Text>
+              {lb ? `${lb.home} v ${lb.away}` : `Match #${leg.match_id}`}
+              <Text style={{ color: T.mut }}> — {legLabel(leg, lb)}</Text>
+            </Text>
+            <Text style={styles.legOdds}>
+              @{leg.book_odds.toFixed(2)} · {Math.round(leg.model_p * 100)}%
+            </Text>
+          </Pressable>
+        )
+      })}
+      <Text style={styles.fine}>
+        Model probability this slip lands: {Math.round(slip.model_prob * 100)}% · that it
+        doesn&apos;t: {Math.round((1 - slip.model_prob) * 100)}%
+      </Text>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: T.page },
+  h1: { color: T.ink, fontSize: 26, fontWeight: '800' },
+  sub: { color: T.mut, fontSize: 13, lineHeight: 19 },
+  h2: { color: T.ink, fontSize: 16, fontWeight: '800', marginTop: 10 },
+  recordTally: { color: T.mut, fontSize: 13, fontWeight: '400' },
+  dim: { color: T.mut, fontSize: 13, lineHeight: 19 },
+  body: { color: T.ink, fontSize: 13.5, lineHeight: 20 },
+  teaser: {
+    backgroundColor: T.bg,
+    borderColor: T.border,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 14,
+  },
+  card: {
+    backgroundColor: T.bg,
+    borderColor: T.border,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    gap: 6,
+  },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cardTitle: { color: T.ink, fontSize: 15, fontWeight: '800' },
+  cardMeta: { color: T.mut, fontSize: 11.5, flex: 1 },
+  badge: {
+    fontSize: 10,
+    fontWeight: '800',
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    overflow: 'hidden',
+  },
+  leg: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
+    borderTopWidth: 1,
+    borderTopColor: T.border,
+    paddingVertical: 6,
+  },
+  legText: { color: T.ink, fontSize: 13, flex: 1 },
+  legOdds: { color: T.mut, fontSize: 11.5, fontVariant: ['tabular-nums'] },
+  fine: { color: T.mut, fontSize: 10.5, borderTopWidth: 1, borderTopColor: T.border, paddingTop: 6 },
+})

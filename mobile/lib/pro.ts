@@ -42,6 +42,19 @@ export async function getMatchOdds(matchId: number): Promise<BookOdds[]> {
   return [...byBook.values()].filter((b) => b.x1x2 || b.ou25)
 }
 
+export type Scoreline = { home: number; away: number; prob: number }
+
+// Full scoreline board (Pro surface — the anonymous API caps at two). Latest prediction wins.
+export async function getTopScores(matchId: number): Promise<Scoreline[]> {
+  const { data } = await supabase
+    .from('predictions')
+    .select('top_scores, created_at')
+    .eq('match_id', matchId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+  return ((data?.[0]?.top_scores as Scoreline[] | null) ?? []).slice(0, 8)
+}
+
 // De-vigged average market probabilities across priced books (1X2).
 export function marketView(odds: BookOdds[]): { home: number; draw: number; away: number } | null {
   const priced = odds.filter((b) => b.x1x2)

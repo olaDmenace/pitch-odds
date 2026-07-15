@@ -91,7 +91,7 @@ def _predictions_for(db: Client, match_ids: list[int]) -> list[dict]:
                 db.table("predictions")
                 .select(
                     "match_id, model_run_id, created_at, "
-                    "p_home, p_draw, p_away, p_over_25, p_btts_yes"
+                    "p_home, p_draw, p_away, p_over_25, p_btts_yes, top_scores"
                 )
                 .in_("match_id", chunk)
                 .order("created_at", desc=True)

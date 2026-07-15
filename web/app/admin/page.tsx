@@ -5,6 +5,7 @@ import UsageStats from '@/components/UsageStats'
 import AdminControls from '@/components/AdminControls'
 import AdminReferrals from '@/components/AdminReferrals'
 import PipelineHealth from '@/components/PipelineHealth'
+import ScorelineMonitor from '@/components/ScorelineMonitor'
 import SignOut from '@/components/SignOut'
 
 export const metadata: Metadata = {
@@ -45,6 +46,7 @@ export default async function AdminPage() {
       <AdminControls currentPrice={plan?.price_ngn ?? 20000} />
       <AdminReferrals />
       <PipelineHealth />
+      <ScorelineMonitor />
       <UsageStats />
     </div>
   )

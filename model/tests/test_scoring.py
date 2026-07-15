@@ -54,3 +54,42 @@ def test_too_close_to_call_hits_only_on_a_draw():
 def test_draw_led_call_hits_on_a_draw():
     assert score_prediction(DRAW_LED, home_goals=0, away_goals=0)["hit_1x2"] is True
     assert score_prediction(DRAW_LED, home_goals=2, away_goals=0)["hit_1x2"] is False
+
+
+class TestScorelineMonitor:
+    PRED = {
+        "p_home": 0.55,
+        "p_draw": 0.25,
+        "p_away": 0.20,
+        "p_over_25": 0.5,
+        "p_btts_yes": 0.5,
+        "top_scores": [
+            {"home": 2, "away": 1, "prob": 0.11},
+            {"home": 1, "away": 0, "prob": 0.10},
+            {"home": 1, "away": 1, "prob": 0.09},
+            {"home": 2, "away": 0, "prob": 0.08},
+        ],
+    }
+
+    def test_top_score_hit(self):
+        s = score_prediction(self.PRED, 2, 1)
+        assert s["top_score_hit"] is True
+        assert s["top3_score_hit"] is True
+        assert s["p_top_score"] == 0.11
+
+    def test_top3_hit_without_top1(self):
+        s = score_prediction(self.PRED, 1, 1)
+        assert s["top_score_hit"] is False
+        assert s["top3_score_hit"] is True
+
+    def test_full_miss(self):
+        s = score_prediction(self.PRED, 0, 3)
+        assert s["top_score_hit"] is False
+        assert s["top3_score_hit"] is False
+
+    def test_null_when_prediction_has_no_top_scores(self):
+        pred = {k: v for k, v in self.PRED.items() if k != "top_scores"}
+        s = score_prediction(pred, 1, 0)
+        assert s["top_score_hit"] is None
+        assert s["top3_score_hit"] is None
+        assert s["p_top_score"] is None

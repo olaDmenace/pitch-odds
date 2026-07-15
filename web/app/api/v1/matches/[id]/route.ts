@@ -38,7 +38,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       btts: p.p_btts_yes,
       bttsNo: p.p_btts_no,
     },
-    topScorelines: (p.top_scores ?? []).map((s) => ({
+    // Free tier shows the top two scorelines; the full board is a Pro perk (fetched with a
+    // session, not from this anonymous endpoint).
+    topScorelines: (p.top_scores ?? []).slice(0, 2).map((s) => ({
       home: s.home,
       away: s.away,
       prob: s.prob,
