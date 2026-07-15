@@ -1,0 +1,144 @@
+# PitchOdds — Marketing Pack (banner + store listings)
+
+Domain decision: **pitchodds.app** (gambling-neutral TLD; protects store review posture, ad
+eligibility, and email deliverability). Update URLs here once DNS is live.
+
+---
+
+## 1. Print banner — copy
+
+### Primary layout (headline-led)
+- **Headline:** `KNOW THE REAL ODDS.`
+- **Subheadline:** `Honest football predictions — every hit and every miss, published.`
+- **Feature row (3 items, icon + word):**
+  - 📊 `Calibrated probabilities` — 1X2 · Over/Under · BTTS
+  - 🧾 `A public track record` — we score every prediction, misses included
+  - ⚖️ `Model vs Market` — see where our numbers differ from the bookmakers'
+- **Call to action:** `Download the app · pitchodds.app` + QR code (link to the site; swap to
+  store link post-launch)
+- **Footer strip (small, mandatory):** `Statistics & information — never betting advice. 18+`
+
+### Alternative headlines (pick per audience/placement)
+1. `NO SURE ODDS. JUST HONEST ONES.` — direct shot at tipster culture; strongest for Nigeria.
+2. `THE MODEL THAT SHOWS ITS WORKING.` — analytics-forward crowd.
+3. `WE PUBLISH OUR MISSES.` — maximum differentiation; pairs with the track-record stat.
+4. `BEFORE YOU STAKE, KNOW THE NUMBERS.` — serious-bettor utility framing (keep the footer
+   disclaimer prominent with this one).
+
+### Optional proof line (use real, current numbers only — refresh before print)
+`Beats naive baselines in 10/10 leagues · tracks within ~1% of the market · every result public`
+
+### Words that must NEVER appear on any PitchOdds material
+"sure odds", "sure wins", "guaranteed", "fixed", "tips/tipster", "cash out", "win big",
+bookmaker logos, betting-slip imagery, money/dice/casino imagery.
+
+---
+
+## 2. Banner style guide (for the designer)
+
+**Brand essence:** a calm, confident data product in a market that screams. Dark, precise,
+uncluttered. If it looks like a betting flyer, it's wrong.
+
+### Color (exact hex — no substitutions)
+| Role | Hex | Usage |
+|---|---|---|
+| Background | `#070707` | Full-bleed page background (never white) |
+| Surface/panels | `#1b1b19` | Cards/blocks, 1px border `#2a2a27`, radius ~16px |
+| **Lime (primary)** | `#c6f135` | Headline accent word, CTA button, the tallest bar |
+| Blue | `#4f86ff` | Middle bar, secondary accents (draws) |
+| Red/coral | `#ff5a4d` | Shortest bar, away accents — sparingly |
+| Ink (text) | `#f4f4ef` | All primary text |
+| Muted | `#9a9a93` | Secondary text, footer/disclaimer |
+| On-lime text | `#000000` | Text sitting on lime (CTA label) |
+
+### Logo & mark
+- Wordmark: `Pitch` in ink + `Odds` in lime, extra-bold, tight tracking.
+- Mark: three ascending rounded bars — red (short), blue (mid), lime (tall) — the brand's
+  "probability bars". Master file: `web/public/brand/icon-1024.png`; source `web/app/icon.svg`.
+- The bars motif may be enlarged/cropped as a background graphic at low opacity (~8-12%).
+
+### Typography
+- Display/headlines: **Bricolage Grotesque** (Google Fonts), ExtraBold, tight leading (~0.98),
+  sentence case or ALL CAPS for the headline only.
+- Body/UI: **Space Grotesk**, Regular/Medium.
+- Numerals: use tabular figures where numbers align (probabilities, stats).
+
+### Layout rules
+- Dark canvas, generous negative space; one lime accent zone maximum per panel.
+- Probability-bar motif (horizontal tri-color bar: lime/blue/red segments) may underline the
+  headline — this is the product's signature visual.
+- CTA: lime pill, black bold label, generous padding. QR in a white-padded tile (scannability).
+- Disclaimer strip always present, muted grey, small but legible (min 18pt on large-format).
+- No gradients, no drop shadows, no stock photos of cheering crowds or cash.
+
+### Tone
+Confident, plain-spoken, a little dry. We say "misses included" without flinching. Never
+hype, never promises, never exclamation marks in body copy.
+
+---
+
+## 3. App Store (iOS) listing — SEO-optimized
+
+- **Name (30 chars):** `PitchOdds: Football Analytics`
+- **Subtitle (30 chars):** `Honest match predictions & xG`
+- **Keywords field (100 chars, comma-separated, no spaces):**
+  `football analytics,dixon-coles,xg statistics,football prediction model,epl,1x2,btts,over under`
+- **Promotional text (170 chars):**
+  `Calibrated football predictions from a transparent Dixon-Coles model — with xG statistics,
+  shown reasoning, and a public track record that includes every miss.`
+- **Description:**
+
+```
+PitchOdds is a football analytics app built on a transparent statistical football prediction
+model — not a tipster service. Every probability comes from a per-league Dixon-Coles model
+sharpened with xG statistics (expected goals), and every prediction is scored publicly after
+full time: hits and misses alike.
+
+WHAT YOU GET
+• Calibrated match probabilities for 12 competitions — Premier League (EPL), LaLiga, Serie A,
+  Bundesliga, Ligue 1, Championship, Eredivisie, Primeira Liga, Brasileirão and more
+• Three markets per match: 1X2 (match result), Over/Under 2.5 goals, Both Teams To Score (BTTS)
+• Expected goals (xG) for every fixture and the most likely scorelines
+• A written explanation of every prediction — the model's reasoning, in plain language
+• A public track record: every prediction scored, with hit rates and calibration charts
+• The Mix: build and share a random slip of fixtures with our calibrated read
+• Follow your teams and get kickoff alerts (Pro)
+
+FOOTBALL ANALYTICS, DONE HONESTLY
+Most prediction apps promise "sure odds". We publish our misses instead. Our model is
+benchmarked openly against naive baselines and the betting market itself — and the full
+methodology (Dixon-Coles with xG blending) is documented on our site.
+
+PRO MEMBERSHIP
+See where our model differs from the de-vigged market consensus (Model vs Market), bookmaker
+odds snapshots for context, and personal kickoff alerts. Membership is managed on our website.
+
+PitchOdds provides statistics and information for education and entertainment. It is not
+betting advice, and we never sell tips. 18+.
+```
+
+## 4. Play Store (Android) listing — SEO-optimized
+
+- **App name (30 chars):** `PitchOdds: Football Analytics`
+- **Short description (80 chars):**
+  `Honest football predictions: Dixon-Coles model, xG stats, public track record`
+- **Full description** (Play indexes keyword frequency in the body — the iOS description above
+  works, with this SEO-denser opening paragraph swapped in):
+
+```
+PitchOdds is a football analytics and football prediction app powered by a transparent
+Dixon-Coles football prediction model with xG statistics (expected goals). Get calibrated
+probabilities for the Premier League (EPL), LaLiga, Serie A, Bundesliga, Ligue 1 and more —
+1X2 match predictions, Over/Under 2.5 goals, and Both Teams To Score (BTTS) — each with the
+model's written reasoning and a public track record that includes every miss.
+```
+(then continue from "WHAT YOU GET" above, unchanged)
+
+### Store metadata notes
+- Category: **Sports** (both stores). Content rating: no gambling (real or simulated).
+- Screenshots to prepare (order matters): ① animated splash/brand ② fixtures list with
+  probability bars ③ match detail with xG + scorelines ④ Results with ✓/✗ record ⑤ The Mix.
+  Frame each with a one-line caption in Bricolage Grotesque on #070707.
+- Never use "betting", "odds comparison", or bookmaker names in titles/subtitles — keep those
+  words to the in-app Pro context only.
+```
