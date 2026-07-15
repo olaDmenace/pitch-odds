@@ -1,6 +1,6 @@
 """Post the day's predictions digest to the PitchOdds Telegram channel.
 
-Run from model/:  uv run python scripts/post_telegram.py [mode]   (mode: digest | kickoff)
+Run from model/:  uv run python scripts/post_telegram.py [mode]   (mode: digest | kickoff | results)
 
 No-ops politely until TELEGRAM_BOT_TOKEN is set (create a bot via @BotFather, then add it as an
 administrator of the channel with "Post messages" permission). The channel is public:
@@ -146,6 +146,70 @@ def _kickoff_fixtures(db) -> list[dict]:
     return out
 
 
+def _fresh_results(db) -> list[dict]:
+    """Matches scored since the last run — final result vs the model's pre-match call.
+
+    Keyed on prediction_scores.scored_at so each hourly tick only posts what it just scored;
+    RESULTS_WINDOW_MIN (default 70, hourly cadence + slack) widens the window for catch-up runs.
+    """
+    window_min = int(os.getenv("RESULTS_WINDOW_MIN", "70"))
+    since = (datetime.now(UTC) - timedelta(minutes=window_min)).isoformat()
+    scores = (
+        db.table("prediction_scores")
+        .select("match_id, p_home, p_draw, p_away, home_goals, away_goals, hit_1x2, scored_at")
+        .gte("scored_at", since)
+        .order("scored_at")
+        .limit(20)
+        .execute()
+        .data
+    )
+    if not scores:
+        return []
+    ids = [s["match_id"] for s in scores]
+    matches = (
+        db.table("matches").select("id, home_team_id, away_team_id").in_("id", ids).execute().data
+    )
+    by_id = {m["id"]: m for m in matches}
+    team_ids = sorted({m["home_team_id"] for m in matches} | {m["away_team_id"] for m in matches})
+    teams = db.table("teams").select("id, name, short_name").in_("id", team_ids).execute().data
+    names = {t["id"]: (t["short_name"] or t["name"]) for t in teams}
+    out = []
+    for s in scores:
+        m = by_id.get(s["match_id"])
+        if m is None:
+            continue
+        out.append(
+            {
+                "id": s["match_id"],
+                "home": names.get(m["home_team_id"], "?"),
+                "away": names.get(m["away_team_id"], "?"),
+                "s": s,
+            }
+        )
+    return out
+
+
+def _results_message(results: list[dict]) -> str:
+    """Full time vs what the model said before kickoff — hits and misses alike."""
+    lines = ["<b>Full time</b> — how the model's pre-match read held up:"]
+    for r in results:
+        s = r["s"]
+        probs = {"home": s["p_home"], "draw": s["p_draw"], "away": s["p_away"]}
+        call = max(probs, key=probs.get)  # type: ignore[arg-type]
+        call_label = {"home": r["home"], "draw": "Draw", "away": r["away"]}[call]
+        mark = "✅" if s["hit_1x2"] else "❌"
+        lines.append(
+            f"{mark} <b>{r['home']} {s['home_goals']}-{s['away_goals']} {r['away']}</b>\n"
+            f"   model said {call_label} {round(probs[call] * 100)}% "
+            f'· <a href="{SITE}/match/{r["id"]}">the full read</a>'
+        )
+    lines.append(
+        f"\n\U0001f4ca Every prediction scored, misses included — "
+        f'<a href="{SITE}/results">track record</a>.'
+    )
+    return "\n".join(lines)
+
+
 def _kickoff_message(fixtures: list[dict]) -> str:
     lines = ["<b>Kicking off soon</b> \u23f1"]
     for f in fixtures:
@@ -179,6 +243,12 @@ def main() -> None:
             logger.info("No kickoffs in the 2-3h window — nothing to post.")
             return
         text = _kickoff_message(fixtures)
+    elif mode == "results":
+        fixtures = _fresh_results(db)
+        if not fixtures:
+            logger.info("No newly-scored results in the window — nothing to post.")
+            return
+        text = _results_message(fixtures)
     else:
         fixtures = _todays_fixtures(db)
         if not fixtures:

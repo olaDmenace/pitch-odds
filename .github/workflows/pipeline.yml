@@ -97,6 +97,12 @@ jobs:
       - name: Score resolved predictions (live track record)
         run: uv run python scripts/score_predictions.py
 
+      - name: Results vs prediction to the Telegram channel
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          SITE_URL: https://pitchodds.app
+        run: uv run python scripts/post_telegram.py results || echo "telegram results failed; continuing"
+
       # Live bookmaker odds snapshots (SportyBet/Bet9ja via odds-api.io). Inert until the
       # ODDS_API_IO_KEY secret exists — the script no-ops without it — so this ships dark and
       # activates the moment the key is added. Best-effort: odds are an enhancement, never a
@@ -198,6 +204,11 @@ jobs:
         run: uv run python scripts/run_ingest.py
       - name: Score newly-resolved predictions (live track record)
         run: uv run python scripts/score_predictions.py
+      - name: Results vs prediction to the Telegram channel
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          SITE_URL: https://pitchodds.app
+        run: uv run python scripts/post_telegram.py results || echo "telegram results failed; continuing"
       - name: Kickoff push alerts (followed teams)
         env:
           SITE_URL: https://pitchodds.app
