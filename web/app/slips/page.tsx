@@ -1,0 +1,220 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { supabase } from '@/lib/supabase'
+import { supabaseAuth } from '@/lib/supabaseAuth'
+import { isPro } from '@/lib/entitlement'
+import { getTeams } from '@/lib/queries'
+import { pct } from '@/lib/format'
+
+export const metadata: Metadata = {
+  title: 'Daily Slips',
+  description:
+    'Accumulator slips at 5, 10 and 20 combined odds built from the model’s most confident calls — with the honest probability of the whole slip landing, and every slip settled publicly.',
+}
+
+type SlipLeg = {
+  match_id: number
+  market: '1x2' | 'ou25'
+  pick: 'home' | 'draw' | 'away' | 'over' | 'under'
+  model_p: number
+  book_odds: number
+  result: 'pending' | 'won' | 'lost'
+}
+
+type Slip = {
+  id: number
+  slip_date: string
+  target_odds: number
+  legs: SlipLeg[]
+  combined_odds: number
+  model_prob: number
+  status: 'pending' | 'won' | 'lost' | 'void'
+  legs_won: number | null
+  settled_at: string | null
+}
+
+type MatchLabel = { home: string; away: string }
+
+async function matchLabels(slips: Slip[]): Promise<Map<number, MatchLabel>> {
+  const ids = [...new Set(slips.flatMap((s) => s.legs.map((l) => l.match_id)))]
+  if (ids.length === 0) return new Map()
+  const db = supabase()
+  const [{ data: matches }, teams] = await Promise.all([
+    db.from('matches').select('id, home_team_id, away_team_id').in('id', ids),
+    getTeams(),
+  ])
+  const nm = (id: number | null) => {
+    const t = id != null ? teams.get(id) : undefined
+    return t?.short_name ?? t?.name ?? '?'
+  }
+  return new Map(
+    (matches ?? []).map((m) => [m.id, { home: nm(m.home_team_id), away: nm(m.away_team_id) }])
+  )
+}
+
+function legLabel(leg: SlipLeg, label: MatchLabel | undefined): string {
+  const home = label?.home ?? 'Home'
+  const away = label?.away ?? 'Away'
+  if (leg.market === '1x2') {
+    return leg.pick === 'home' ? `${home} to win` : leg.pick === 'away' ? `${away} to win` : 'Draw'
+  }
+  return leg.pick === 'over' ? 'Over 2.5 goals' : 'Under 2.5 goals'
+}
+
+export default async function SlipsPage() {
+  const pro = await isPro()
+
+  // Pending slips are RLS-gated to Pro members — this returns [] for everyone else.
+  const authed = await supabaseAuth()
+  const { data: pendingRows } = await authed
+    .from('daily_slips')
+    .select('*')
+    .eq('status', 'pending')
+    .order('slip_date', { ascending: false })
+    .order('target_odds')
+    .limit(6)
+
+  // The settled record is public — the honesty contract in table form.
+  const { data: settledRows } = await supabase()
+    .from('daily_slips')
+    .select('*')
+    .neq('status', 'pending')
+    .order('slip_date', { ascending: false })
+    .order('target_odds')
+    .limit(90)
+
+  const pending = (pendingRows ?? []) as Slip[]
+  const settled = (settledRows ?? []) as Slip[]
+  const labels = await matchLabels([...pending, ...settled])
+
+  const decided = settled.filter((s) => s.status === 'won' || s.status === 'lost')
+  const won = decided.filter((s) => s.status === 'won').length
+  const expected =
+    decided.length > 0 ? decided.reduce((a, s) => a + s.model_prob, 0) / decided.length : null
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 pb-20 pt-11">
+      <div className="text-xs uppercase tracking-[0.18em] text-mut">Pro</div>
+      <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">Daily Slips</h1>
+      <p className="mt-1.5 max-w-[62ch] text-[15px] leading-relaxed text-mut">
+        Accumulators at <b className="text-ink">5, 10 and 20</b> combined bookmaker odds, built
+        only from the model&apos;s most confident calls of the day — never longshots picked to
+        inflate the number. Each slip shows the model&apos;s honest probability of the{' '}
+        <em>whole slip</em> landing, and every slip is settled publicly below: wins and losses
+        alike. Statistics and information — <b className="text-ink">not betting advice</b>.
+      </p>
+
+      <h2 className="mt-9 font-display text-xl font-extrabold">Today&apos;s slips</h2>
+      {pro ? (
+        pending.length === 0 ? (
+          <p className="mt-3 text-[15px] text-mut">
+            No open slips right now. Slips are built each morning when the day&apos;s slate has
+            both predictions and bookmaker odds — check back after the daily run.
+          </p>
+        ) : (
+          <div className="mt-4 grid gap-4">
+            {pending.map((s) => (
+              <SlipCard key={s.id} slip={s} labels={labels} />
+            ))}
+          </div>
+        )
+      ) : (
+        <div className="mt-4 rounded-2xl border border-bd bg-surface px-5 py-6">
+          <p className="text-[15px] leading-relaxed">
+            Today&apos;s 5, 10 and 20-odds slips are a <b>Pro</b> perk. The full history — every
+            win and every loss — stays public below, because a slip record you can&apos;t audit is
+            just another tipster channel.
+          </p>
+          <Link
+            href="/account"
+            className="mt-4 inline-block rounded-full border border-home bg-home px-4 py-2 text-[13px] font-semibold text-black transition hover:opacity-90"
+          >
+            Go Pro
+          </Link>
+        </div>
+      )}
+
+      <h2 className="mt-11 font-display text-xl font-extrabold">The record</h2>
+      {decided.length > 0 && (
+        <p className="mt-1.5 text-[15px] text-mut">
+          <b className="font-display text-ink">
+            {won} of {decided.length}
+          </b>{' '}
+          settled slips landed
+          {expected != null && (
+            <>
+              {' '}
+              — the model&apos;s own math predicted roughly{' '}
+              <b className="font-display text-ink">{pct(expected)}</b> would
+            </>
+          )}
+          . That&apos;s the point: accumulators are long odds, and we show it.
+        </p>
+      )}
+      {settled.length === 0 ? (
+        <p className="mt-3 text-[15px] text-mut">
+          Nothing settled yet — the record starts with the first slip&apos;s final whistle.
+        </p>
+      ) : (
+        <div className="mt-4 grid gap-4">
+          {settled.map((s) => (
+            <SlipCard key={s.id} slip={s} labels={labels} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function SlipCard({ slip, labels }: { slip: Slip; labels: Map<number, MatchLabel> }) {
+  const badge =
+    slip.status === 'won'
+      ? { text: 'WON', cls: 'border-home/50 bg-home/10 text-home' }
+      : slip.status === 'lost'
+        ? { text: 'LOST', cls: 'border-away/50 bg-away/10 text-away-ink' }
+        : { text: 'OPEN', cls: 'border-bd bg-surface text-mut' }
+  return (
+    <div className="rounded-2xl border border-bd bg-surface px-5 py-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <b className="font-display text-lg font-extrabold">{slip.target_odds}-odds slip</b>
+        <span className="text-[13px] text-mut">
+          {slip.combined_odds.toFixed(2)}x combined · {slip.slip_date}
+        </span>
+        <span
+          className={`ml-auto rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${badge.cls}`}
+        >
+          {badge.text}
+        </span>
+      </div>
+      <div className="mt-3">
+        {slip.legs.map((leg, i) => {
+          const lb = labels.get(leg.match_id)
+          const mark = leg.result === 'won' ? '✓' : leg.result === 'lost' ? '✗' : '·'
+          const markCls =
+            leg.result === 'won' ? 'text-home' : leg.result === 'lost' ? 'text-away' : 'text-mut'
+          return (
+            <div
+              key={i}
+              className="flex items-baseline justify-between gap-3 border-t border-bd py-2 text-[14px] first:border-t-0"
+            >
+              <span className="min-w-0">
+                <b className={`mr-2 font-display ${markCls}`}>{mark}</b>
+                <Link href={`/match/${leg.match_id}`} className="transition hover:text-home">
+                  {lb ? `${lb.home} v ${lb.away}` : `Match #${leg.match_id}`}
+                </Link>{' '}
+                <span className="text-mut">— {legLabel(leg, lb)}</span>
+              </span>
+              <span className="shrink-0 text-[13px] text-mut">
+                @{leg.book_odds.toFixed(2)} · model {pct(leg.model_p)}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      <p className="mt-3 border-t border-bd pt-3 text-[13px] leading-relaxed text-mut">
+        Model probability this slip lands: <b className="font-display text-ink">{pct(slip.model_prob)}</b>{' '}
+        · probability it doesn&apos;t: <b className="font-display text-ink">{pct(1 - slip.model_prob)}</b>
+      </p>
+    </div>
+  )
+}

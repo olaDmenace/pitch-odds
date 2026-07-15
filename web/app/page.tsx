@@ -3,6 +3,7 @@ import { getCompetitions, getSimCompetitionIds, getTeams, getUpcomingFixtures } 
 import { toFixtureVM, type FixtureVM } from '@/lib/fixtures'
 import FixturesBoard, { type CompVM } from '@/components/FixturesBoard'
 import TrackRecordStrip from '@/components/TrackRecordStrip'
+import LiveNowStrip from '@/components/LiveNowStrip'
 
 export const revalidate = 1800 // refresh a few times a day
 
@@ -39,6 +40,8 @@ export default async function FixturesPage() {
         Calibrated pre-match probabilities for every upcoming match across the 12 free competitions.
         We show the reasoning and keep an honest track record — not a claim to beat the bookies.
       </p>
+
+      <LiveNowStrip />
 
       <Suspense fallback={null}>
         <TrackRecordStrip />

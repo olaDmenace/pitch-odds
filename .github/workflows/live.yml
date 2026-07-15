@@ -1,0 +1,37 @@
+name: live
+
+# Live match tick: current scores + in-play re-adjusted probabilities, every 10 minutes.
+# Deliberately tiny — one Supabase query decides whether any match is near its live window;
+# most runs exit in seconds without calling football-data at all. When matches ARE live it
+# makes a single throttled /v4/matches?ids= request and updates live_state / live_probs.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: live
+  cancel-in-progress: true
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: model
+    env:
+      FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync
+      - name: Live tick
+        run: uv run python scripts/live_tick.py

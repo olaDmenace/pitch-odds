@@ -1,0 +1,97 @@
+"""Daily Slips: leg selection, slip assembly, and settlement rules."""
+
+from __future__ import annotations
+
+from pitchodds.slips import build_slip, leg_candidates, leg_result, settle_slip
+
+
+def _leg(match_id: int, p: float, odds: float, market: str = "1x2", pick: str = "home") -> dict:
+    return {
+        "match_id": match_id,
+        "utc_date": "2026-07-15T18:00:00Z",
+        "market": market,
+        "pick": pick,
+        "model_p": p,
+        "book_odds": odds,
+        "result": "pending",
+    }
+
+
+class TestLegCandidates:
+    MATCH = {"id": 1, "utc_date": "2026-07-15T18:00:00Z"}
+
+    def test_picks_most_likely_outcomes_only(self):
+        pred = {"p_home": 0.62, "p_draw": 0.22, "p_away": 0.16, "p_over_25": 0.58}
+        odds = {"home": 1.55, "draw": 4.2, "away": 6.0, "over": 1.7, "under": 2.1}
+        legs = leg_candidates(self.MATCH, pred, odds)
+        assert [(g["market"], g["pick"]) for g in legs] == [("1x2", "home"), ("ou25", "over")]
+        assert legs[0]["book_odds"] == 1.55
+
+    def test_unconfident_or_unpriced_outcomes_are_dropped(self):
+        pred = {"p_home": 0.40, "p_draw": 0.31, "p_away": 0.29, "p_over_25": 0.55}
+        odds = {"home": 2.4}  # no over/under prices
+        assert leg_candidates(self.MATCH, pred, odds) == []
+
+    def test_silly_prices_are_dropped(self):
+        pred = {"p_home": 0.95, "p_draw": 0.03, "p_away": 0.02, "p_over_25": 0.5}
+        odds = {"home": 1.01}  # below MIN_LEG_ODDS
+        assert leg_candidates(self.MATCH, pred, odds) == []
+
+
+class TestBuildSlip:
+    def test_reaches_target_with_most_confident_legs_first(self):
+        legs = [_leg(i, 0.9 - i * 0.05, 1.5) for i in range(8)]
+        slip = build_slip(legs, 5)
+        assert slip is not None
+        assert slip["combined_odds"] >= 5
+        # most confident first: 1.5^4 = 5.06 -> 4 legs
+        assert len(slip["legs"]) == 4
+        assert slip["legs"][0]["model_p"] == 0.9
+
+    def test_one_leg_per_match(self):
+        legs = [
+            _leg(1, 0.9, 2.0),
+            _leg(1, 0.85, 2.0, market="ou25", pick="over"),
+            _leg(2, 0.8, 2.0),
+        ]
+        slip = build_slip(legs, 4)
+        assert slip is not None
+        assert [g["match_id"] for g in slip["legs"]] == [1, 2]
+
+    def test_none_when_target_unreachable(self):
+        assert build_slip([_leg(1, 0.9, 1.3)], 5) is None
+
+    def test_model_prob_is_product_of_leg_probs(self):
+        legs = [_leg(1, 0.8, 2.5), _leg(2, 0.5, 2.5)]
+        slip = build_slip(legs, 5)
+        assert slip is not None
+        assert slip["model_prob"] == round(0.8 * 0.5, 4)
+
+
+class TestSettlement:
+    def test_leg_rules(self):
+        assert leg_result(_leg(1, 0.6, 1.5, pick="home"), 2, 0) == "won"
+        assert leg_result(_leg(1, 0.6, 1.5, pick="draw"), 1, 1) == "won"
+        assert leg_result(_leg(1, 0.6, 1.5, pick="away"), 1, 0) == "lost"
+        assert leg_result(_leg(1, 0.6, 1.7, market="ou25", pick="over"), 2, 1) == "won"
+        assert leg_result(_leg(1, 0.6, 1.7, market="ou25", pick="under"), 2, 1) == "lost"
+
+    def test_one_lost_leg_loses_the_slip_even_with_pending_legs(self):
+        legs = [_leg(1, 0.7, 1.5), _leg(2, 0.7, 1.5)]
+        status, settled, won = settle_slip(legs, {1: (0, 1)})  # home pick lost; match 2 unplayed
+        assert status == "lost"
+        assert won == 0
+        assert settled[0]["result"] == "lost"
+        assert settled[1]["result"] == "pending"
+
+    def test_won_only_when_every_leg_wins(self):
+        legs = [_leg(1, 0.7, 1.5), _leg(2, 0.7, 1.5)]
+        status, settled, won = settle_slip(legs, {1: (2, 0), 2: (1, 0)})
+        assert status == "won"
+        assert won == 2
+
+    def test_stays_pending_until_all_matches_finish(self):
+        legs = [_leg(1, 0.7, 1.5), _leg(2, 0.7, 1.5)]
+        status, _, won = settle_slip(legs, {1: (2, 0)})
+        assert status == "pending"
+        assert won == 1

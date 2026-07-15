@@ -115,6 +115,11 @@ jobs:
       - name: Predict (fit Dixon-Coles + xG blend, write predictions)
         run: uv run python scripts/run_predict.py
 
+      # The day's honest accumulators (5/10/20 combined odds with the model's slip probability).
+      # Needs fresh predictions + odds, hence after Predict. No odds captured -> no slips, logged.
+      - name: Build Daily Slips
+        run: uv run python scripts/build_slips.py build || echo "slips build failed; continuing"
+
       # Reasoning failing (e.g. Anthropic credit out) must NOT abort the data-critical steps below.
       # continue-on-error lets the pipeline finish; a guard step at the very end re-fails the job so
       # the alert still fires. Explanations are cosmetic — predictions, the cup sim, and the deploy
@@ -209,6 +214,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           SITE_URL: https://pitchodds.app
         run: uv run python scripts/post_telegram.py results || echo "telegram results failed; continuing"
+      - name: Settle Daily Slips
+        run: uv run python scripts/build_slips.py settle || echo "slips settle failed; continuing"
       - name: Kickoff push alerts (followed teams)
         env:
           SITE_URL: https://pitchodds.app

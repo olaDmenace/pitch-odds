@@ -1,0 +1,190 @@
+"""Build and settle the Daily Slips (the honest accumulator).
+
+Run from model/:  uv run python scripts/build_slips.py [mode]   (mode: build | settle)
+
+build  — once per day (daily pipeline): assemble slips at 5/10/20 combined bookmaker odds from
+         the model's most confident calls on the next 24h slate, with the model's probability of
+         the whole slip landing. A slip already built for today is never rebuilt — the published
+         slip is immutable (odds move; the record must reflect what was actually published).
+settle — hourly (refresh job): resolve pending slips against finished results. One lost leg
+         loses the slip. Wins AND losses land in the public record.
+
+Requires bookmaker odds in the odds table (capture_odds.py) — no odds, no slips, and that's
+logged rather than faked.
+"""
+
+from __future__ import annotations
+
+import logging
+import statistics
+import sys
+from datetime import UTC, datetime, timedelta
+
+from supabase import Client
+
+from pitchodds.config import Settings
+from pitchodds.db import make_client
+from pitchodds.slips import TARGETS, build_slip, leg_candidates, settle_slip
+
+logger = logging.getLogger("pitchodds.slips")
+
+
+def _consensus_odds(db: Client, match_ids: list[int]) -> dict[int, dict[str, float]]:
+    """{match_id: {outcome: median decimal odds}} from each book's latest snapshot."""
+    out: dict[int, dict[str, list[float]]] = {}
+    for i in range(0, len(match_ids), 50):
+        chunk = match_ids[i : i + 50]
+        rows = (
+            db.table("odds")
+            .select("match_id, bookmaker, market, captured_at, home, draw, away, over, under")
+            .in_("match_id", chunk)
+            .order("captured_at", desc=True)
+            .limit(2000)
+            .execute()
+            .data
+        )
+        latest: dict[tuple[int, str, str], dict] = {}
+        for r in rows:  # ordered desc — first seen per (match, book, market) is the latest
+            latest.setdefault((r["match_id"], r["bookmaker"], r["market"]), r)
+        for r in latest.values():
+            slot = out.setdefault(r["match_id"], {})
+            for key in ("home", "draw", "away", "over", "under"):
+                if r.get(key):
+                    slot.setdefault(key, []).append(float(r[key]))
+    return {
+        mid: {k: round(statistics.median(v), 2) for k, v in outcomes.items()}
+        for mid, outcomes in out.items()
+    }
+
+
+def _build(db: Client) -> None:
+    today = datetime.now(UTC).date().isoformat()
+    existing = {
+        r["target_odds"]
+        for r in db.table("daily_slips").select("target_odds").eq("slip_date", today).execute().data
+    }
+    missing = [t for t in TARGETS if t not in existing]
+    if not missing:
+        logger.info("Slips for %s already built — leaving them untouched.", today)
+        return
+
+    now = datetime.now(UTC)
+    matches = (
+        db.table("matches")
+        .select("id, utc_date")
+        .in_("status", ["SCHEDULED", "TIMED"])
+        .gte("utc_date", now.isoformat())
+        .lte("utc_date", (now + timedelta(hours=24)).isoformat())
+        .order("utc_date")
+        .limit(200)
+        .execute()
+        .data
+    )
+    if not matches:
+        logger.info("No fixtures in the next 24h — no slips today.")
+        return
+    ids = [m["id"] for m in matches]
+
+    preds = (
+        db.table("predictions")
+        .select("match_id, created_at, p_home, p_draw, p_away, p_over_25")
+        .in_("match_id", ids)
+        .order("created_at", desc=True)
+        .limit(2000)
+        .execute()
+        .data
+    )
+    latest_pred: dict[int, dict] = {}
+    for p in preds:
+        latest_pred.setdefault(p["match_id"], p)
+
+    odds = _consensus_odds(db, ids)
+    candidates = []
+    for m in matches:
+        pred = latest_pred.get(m["id"])
+        book = odds.get(m["id"])
+        if pred and book:
+            candidates.extend(leg_candidates(m, pred, book))
+    logger.info(
+        "%d fixtures, %d with model+odds, %d candidate legs.",
+        len(matches),
+        len(odds.keys() & latest_pred.keys()),
+        len(candidates),
+    )
+
+    rows = []
+    for target in missing:
+        slip = build_slip(candidates, target)
+        if slip is None:
+            logger.info("Slate can't honestly reach %sx combined odds today — skipping.", target)
+            continue
+        rows.append({"slip_date": today, **slip})
+    if rows:
+        # ignore_duplicates: never overwrite a published slip.
+        db.table("daily_slips").upsert(
+            rows, on_conflict="slip_date,target_odds", ignore_duplicates=True, returning="minimal"
+        ).execute()
+    logger.info("Built %d slip(s) for %s: %s", len(rows), today, [r["target_odds"] for r in rows])
+
+
+def _settle(db: Client) -> None:
+    pending = (
+        db.table("daily_slips")
+        .select("id, slip_date, target_odds, legs")
+        .eq("status", "pending")
+        .limit(100)
+        .execute()
+        .data
+    )
+    if not pending:
+        logger.info("No pending slips.")
+        return
+    match_ids = sorted({leg["match_id"] for s in pending for leg in s["legs"]})
+    finished = (
+        db.table("matches")
+        .select("id, home_goals, away_goals")
+        .in_("id", match_ids)
+        .eq("status", "FINISHED")
+        .execute()
+        .data
+    )
+    results = {
+        m["id"]: (m["home_goals"], m["away_goals"])
+        for m in finished
+        if m["home_goals"] is not None and m["away_goals"] is not None
+    }
+    for s in pending:
+        status, legs, won = settle_slip(s["legs"], results)
+        changed = status != "pending" or legs != s["legs"]
+        if not changed:
+            continue
+        patch: dict = {"legs": legs, "legs_won": won}
+        if status != "pending":
+            patch["status"] = status
+            patch["settled_at"] = datetime.now(UTC).isoformat()
+            logger.info(
+                "Slip %s (%sx, %s) settled: %s — %d/%d legs won.",
+                s["id"],
+                s["target_odds"],
+                s["slip_date"],
+                status.upper(),
+                won,
+                len(legs),
+            )
+        db.table("daily_slips").update(patch).eq("id", s["id"]).execute()
+
+
+def main() -> None:
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
+    mode = sys.argv[1] if len(sys.argv) > 1 else "build"
+    db = make_client(Settings.from_env())
+    if mode == "settle":
+        _settle(db)
+    else:
+        _build(db)
+
+
+if __name__ == "__main__":
+    main()

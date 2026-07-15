@@ -19,6 +19,7 @@ import { lean1x2, leanExplanation, outcomeChar, pct } from '@/lib/format'
 import ProbBar from '@/components/ProbBar'
 import Heatmap from '@/components/Heatmap'
 import MatchTabs from '@/components/MatchTabs'
+import LiveMatchPanel from '@/components/LiveMatchPanel'
 import TeamLogo from '@/components/TeamLogo'
 
 export const revalidate = 1800
@@ -95,14 +96,22 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
     'Scorelines': (
       <div>
         <div className="mb-4 flex flex-wrap gap-2.5">
-          {(p.top_scores ?? []).slice(0, 5).map((s, i) => (
+          {(p.top_scores ?? []).slice(0, pro ? 8 : 2).map((s, i) => (
             <div key={i} className="rounded-xl border border-bd bg-surface px-4 py-3 text-center">
               <b className="font-display text-2xl font-extrabold">{s.home}–{s.away}</b>
               <span className="mt-0.5 block text-xs text-mut">{pct(s.prob)}</span>
             </div>
           ))}
         </div>
-        {p.score_matrix && <Heatmap matrix={p.score_matrix} homeName={home} awayName={away} />}
+        {pro && p.score_matrix ? (
+          <Heatmap matrix={p.score_matrix} homeName={home} awayName={away} />
+        ) : !pro ? (
+          <p className="rounded-xl border border-bd bg-surface px-3.5 py-2.5 text-[13px] leading-relaxed text-mut">
+            The full scoreline board — the top eight scores and the complete probability heatmap
+            the model computes for every fixture — is a{' '}
+            <Link href="/account" className="text-home">Pro</Link> feature.
+          </p>
+        ) : null}
       </div>
     ),
     'Form': (
@@ -168,6 +177,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
           </span>
         </h1>
         <div className="mt-6"><ProbBar home={p.p_home} draw={p.p_draw} away={p.p_away} /></div>
+        <LiveMatchPanel matchId={m.id} pro={pro} home={home} away={away} />
         <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-mut">
           {leanExplanation(home, away, p.p_home, p.p_draw, p.p_away, lean1x2(p.p_home, p.p_draw, p.p_away))}
         </p>
