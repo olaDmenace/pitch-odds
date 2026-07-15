@@ -23,6 +23,9 @@ export const metadata: Metadata = {
   },
   description: DESCRIPTION,
   applicationName: 'PitchOdds',
+  // Per-page canonical resolved against metadataBase — './' keeps it path-specific, so
+  // /match/123 declares itself (not the homepage) as its canonical URL.
+  alternates: { canonical: './' },
   openGraph: {
     type: 'website',
     siteName: 'PitchOdds',
