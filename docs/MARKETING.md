@@ -11,8 +11,8 @@ eligibility, and email deliverability). Update URLs here once DNS is live.
 - **Headline:** `KNOW THE REAL ODDS.`
 - **Subheadline:** `Honest football predictions — every hit and every miss, published.`
 - **Feature row (3 items, icon + word):**
-  - 📊 `Calibrated probabilities` — 1X2 · Over/Under · BTTS
-  - 🧾 `A public track record` — we score every prediction, misses included
+  - 📊 `Calibrated probabilities` — 1X2 · Over/Under · BTTS · live in-play
+  - 🧾 `A public track record` — every prediction and every Daily Slip scored, misses included
   - ⚖️ `Model vs Market` — see where our numbers differ from the bookmakers'
 - **Call to action:** `Download the app · pitchodds.app` + QR code (link to the site; swap to
   store link post-launch)
@@ -84,8 +84,8 @@ hype, never promises, never exclamation marks in body copy.
 - **Keywords field (100 chars, comma-separated, no spaces):**
   `football analytics,dixon-coles,xg statistics,football prediction model,epl,1x2,btts,over under`
 - **Promotional text (170 chars):**
-  `Calibrated football predictions from a transparent Dixon-Coles model — with xG statistics,
-  shown reasoning, and a public track record that includes every miss.`
+  `Calibrated football predictions from a transparent Dixon-Coles model — live scores, Daily
+  Slips with a public record, xG statistics, and every miss published.`
 - **Description:**
 
 ```
@@ -101,6 +101,9 @@ WHAT YOU GET
 • Expected goals (xG) for every fixture and the most likely scorelines
 • A written explanation of every prediction — the model's reasoning, in plain language
 • A public track record: every prediction scored, with hit rates and calibration charts
+• Live scores with the estimated minute while matches are in play
+• Daily Slips: accumulators at 5, 10 and 20 combined odds built from the model's most
+  confident calls — every slip settled publicly, wins AND losses
 • The Mix: build and share a random slip of fixtures with our calibrated read
 • Follow your teams and get kickoff alerts (Pro)
 
@@ -110,8 +113,10 @@ benchmarked openly against naive baselines and the betting market itself — and
 methodology (Dixon-Coles with xG blending) is documented on our site.
 
 PRO MEMBERSHIP
-See where our model differs from the de-vigged market consensus (Model vs Market), bookmaker
-odds snapshots for context, and personal kickoff alerts. Membership is managed on our website.
+Today's open Daily Slips, live win probabilities that re-adjust with the score while the match
+is being played, the full scoreline board (top eight scores + probability heatmap), Model vs
+Market (our numbers beside the de-vigged market consensus), bookmaker odds snapshots for
+context, and personal kickoff alerts. Membership is managed on our website.
 
 PitchOdds provides statistics and information for education and entertainment. It is not
 betting advice, and we never sell tips. 18+.
@@ -137,7 +142,8 @@ model's written reasoning and a public track record that includes every miss.
 ### Store metadata notes
 - Category: **Sports** (both stores). Content rating: no gambling (real or simulated).
 - Screenshots to prepare (order matters): ① animated splash/brand ② fixtures list with
-  probability bars ③ match detail with xG + scorelines ④ Results with ✓/✗ record ⑤ The Mix.
+  probability bars (live chips if a match is on) ③ match detail with xG + scorelines
+  ④ Daily Slips with the public won/lost record ⑤ Results with ✓/✗ record ⑥ The Mix.
   Frame each with a one-line caption in Bricolage Grotesque on #070707.
 - Never use "betting", "odds comparison", or bookmaker names in titles/subtitles — keep those
   words to the in-app Pro context only.
