@@ -15,6 +15,10 @@ product value is **shown reasoning + an honest track record**, not a claim to be
 ### Authoritative specs — read before building
 - **`docs/PRD.md`** — product requirements (scope, goals/non-goals, the "honesty contract",
   roadmap).
+- **`docs/ROADMAP.md`** — the living feature backlog and decision log: what's adopted next,
+  what's monitored pending evidence, and the **standing rejections** (value bets, affiliates,
+  tipster framing) with the evidence behind them — check it before proposing or accepting
+  feature ideas.
 - **`docs/HANDOVER.md`** — the engineering handover. Contains the full Dixon–Coles math, the
   Postgres/Supabase DDL, the football-data.org integration spec, the backtest harness, the
   reasoning-layer rules, and the **phased build order with acceptance criteria**. **This is the

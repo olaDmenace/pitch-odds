@@ -1,0 +1,127 @@
+# PitchOdds — Feature Roadmap & Decision Log
+
+A living backlog of vetted ideas: what we're building next, what we're watching before
+deciding, and — just as important — what we've **permanently rejected and why**, so ideas
+that failed on evidence don't get relitigated every time they reappear in a new coat.
+
+Everything here is subordinate to the honesty contract in `PRD.md`: shown reasoning, a public
+track record that includes every miss, and never tips. A feature that can't survive those
+constraints doesn't get built, however lucrative it looks.
+
+_Last updated: 2026-07-16._
+
+---
+
+## 1. Adopted — build next (priority order)
+
+### 1.1 "Beat the Model" prediction contest
+Users make their own 1X2 calls before kickoff; the model makes its own; both get scored with
+the same public metrics (hit rate, and RPS for the brave). Weekly/monthly leaderboards.
+- **Why:** pure engagement with zero tipster risk. It *teaches* users how hard prediction is —
+  which is the brand. Creates daily return visits and a community scoreboard.
+- **Sketch:** `user_picks` table (profile_id, match_id, pick, created_at, locked at kickoff);
+  scored by the existing hourly scoring job; leaderboard page + tab. Guests can play locally;
+  the leaderboard requires an account (signup driver).
+- **Cost:** no new APIs. Moderate build.
+
+### 1.2 Weekly email digest ("Your week on PitchOdds")
+Personalized weekly email: followed teams' upcoming fixtures with our read, the week's track
+record (hits AND misses), slip results, streaks.
+- **Why:** retention lever; the email system (provider-agnostic SMTP) is already built and
+  activates the moment Mailrelay credentials land.
+- **Blocked on:** SMTP setup (owner action — see HANDOVER/checklists).
+- **Cost:** none beyond the existing free email tier.
+
+### 1.3 Betting journal + discipline insights (future Pro pillar)
+Members log their bets (manually at first); we compute ROI, win rate, stake patterns, and
+behavioural flags: "you increase stakes after losses", "your accuracy drops after your third
+bet of the day".
+- **Why:** the single most differentiating idea from external reviews. Nobody else in this
+  market does honest self-tracking; it is pro-user, defensible, and deepens the "discipline,
+  not tips" identity. Pairs naturally with the public track record.
+- **Guardrails:** we analyse the user's own behaviour; we never suggest bets. Responsible-
+  gambling framing throughout; this feature must make people bet *less* badly, not more.
+- **Cost:** no new APIs. Significant build — phase after launch traction.
+
+### 1.4 Betting academy (education content)
+Short, plain-language articles: what probability means, why accumulator odds compound against
+you, bankroll basics, the psychology of chasing losses, how to read our calibration page.
+- **Why:** SEO surface (evergreen queries), trust-building, and it converts the honesty
+  positioning into content. Cheap to produce incrementally.
+- **Cost:** writing time only. Static pages under `/learn`.
+
+---
+
+## 2. Under monitoring — decision pending evidence
+
+### 2.1 Exact-score prediction as a paid feature
+The private admin monitor (`/admin` → Scoreline accuracy) tracks the model's #1 scoreline and
+top-3 hit rates against the model's own expected hit rate, per competition.
+- **Decision rule:** revisit once domestic leagues resume (Aug 2026) and the monitor holds a
+  few hundred **club-league** matches. If club top-1 sits near the model's expected ~11–14%,
+  productise as "the scoreline board with probabilities" (already Pro). If it stays materially
+  below expectation, keep the board as-is and never headline "score predictions".
+- **Current data (2026-07-16):** 70 matches, all World Cup (our flagged low-confidence
+  regime): top-1 4.3% vs 14% expected; top-3 25.7%. Too early and wrong regime — no decision.
+
+### 2.2 Live in-play odds movement
+Needs a live-odds feed (odds-api.io higher tier, ~2–4× the current pre-match plan) and breaks
+the batch architecture. Revisit when revenue clears the added cost with margin.
+
+### 2.3 Team news / lineups / events (subs, cards)
+Not in football-data's free tier. Candidate providers: API-Football (~$39/mo tier) or a
+football-data paid plan. Revisit if the live match centre (shipped 2026-07) shows strong
+engagement in analytics.
+
+---
+
+## 3. Standing rejections — decided on evidence, do not relitigate
+
+### 3.1 Value bets / value scanner / "odds discrepancy alerts" / arbitrage
+**Rejected four times** (financial review, feature brainstorms, external AI reviews).
+- **The evidence:** our Phase-2 walk-forward evaluation shows the de-vigged market's
+  probabilities score *better* than our model (RPS) in every competition measured (e.g. PL
+  market 0.2060 vs model 0.2098). When we disagree with the market, the market is usually
+  right. A "value bet" product sells the claim that our disagreements are profitable — our own
+  scoreboard says they are not.
+- **Also:** it would make us indistinguishable from tipster channels, jeopardise the stores'
+  "no betting functionality" posture, and contradict every line of marketing we run.
+- **What we do instead:** Model vs Market (Pro) shows the disagreement *as context*, labelled
+  "the market is usually right when we disagree — context, never value signals."
+
+### 3.2 Bookmaker affiliate revenue
+Affiliates pay us when our users lose money betting. That incentive is visible to users and
+poisons a trust brand — same reasoning as the standing "no ads" decision. Revenue stays
+subscription-only.
+
+### 3.3 Tipster language and framing
+"Sure odds", "banker", "drops", "guaranteed", "tips" — never, anywhere, including paid
+features. The Daily Slips exist precisely as the honest inversion of "5 odds daily": most
+confident calls only, the whole-slip probability shown (including the probability it loses),
+and every slip settled publicly.
+
+### 3.4 In-app purchases / purchase links in the mobile apps
+Netflix model. The apps sell nothing and link to nothing purchasable — membership is managed
+on the website. Keeps Apple 3.1.1 / Play billing compliance trivial.
+
+---
+
+## 4. Smaller queued items (no decision needed, just scheduling)
+
+- API keys as a Pro perk (programmatic access to the public API with higher limits).
+- Premium members' Telegram group (bot-gated by subscription status).
+- "Mark paid" button on the admin referral ledger.
+- Fixtures/results provider migration to odds-api.io (drops the football-data dependency).
+- AFCON coverage when fixtures appear in the data.
+- Mobile: Team pages / follow management screen to match the web.
+
+---
+
+## 5. External review notes (for context)
+
+Two external reviews (a financial review, 2026-07; a ChatGPT product review, 2026-07) both
+independently confirmed the core positioning — transparency + public scoring is the
+differentiator in a market of tipsters. Adopted ideas from them are in §1; their value-bet,
+affiliate, and template-financial suggestions are addressed in §3. Their revenue forecasts
+assumed funded-team economics; our actual break-even is ~17 Pro subscribers/month, which is
+the number that matters.
