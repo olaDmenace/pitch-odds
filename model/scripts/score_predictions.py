@@ -6,6 +6,11 @@ For every match that has now FINISHED, take the prediction that was standing BEF
 (latest prediction created before the match's utc_date — no leakage) and score it against the
 final result, writing to prediction_scores. Idempotent (unique on match_id+model_run_id), so
 it's safe to run after every ingest. Reads/writes Supabase only.
+
+Egress discipline: this runs hourly, so it must never scan the whole predictions table
+(60k+ rows and growing). It fetches predictions only for finished matches that don't have a
+score yet — normally a handful per run. Once a match is scored no new pre-kickoff prediction
+can appear for it (scoring only happens after kickoff), so filtering by match_id is safe.
 """
 
 from __future__ import annotations
@@ -23,49 +28,82 @@ from pitchodds.eval.scoring import score_prediction
 logger = logging.getLogger("pitchodds.scoring")
 
 _PAGE = 1000
-_CHUNK = 200
+_CHUNK = 50
 
 
 def _parse_dt(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def _all_predictions(db: Client) -> list[dict]:
-    rows: list[dict] = []
+def _scored_match_ids(db: Client) -> set[int]:
+    """All match_ids that already have a score (paged past PostgREST's 1000-row cap)."""
+    ids: set[int] = set()
     start = 0
     while True:
         page = (
-            db.table("predictions")
-            .select(
-                "match_id, model_run_id, created_at, p_home, p_draw, p_away, p_over_25, p_btts_yes"
-            )
-            .order("created_at", desc=True)
+            db.table("prediction_scores")
+            .select("match_id")
+            .order("match_id")
             .range(start, start + _PAGE - 1)
             .execute()
             .data
         )
-        rows.extend(page)
+        ids.update(r["match_id"] for r in page)
         if len(page) < _PAGE:
-            return rows
+            return ids
         start += _PAGE
 
 
-def _finished_matches(db: Client, match_ids: list[int]) -> dict[int, dict]:
+def _finished_unscored(db: Client, scored: set[int]) -> dict[int, dict]:
+    """Finished matches with a result that don't have a score row yet."""
     out: dict[int, dict] = {}
-    for i in range(0, len(match_ids), _CHUNK):
-        chunk = match_ids[i : i + _CHUNK]
-        rows = (
+    start = 0
+    while True:
+        page = (
             db.table("matches")
             .select("id, competition_id, utc_date, status, home_goals, away_goals")
-            .in_("id", chunk)
             .eq("status", "FINISHED")
+            .order("id")
+            .range(start, start + _PAGE - 1)
             .execute()
             .data
         )
-        for m in rows:
-            if m["home_goals"] is not None and m["away_goals"] is not None:
+        for m in page:
+            if (
+                m["id"] not in scored
+                and m["home_goals"] is not None
+                and m["away_goals"] is not None
+            ):
                 out[m["id"]] = m
-    return out
+        if len(page) < _PAGE:
+            return out
+        start += _PAGE
+
+
+def _predictions_for(db: Client, match_ids: list[int]) -> list[dict]:
+    """Every prediction for the given matches (chunked IN-lists, paged within each chunk)."""
+    rows: list[dict] = []
+    for i in range(0, len(match_ids), _CHUNK):
+        chunk = match_ids[i : i + _CHUNK]
+        start = 0
+        while True:
+            page = (
+                db.table("predictions")
+                .select(
+                    "match_id, model_run_id, created_at, "
+                    "p_home, p_draw, p_away, p_over_25, p_btts_yes"
+                )
+                .in_("match_id", chunk)
+                .order("created_at", desc=True)
+                .range(start, start + _PAGE - 1)
+                .execute()
+                .data
+            )
+            rows.extend(page)
+            if len(page) < _PAGE:
+                break
+            start += _PAGE
+    return rows
 
 
 def main() -> None:
@@ -75,33 +113,31 @@ def main() -> None:
     db = make_client(Settings.from_env())
 
     # RESCORE=1 re-scores every resolved prediction (upsert overwrites), needed after a change to
-    # the scoring definition. The daily run leaves it unset and only scores newly-resolved matches.
+    # the scoring definition. The scheduled run leaves it unset and only scores newly-resolved
+    # matches — which keeps the hourly egress at kilobytes instead of the full predictions table.
     rescore = os.getenv("RESCORE") == "1"
-    scored = (
-        set()
-        if rescore
-        else {
-            (r["match_id"], r["model_run_id"])
-            for r in db.table("prediction_scores").select("match_id, model_run_id").execute().data
-        }
-    )
+    scored = set() if rescore else _scored_match_ids(db)
 
-    preds = _all_predictions(db)
-    finished = _finished_matches(db, sorted({p["match_id"] for p in preds}))
+    finished = _finished_unscored(db, scored)
+    if not finished:
+        logger.info("No newly-resolved matches to score (%d already scored).", len(scored))
+        return
+    preds = _predictions_for(db, sorted(finished))
 
     # For each finished match, keep the latest prediction made BEFORE kickoff (no leakage).
     chosen: dict[int, dict] = {}
-    for p in preds:  # already ordered created_at desc
+    for p in preds:
         m = finished.get(p["match_id"])
-        if not m or p["match_id"] in chosen:
+        if m is None:
             continue
-        if _parse_dt(p["created_at"]) < _parse_dt(m["utc_date"]):
+        if _parse_dt(p["created_at"]) >= _parse_dt(m["utc_date"]):
+            continue
+        cur = chosen.get(p["match_id"])
+        if cur is None or _parse_dt(p["created_at"]) > _parse_dt(cur["created_at"]):
             chosen[p["match_id"]] = p
 
     rows = []
     for match_id, p in chosen.items():
-        if (match_id, p["model_run_id"]) in scored:
-            continue
         m = finished[match_id]
         s = score_prediction(p, m["home_goals"], m["away_goals"])
         rows.append(

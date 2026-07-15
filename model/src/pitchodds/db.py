@@ -30,5 +30,6 @@ def upsert(
     """
     if not rows:
         return 0
-    client.table(table).upsert(list(rows), on_conflict=on_conflict).execute()
+    # returning="minimal": don't echo the written rows back — pure egress waste on batch jobs.
+    client.table(table).upsert(list(rows), on_conflict=on_conflict, returning="minimal").execute()
     return len(rows)
