@@ -7,7 +7,7 @@ import { registerForPush } from '../../lib/push'
 import { supabase } from '../../lib/supabaseMobile'
 import { T } from '../../lib/theme'
 
-// Account: email OTP sign-in (6-digit code — requires {{ .Token }} in the Supabase magic-link
+// Account: email OTP sign-in (one-time code — requires {{ .Token }} in the Supabase magic-link
 // email template), Pro status display, sign out. NETFLIX MODEL: no purchase surface, no
 // external purchase links — membership is managed on the website, and we don't say where.
 export default function Account() {
@@ -88,17 +88,19 @@ function SignIn() {
         </>
       ) : (
         <>
-          <Text style={styles.label}>Enter the 6-digit code we emailed to {email.trim()}</Text>
+          <Text style={styles.label}>Enter the one-time code we emailed to {email.trim()}</Text>
           <TextInput
             value={code}
             onChangeText={setCode}
-            placeholder="123456"
+            placeholder="12345678"
             placeholderTextColor={T.mut}
             keyboardType="number-pad"
-            maxLength={6}
+            // Supabase's OTP length is a project setting (currently 8; 6–10 possible) — never
+            // hard-cap the input at one length, or valid codes become untypeable.
+            maxLength={10}
             style={[styles.input, styles.codeInput]}
           />
-          <Pressable style={styles.cta} disabled={busy || code.length !== 6} onPress={verify}>
+          <Pressable style={styles.cta} disabled={busy || code.trim().length < 6} onPress={verify}>
             <Text style={styles.ctaText}>{busy ? 'Checking…' : 'Sign in'}</Text>
           </Pressable>
           <Pressable onPress={() => setStage('email')}>
@@ -191,7 +193,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     fontSize: 15,
   },
-  codeInput: { letterSpacing: 8, fontSize: 20, textAlign: 'center', fontWeight: '800' },
+  codeInput: { letterSpacing: 4, fontSize: 20, textAlign: 'center', fontWeight: '800' },
   cta: { backgroundColor: T.home, borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
   ctaText: { color: '#000', fontSize: 15, fontWeight: '800' },
   dimLink: { color: T.mut, fontSize: 13, textAlign: 'center', marginTop: 4 },
