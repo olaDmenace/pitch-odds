@@ -58,6 +58,14 @@ jobs:
             echo "connection string from Supabase -> Project Settings -> Database."
             exit 0
           fi
+          case "$DB_URL" in
+            postgres://* | postgresql://*) ;;
+            *)
+              echo "SUPABASE_DB_URL is set but is not a connection URI (length ${#DB_URL})."
+              echo "It must be the FULL one-line Session pooler string, starting with"
+              echo "postgresql:// — no quotes, no spaces, password substituted in."
+              exit 1 ;;
+          esac
           sudo apt-get -qq update && sudo apt-get -qq install -y postgresql-client
           pg_dump "$DB_URL" --no-owner --no-privileges --format=custom \
             --schema=public --file=pitchodds-$(date -u +%Y%m%d).dump
