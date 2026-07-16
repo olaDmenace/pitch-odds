@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import type { Session } from '@supabase/supabase-js'
@@ -164,9 +164,18 @@ function SignedIn({ email }: { email: string }) {
         <Text style={styles.signOutText}>Sign out</Text>
       </Pressable>
       <Text style={styles.fine}>
-        Questions or account deletion: oladmenace@gmail.com. Calibrated probabilities — never
-        betting advice.
+        Questions or account deletion: contact@pitchodds.app. Statistics &amp; information —
+        never betting advice. 18+.
       </Text>
+      <View style={styles.legalRow}>
+        <Text style={styles.legalLink} onPress={() => Linking.openURL('https://pitchodds.app/terms')}>
+          Terms
+        </Text>
+        <Text style={styles.fine}> · </Text>
+        <Text style={styles.legalLink} onPress={() => Linking.openURL('https://pitchodds.app/privacy')}>
+          Privacy
+        </Text>
+      </View>
     </View>
   )
 }
@@ -210,4 +219,11 @@ const styles = StyleSheet.create({
   },
   signOutText: { color: T.mut, fontSize: 14, fontWeight: '700' },
   fine: { color: T.mut, fontSize: 11.5, lineHeight: 17 },
+  legalRow: { flexDirection: 'row', marginTop: 4 },
+  legalLink: {
+    color: T.mut,
+    fontSize: 11.5,
+    lineHeight: 17,
+    textDecorationLine: 'underline',
+  },
 })
