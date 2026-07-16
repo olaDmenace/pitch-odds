@@ -43,7 +43,13 @@ bet of the day".
   gambling framing throughout; this feature must make people bet *less* badly, not more.
 - **Cost:** no new APIs. Significant build — phase after launch traction.
 
-### 1.4 Betting academy (education content)
+### 1.4 Copy-friendly slips (action-friction reducer)
+One-tap "Copy slip" on Daily Slips and the Mix: clean text with legs, markets and odds, ready
+to rebuild at any bookmaker. The honest ceiling of "help users act": we never touch the
+transaction (see §3.4), we just make the ten minutes of thinking portable.
+- **Cost:** trivial. Ships in an afternoon.
+
+### 1.5 Betting academy (education content)
 Short, plain-language articles: what probability means, why accumulator odds compound against
 you, bankroll basics, the psychology of chasing losses, how to read our calibration page.
 - **Why:** SEO surface (evergreen queries), trust-building, and it converts the honesty
@@ -100,7 +106,22 @@ features. The Daily Slips exist precisely as the honest inversion of "5 odds dai
 confident calls only, the whole-slip probability shown (including the probability it loses),
 and every slip settled publicly.
 
-### 3.4 In-app purchases / purchase links in the mobile apps
+### 3.4 Bet placement on behalf of users (bookmaker integration)
+**Rejected 2026-07.** Three independent walls, any one of which is fatal:
+- **Technical:** Nigerian bookmakers expose no public bet-placement APIs; the only paths are
+  enterprise partnerships (granted only to licensed operators) or automating users' accounts
+  with their credentials — a ToS-violating, ban-attracting, credential-custody security
+  nightmare.
+- **Regulatory:** transmitting a bet makes PitchOdds a gambling intermediary — state gaming
+  licences (LSLGA et al.), KYC/AML, age verification — and reclassifies the apps as real-money
+  gambling apps in both stores, voiding the "statistics & information" posture, content
+  ratings and ad eligibility.
+- **Strategic:** "never betting advice" cannot coexist with booking bets; the incentive flips
+  to maximising betting volume and the trust moat dies.
+**What we do instead:** own the thinking before the bet, not the transaction. Copy-friendly
+slips (§1) reduce action friction with zero exposure; the bookmakers can fight over the booking.
+
+### 3.5 In-app purchases / purchase links in the mobile apps
 Netflix model. The apps sell nothing and link to nothing purchasable — membership is managed
 on the website. Keeps Apple 3.1.1 / Play billing compliance trivial.
 
