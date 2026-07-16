@@ -120,6 +120,14 @@ jobs:
       - name: Build Daily Slips
         run: uv run python scripts/build_slips.py build || echo "slips build failed; continuing"
 
+      # Members-only slip drop (Pro perk). Inert until TELEGRAM_PREMIUM_CHANNEL exists.
+      - name: Drop slips in the members Telegram channel
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_PREMIUM_CHANNEL: ${{ secrets.TELEGRAM_PREMIUM_CHANNEL }}
+          SITE_URL: https://pitchodds.app
+        run: uv run python scripts/post_telegram.py slips || echo "members slip drop failed; continuing"
+
       # Reasoning failing (e.g. Anthropic credit out) must NOT abort the data-critical steps below.
       # continue-on-error lets the pipeline finish; a guard step at the very end re-fails the job so
       # the alert still fires. Explanations are cosmetic — predictions, the cup sim, and the deploy
@@ -216,6 +224,11 @@ jobs:
         run: uv run python scripts/post_telegram.py results || echo "telegram results failed; continuing"
       - name: Settle Daily Slips
         run: uv run python scripts/build_slips.py settle || echo "slips settle failed; continuing"
+      - name: Slip results to the public Telegram channel
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          SITE_URL: https://pitchodds.app
+        run: uv run python scripts/post_telegram.py slips_results || echo "slip results post failed; continuing"
       - name: Kickoff push alerts (followed teams)
         env:
           SITE_URL: https://pitchodds.app

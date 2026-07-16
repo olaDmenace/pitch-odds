@@ -78,6 +78,14 @@ export default async function AccountPage({
           )}
         </p>
         {!isAdmin && <BillingActions active={activeSub} />}
+        {active && (
+          <a
+            href="/api/telegram/join"
+            className="mt-3 inline-block rounded-full border border-bd bg-bg px-4 py-2 text-[13px] font-semibold transition hover:border-home"
+          >
+            Join the members-only Telegram →
+          </a>
+        )}
       </div>
 
       <div className="mt-6 rounded-2xl border border-bd bg-surface px-5 py-4">

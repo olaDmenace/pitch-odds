@@ -25,6 +25,9 @@ from pitchodds.db import make_client
 logger = logging.getLogger("pitchodds.telegram")
 
 CHANNEL = os.getenv("TELEGRAM_CHANNEL", "@pitchOddsPredictions")
+# Private members-only channel (Pro perk). Slip DROPS go here; slip RESULTS go public — the
+# record is public by contract, and a settled slip is the channel's best honest advert.
+PREMIUM_CHANNEL = os.getenv("TELEGRAM_PREMIUM_CHANNEL", "").strip()
 SITE = os.getenv("SITE_URL", "https://pitchodds.app")
 DIGEST_SIZE = 8
 
@@ -224,6 +227,96 @@ def _kickoff_message(fixtures: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def _slip_names(db, slips: list[dict]) -> dict[int, str]:
+    """match_id -> 'Home v Away' for every leg in the given slips."""
+    ids = sorted({leg["match_id"] for s in slips for leg in s["legs"]})
+    if not ids:
+        return {}
+    matches = (
+        db.table("matches").select("id, home_team_id, away_team_id").in_("id", ids).execute().data
+    )
+    team_ids = sorted({m["home_team_id"] for m in matches} | {m["away_team_id"] for m in matches})
+    teams = db.table("teams").select("id, name, short_name").in_("id", team_ids).execute().data
+    names = {t["id"]: (t["short_name"] or t["name"]) for t in teams}
+    return {
+        m["id"]: f'{names.get(m["home_team_id"], "?")} v {names.get(m["away_team_id"], "?")}'
+        for m in matches
+    }
+
+
+def _leg_line(leg: dict, names: dict[int, str]) -> str:
+    label = names.get(leg["match_id"], f'Match #{leg["match_id"]}')
+    if leg["market"] == "1x2":
+        pick = {"home": "home win", "draw": "draw", "away": "away win"}[leg["pick"]]
+    else:
+        pick = "over 2.5 goals" if leg["pick"] == "over" else "under 2.5 goals"
+    return f'• {label} — {pick} @{leg["book_odds"]:.2f} (model {round(leg["model_p"] * 100)}%)'
+
+
+def _slip_title(s: dict) -> str:
+    return f'{s["target_odds"]}-odds slip' if s["target_odds"] else "Best of the day"
+
+
+def _todays_slips(db) -> list[dict]:
+    return (
+        db.table("daily_slips")
+        .select("id, slip_date, target_odds, legs, combined_odds, model_prob")
+        .eq("status", "pending")
+        .order("target_odds")
+        .limit(4)
+        .execute()
+        .data
+    )
+
+
+def _slips_message(slips: list[dict], names: dict[int, str]) -> str:
+    lines = ["<b>Today's slips</b> \U0001f39f (members)"]
+    for s in slips:
+        lines.append(
+            f'\n<b>{_slip_title(s)}</b> · {s["combined_odds"]:.2f}x combined · '
+            f'model says {round(s["model_prob"] * 100)}% it lands '
+            f'({round((1 - s["model_prob"]) * 100)}% it doesn’t)'
+        )
+        lines.extend(_leg_line(leg, names) for leg in s["legs"])
+    lines.append(
+        f'\n<a href="{SITE}/slips">Full details</a> · every slip settles publicly, '
+        "wins and losses alike. Never betting advice."
+    )
+    return "\n".join(lines)
+
+
+def _settled_slips(db) -> list[dict]:
+    """Slips settled since the last hourly run (same window pattern as match results)."""
+    window_min = int(os.getenv("RESULTS_WINDOW_MIN", "70"))
+    since = (datetime.now(UTC) - timedelta(minutes=window_min)).isoformat()
+    return (
+        db.table("daily_slips")
+        .select("id, slip_date, target_odds, legs, combined_odds, model_prob, status, legs_won")
+        .in_("status", ["won", "lost"])
+        .gte("settled_at", since)
+        .limit(6)
+        .execute()
+        .data
+    )
+
+
+def _slips_results_message(slips: list[dict], names: dict[int, str]) -> str:
+    lines = ["<b>Slip settled</b> — the record, misses included:"]
+    for s in slips:
+        mark = "✅ WON" if s["status"] == "won" else "❌ LOST"
+        lines.append(
+            f'\n{mark} — <b>{_slip_title(s)}</b> ({s["combined_odds"]:.2f}x) · '
+            f'{s["legs_won"]}/{len(s["legs"])} legs · '
+            f'the model gave it {round(s["model_prob"] * 100)}%'
+        )
+        lines.extend(_leg_line(leg, names) for leg in s["legs"])
+    lines.append(
+        f'\n\U0001f4ca <a href="{SITE}/slips">The full slip record</a> · '
+        "today's open slips are live for members. Never betting advice."
+    )
+    return "\n".join(lines)
+
+
 def main() -> None:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -237,7 +330,26 @@ def main() -> None:
 
     mode = sys.argv[1] if len(sys.argv) > 1 else "digest"
     db = make_client(Settings.from_env())
-    if mode == "kickoff":
+    chat = CHANNEL
+    if mode == "slips":
+        if not PREMIUM_CHANNEL:
+            logger.info("TELEGRAM_PREMIUM_CHANNEL not set — members slip drop skipped.")
+            return
+        slips = _todays_slips(db)
+        if not slips:
+            logger.info("No open slips — nothing to drop in the members channel.")
+            return
+        text = _slips_message(slips, _slip_names(db, slips))
+        chat = PREMIUM_CHANNEL
+        fixtures = slips
+    elif mode == "slips_results":
+        slips = _settled_slips(db)
+        if not slips:
+            logger.info("No slips settled in the window — nothing to post.")
+            return
+        text = _slips_results_message(slips, _slip_names(db, slips))
+        fixtures = slips
+    elif mode == "kickoff":
         fixtures = _kickoff_fixtures(db)
         if not fixtures:
             logger.info("No kickoffs in the 2-3h window — nothing to post.")
@@ -259,7 +371,7 @@ def main() -> None:
     resp = httpx.post(
         f"https://api.telegram.org/bot{token}/sendMessage",
         json={
-            "chat_id": CHANNEL,
+            "chat_id": chat,
             "text": text,
             "parse_mode": "HTML",
             "disable_web_page_preview": True,
@@ -268,7 +380,7 @@ def main() -> None:
     )
     if resp.status_code != 200:
         raise SystemExit(f"Telegram post failed: {resp.status_code} {resp.text[:200]}")
-    logger.info("Posted digest with %d fixtures to %s", len(fixtures), CHANNEL)
+    logger.info("Posted %s with %d item(s) to %s", mode, len(fixtures), chat)
 
 
 if __name__ == "__main__":
