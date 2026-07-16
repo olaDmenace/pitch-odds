@@ -121,7 +121,9 @@ function SlipCard({ slip, labels }: { slip: Slip; labels: Map<number, MatchLabel
   return (
     <View style={styles.card}>
       <View style={styles.cardHead}>
-        <Text style={styles.cardTitle}>{slip.target_odds}-odds slip</Text>
+        <Text style={styles.cardTitle}>
+          {slip.target_odds ? `${slip.target_odds}-odds slip` : 'Best of the day'}
+        </Text>
         <Text style={styles.cardMeta}>
           {slip.combined_odds.toFixed(2)}x · {slip.slip_date}
         </Text>

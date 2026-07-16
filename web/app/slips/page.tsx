@@ -52,6 +52,24 @@ async function matchLabels(slips: Slip[]): Promise<Map<number, MatchLabel>> {
   )
 }
 
+// Thin-slate context: how much raw material today's window actually offered, so an empty (or
+// best-available-only) day explains itself instead of looking broken.
+async function slateStats(): Promise<{ fixtures: number; withOdds: number }> {
+  const db = supabase()
+  const now = new Date()
+  const { data: matches } = await db
+    .from('matches')
+    .select('id')
+    .in('status', ['SCHEDULED', 'TIMED'])
+    .gte('utc_date', now.toISOString())
+    .lte('utc_date', new Date(now.getTime() + 86_400_000).toISOString())
+    .limit(200)
+  const ids = (matches ?? []).map((m) => m.id)
+  if (ids.length === 0) return { fixtures: 0, withOdds: 0 }
+  const { data: odds } = await db.from('odds').select('match_id').in('match_id', ids).limit(2000)
+  return { fixtures: ids.length, withOdds: new Set((odds ?? []).map((o) => o.match_id)).size }
+}
+
 function legLabel(leg: SlipLeg, label: MatchLabel | undefined): string {
   const home = label?.home ?? 'Home'
   const away = label?.away ?? 'Away'
@@ -107,12 +125,16 @@ export default async function SlipsPage() {
       <h2 className="mt-9 font-display text-xl font-extrabold">Today&apos;s slips</h2>
       {pro ? (
         pending.length === 0 ? (
-          <p className="mt-3 text-[15px] text-mut">
-            No open slips right now. Slips are built each morning when the day&apos;s slate has
-            both predictions and bookmaker odds — check back after the daily run.
-          </p>
+          <ThinSlateNote />
         ) : (
           <div className="mt-4 grid gap-4">
+            {pending.some((s) => s.target_odds === 0) && (
+              <p className="text-[14px] leading-relaxed text-mut">
+                Thin slate today — the usual 5/10/20 targets weren&apos;t honestly reachable, so
+                this is the <b className="text-ink">best slip the day allows</b>, at its real
+                combined odds. No slip gets padded with longshots to hit a number.
+              </p>
+            )}
             {pending.map((s) => (
               <SlipCard key={s.id} slip={s} labels={labels} />
             ))}
@@ -166,6 +188,19 @@ export default async function SlipsPage() {
   )
 }
 
+async function ThinSlateNote() {
+  const { fixtures, withOdds } = await slateStats()
+  return (
+    <p className="mt-3 text-[15px] leading-relaxed text-mut">
+      No open slips right now. Today&apos;s 24-hour slate has{' '}
+      <b className="text-ink">{fixtures}</b> fixture{fixtures === 1 ? '' : 's'},{' '}
+      <b className="text-ink">{withOdds}</b> with bookmaker odds — not enough confident legs to
+      build an honest slip. We&apos;d rather publish nothing than pad a slip with longshots.
+      Slips build each morning; full matchdays produce all three.
+    </p>
+  )
+}
+
 function SlipCard({ slip, labels }: { slip: Slip; labels: Map<number, MatchLabel> }) {
   const badge =
     slip.status === 'won'
@@ -176,7 +211,9 @@ function SlipCard({ slip, labels }: { slip: Slip; labels: Map<number, MatchLabel
   return (
     <div className="rounded-2xl border border-bd bg-surface px-5 py-4">
       <div className="flex flex-wrap items-center gap-2">
-        <b className="font-display text-lg font-extrabold">{slip.target_odds}-odds slip</b>
+        <b className="font-display text-lg font-extrabold">
+          {slip.target_odds ? `${slip.target_odds}-odds slip` : 'Best of the day'}
+        </b>
         <span className="text-[13px] text-mut">
           {slip.combined_odds.toFixed(2)}x combined · {slip.slip_date}
         </span>

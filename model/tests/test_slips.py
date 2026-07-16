@@ -95,3 +95,33 @@ class TestSettlement:
         status, _, won = settle_slip(legs, {1: (2, 0)})
         assert status == "pending"
         assert won == 1
+
+
+class TestBestAvailable:
+    def test_builds_from_all_confident_legs_at_real_odds(self):
+        from pitchodds.slips import best_available
+
+        legs = [_leg(1, 0.64, 2.1), _leg(2, 0.52, 2.0)]
+        slip = best_available(legs)
+        assert slip is not None
+        assert slip["target_odds"] == 0
+        assert slip["combined_odds"] == round(2.1 * 2.0, 2)
+        assert slip["model_prob"] == round(0.64 * 0.52, 4)
+
+    def test_one_leg_per_match_still_holds(self):
+        from pitchodds.slips import best_available
+
+        legs = [
+            _leg(1, 0.64, 2.1),
+            _leg(1, 0.62, 1.87, market="ou25", pick="over"),
+            _leg(2, 0.52, 2.0),
+        ]
+        slip = best_available(legs)
+        assert slip is not None
+        assert [g["match_id"] for g in slip["legs"]] == [1, 2]
+
+    def test_none_when_fewer_than_two_matches(self):
+        from pitchodds.slips import best_available
+
+        assert best_available([_leg(1, 0.9, 1.5)]) is None
+        assert best_available([]) is None

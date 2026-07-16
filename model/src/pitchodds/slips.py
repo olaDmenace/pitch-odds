@@ -90,6 +90,32 @@ def build_slip(candidates: list[dict[str, Any]], target: int) -> dict[str, Any] 
     return None
 
 
+def best_available(candidates: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Thin-slate fallback: the best honest slip the day allows, published with its REAL
+    combined odds (target_odds = 0 marks it). Built only when no 5/10/20 target was reachable
+    and only if the slate supports a real accumulator (>= 2 legs, one per match) — a padded
+    slip would betray the whole point, and a single leg isn't a slip."""
+    chosen: list[dict[str, Any]] = []
+    used: set[int] = set()
+    combined = 1.0
+    prob = 1.0
+    for c in sorted(candidates, key=lambda c: -c["model_p"]):
+        if c["match_id"] in used or len(chosen) >= MAX_LEGS:
+            continue
+        chosen.append(c)
+        used.add(c["match_id"])
+        combined *= c["book_odds"]
+        prob *= c["model_p"]
+    if len(chosen) < 2:
+        return None
+    return {
+        "target_odds": 0,
+        "legs": chosen,
+        "combined_odds": round(combined, 2),
+        "model_prob": round(prob, 4),
+    }
+
+
 def leg_result(leg: dict[str, Any], home_goals: int, away_goals: int) -> str:
     """'won' or 'lost' for a settled leg."""
     if leg["market"] == "1x2":

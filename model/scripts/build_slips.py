@@ -24,7 +24,7 @@ from supabase import Client
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client
-from pitchodds.slips import TARGETS, build_slip, leg_candidates, settle_slip
+from pitchodds.slips import TARGETS, best_available, build_slip, leg_candidates, settle_slip
 
 logger = logging.getLogger("pitchodds.slips")
 
@@ -119,6 +119,14 @@ def _build(db: Client) -> None:
             logger.info("Slate can't honestly reach %sx combined odds today — skipping.", target)
             continue
         rows.append({"slip_date": today, **slip})
+
+    # Thin-slate fallback: when NO target was reachable today (and none exists from an earlier
+    # run), publish the best honest slip the slate allows at its real combined odds.
+    if not rows and not existing:
+        best = best_available(candidates)
+        if best is not None:
+            logger.info("Thin slate — best-available slip at %.2fx.", best["combined_odds"])
+            rows.append({"slip_date": today, **best})
     if rows:
         # ignore_duplicates: never overwrite a published slip.
         db.table("daily_slips").upsert(
