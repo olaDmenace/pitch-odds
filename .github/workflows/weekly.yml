@@ -8,9 +8,17 @@ on:
   schedule:
     - cron: "0 8 * * 1" # Mondays 08:00 UTC
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Which jobs to run (manual runs)"
+        type: choice
+        options: [all, backup]
+        default: all
 
 jobs:
   digest:
+    # Never send the digest off-schedule by accident: manual runs skip it unless "all" is chosen.
+    if: github.event_name == 'schedule' || github.event.inputs.only == 'all'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
