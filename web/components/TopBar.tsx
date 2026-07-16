@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { getTournamentCodes } from '@/lib/queries'
 import ThemeToggle from './ThemeToggle'
 import NavLinks, { type NavLink } from './NavLinks'
+import AccountButton from './AccountButton'
 
 const TOURNAMENT_LABEL: Record<string, string> = {
   WC: 'World Cup',
@@ -29,12 +30,7 @@ export default async function TopBar() {
           Pitch<span className="text-home">Odds</span>
         </Link>
         <NavLinks links={links} />
-        <Link
-          href="/account"
-          className="shrink-0 rounded-full border border-home bg-home px-3.5 py-1.5 text-[13px] font-semibold text-black transition hover:opacity-90"
-        >
-          Go Pro
-        </Link>
+        <AccountButton />
         <ThemeToggle />
       </div>
     </div>
