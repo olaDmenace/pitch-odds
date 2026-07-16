@@ -4,6 +4,7 @@ import { toFixtureVM, type FixtureVM } from '@/lib/fixtures'
 import FixturesBoard, { type CompVM } from '@/components/FixturesBoard'
 import TrackRecordStrip from '@/components/TrackRecordStrip'
 import LiveNowStrip from '@/components/LiveNowStrip'
+import TierComparison from '@/components/TierComparison'
 
 export const revalidate = 1800 // refresh a few times a day
 
@@ -54,6 +55,8 @@ export default async function FixturesPage() {
           <FixturesBoard items={items} comps={compVMs} />
         </Suspense>
       )}
+
+      <TierComparison />
     </div>
   )
 }

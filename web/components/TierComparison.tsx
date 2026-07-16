@@ -1,0 +1,78 @@
+import Link from 'next/link'
+
+const FREE = [
+  'Calibrated 1X2, Over/Under 2.5 and BTTS probabilities for every match',
+  'The model’s written reasoning, in plain language',
+  'The full public track record — every prediction scored, misses included',
+  'Live scores while matches are in play',
+  'The two most likely scorelines per match',
+  'The Mix — build and share a slip with our calibrated read',
+  'Settled Daily Slips — the full win/loss record',
+  'Daily digest on Telegram and push',
+]
+
+const PRO = [
+  'Today’s open Daily Slips — 5, 10 and 20 combined odds, honestly priced',
+  'Live win probabilities that re-adjust with the score, in play',
+  'The full scoreline board — top eight scores + probability heatmap',
+  'Model vs Market — our numbers beside the de-vigged market consensus',
+  'Bookmaker odds snapshots for context',
+  'Kickoff alerts for the teams you follow',
+]
+
+// The free/Pro split, stated plainly. The predictions themselves stay free — that's the
+// honesty contract — so this sells the analyst's desk, not access to "the good picks".
+export default function TierComparison() {
+  return (
+    <section className="mt-14">
+      <h2 className="font-display text-[26px] font-extrabold tracking-tight">
+        Free for everyone. <span className="text-home">Pro</span> for the obsessed.
+      </h2>
+      <p className="mt-1.5 max-w-[62ch] text-[15px] leading-relaxed text-mut">
+        The predictions, the reasoning and the track record are free — that&apos;s the point of
+        the product. Pro adds the full analyst&apos;s desk on top. There are no &quot;better
+        picks&quot; behind the paywall, because we don&apos;t sell picks.
+      </p>
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl border border-bd bg-surface px-5 py-5">
+          <div className="flex items-baseline justify-between">
+            <h3 className="font-display text-lg font-extrabold">Free</h3>
+            <span className="text-[13px] text-mut">₦0 · forever</span>
+          </div>
+          <ul className="mt-3 grid gap-2">
+            {FREE.map((f) => (
+              <li key={f} className="flex gap-2 text-[14px] leading-relaxed">
+                <span className="text-mut">·</span>
+                <span>{f}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="rounded-2xl border border-home/50 bg-surface px-5 py-5">
+          <div className="flex items-baseline justify-between">
+            <h3 className="font-display text-lg font-extrabold text-home">Pro</h3>
+            <span className="text-[13px] text-mut">monthly · season · weekend passes</span>
+          </div>
+          <ul className="mt-3 grid gap-2">
+            {PRO.map((f) => (
+              <li key={f} className="flex gap-2 text-[14px] leading-relaxed">
+                <span className="text-home">＋</span>
+                <span>{f}</span>
+              </li>
+            ))}
+          </ul>
+          <Link
+            href="/account"
+            className="mt-4 inline-block rounded-full border border-home bg-home px-4 py-2 text-[13px] font-semibold text-black transition hover:opacity-90"
+          >
+            Go Pro
+          </Link>
+        </div>
+      </div>
+      <p className="mt-3 text-xs text-mut">
+        Everything on PitchOdds — free and Pro — is statistics and information, never betting
+        advice. 18+.
+      </p>
+    </section>
+  )
+}

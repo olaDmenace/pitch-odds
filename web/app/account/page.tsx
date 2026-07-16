@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { supabaseAuth } from '@/lib/supabaseAuth'
 import { activateFromTransaction } from '@/lib/billing'
 import BillingActions from '@/components/BillingActions'
+import TierComparison from '@/components/TierComparison'
 
 export const metadata: Metadata = { title: 'Account', robots: { index: false, follow: false } }
 export const dynamic = 'force-dynamic'
@@ -84,6 +85,8 @@ export default async function AccountPage({
           Every friend who goes Pro earns you a 10% commission of their payment — tracked on your ledger.
         </p>
       </div>
+
+      {!active && <TierComparison />}
     </div>
   )
 }
