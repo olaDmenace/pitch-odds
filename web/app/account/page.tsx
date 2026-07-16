@@ -45,9 +45,12 @@ export default async function AccountPage({
   ])
 
   // eslint-disable-next-line react-hooks/purity -- entitlement check needs the real clock
-  const active =
+  const activeSub =
     (sub?.status === 'active' || sub?.status === 'trialing') &&
     (!sub?.current_period_end || new Date(sub.current_period_end).getTime() > Date.now())
+  // Admins are Pro everywhere (is_pro() covers them) — the account page must agree, not upsell.
+  const isAdmin = profile?.role === 'admin'
+  const active = activeSub || isAdmin
   const until = sub?.current_period_end?.slice(0, 10)
 
   return (
@@ -66,13 +69,15 @@ export default async function AccountPage({
           ))}
         </ul>
         <p className="mt-3 text-[14px]">
-          {active ? (
+          {isAdmin ? (
+            <span className="text-home">Pro included with your admin account ✓</span>
+          ) : active ? (
             <span className="text-home">Pro is active{until ? ` until ${until}` : ''} ✓</span>
           ) : (
             <span className="text-mut">You&apos;re on the free tier.</span>
           )}
         </p>
-        <BillingActions active={active} />
+        {!isAdmin && <BillingActions active={activeSub} />}
       </div>
 
       <div className="mt-6 rounded-2xl border border-bd bg-surface px-5 py-4">

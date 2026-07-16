@@ -4,6 +4,7 @@ import { supabaseAuth } from '@/lib/supabaseAuth'
 import UsageStats from '@/components/UsageStats'
 import AdminControls from '@/components/AdminControls'
 import AdminReferrals from '@/components/AdminReferrals'
+import AdminMembers from '@/components/AdminMembers'
 import PipelineHealth from '@/components/PipelineHealth'
 import ScorelineMonitor from '@/components/ScorelineMonitor'
 import SignOut from '@/components/SignOut'
@@ -44,6 +45,7 @@ export default async function AdminPage() {
         </div>
       </div>
       <AdminControls currentPrice={plan?.price_ngn ?? 20000} />
+      <AdminMembers />
       <AdminReferrals />
       <PipelineHealth />
       <ScorelineMonitor />

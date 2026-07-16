@@ -1,0 +1,453 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - link "PitchOdds" [ref=e4] [cursor=pointer]:
+      - /url: /
+    - navigation [ref=e5]:
+      - link "Fixtures" [ref=e6] [cursor=pointer]:
+        - /url: /
+      - link "Teams" [ref=e7] [cursor=pointer]:
+        - /url: /teams
+      - link "The Mix" [ref=e8] [cursor=pointer]:
+        - /url: /mix
+      - link "Slips" [ref=e9] [cursor=pointer]:
+        - /url: /slips
+      - link "World Cup" [ref=e10] [cursor=pointer]:
+        - /url: /competition/WC
+      - link "Results" [ref=e11] [cursor=pointer]:
+        - /url: /results
+      - link "Calibration" [ref=e12] [cursor=pointer]:
+        - /url: /calibration
+      - link "How it works" [ref=e13] [cursor=pointer]:
+        - /url: /about
+    - link "Go Pro" [ref=e14] [cursor=pointer]:
+      - /url: /account
+    - button "Toggle colour theme" [ref=e15] [cursor=pointer]:
+      - generic [ref=e16]: ☾
+      - generic [ref=e17]: Dark
+  - main [ref=e18]:
+    - generic [ref=e19]:
+      - generic [ref=e20]: Upcoming
+      - heading "Fixtures" [level=1] [ref=e21]
+      - paragraph [ref=e22]: Calibrated pre-match probabilities for every upcoming match across the 12 free competitions. We show the reasoning and keep an honest track record — not a claim to beat the bookies.
+      - link "Honest track record Results · Calibration → 3,251 matches backtested 0.205 RPS · base 0.229 10/10 beat both baselines Walk-forward backtest — fit on the past, predict the next round, never peeking ahead. 72 live predictions scored so far. We sit near the market, not above it — and we say so." [ref=e23] [cursor=pointer]:
+        - /url: /results
+        - generic [ref=e24]:
+          - generic [ref=e25]: Honest track record
+          - generic [ref=e26]: Results · Calibration →
+        - generic [ref=e27]:
+          - generic [ref=e28]:
+            - generic [ref=e29]: 3,251
+            - generic [ref=e30]: matches backtested
+          - generic [ref=e31]:
+            - generic [ref=e32]: "0.205"
+            - generic [ref=e33]: RPS · base 0.229
+          - generic [ref=e34]:
+            - generic [ref=e35]: 10/10
+            - generic [ref=e36]: beat both baselines
+        - paragraph [ref=e37]: Walk-forward backtest — fit on the past, predict the next round, never peeking ahead. 72 live predictions scored so far. We sit near the market, not above it — and we say so.
+      - generic [ref=e38]:
+        - button "All 405" [ref=e40] [cursor=pointer]
+        - generic [ref=e41]:
+          - button "Campeonato Brasileiro Série A 99" [ref=e42] [cursor=pointer]
+          - button "Follow Campeonato Brasileiro Série A" [ref=e43] [cursor=pointer]: ☆
+        - generic [ref=e44]:
+          - button "Eredivisie 43" [ref=e45] [cursor=pointer]
+          - button "Follow Eredivisie" [ref=e46] [cursor=pointer]: ☆
+        - generic [ref=e47]:
+          - button "Primeira Liga 43" [ref=e48] [cursor=pointer]
+          - button "Follow Primeira Liga" [ref=e49] [cursor=pointer]: ☆
+        - generic [ref=e50]:
+          - button "Championship 60" [ref=e51] [cursor=pointer]
+          - button "Follow Championship" [ref=e52] [cursor=pointer]: ☆
+        - generic [ref=e53]:
+          - button "Primera Division 43" [ref=e54] [cursor=pointer]
+          - button "Follow Primera Division" [ref=e55] [cursor=pointer]: ☆
+        - generic [ref=e56]:
+          - button "Premier League 34" [ref=e57] [cursor=pointer]
+          - button "Follow Premier League" [ref=e58] [cursor=pointer]: ☆
+        - generic [ref=e59]:
+          - button "Ligue 1 28" [ref=e60] [cursor=pointer]
+          - button "Follow Ligue 1" [ref=e61] [cursor=pointer]: ☆
+        - generic [ref=e62]:
+          - button "Serie A 37" [ref=e63] [cursor=pointer]
+          - button "Follow Serie A" [ref=e64] [cursor=pointer]: ☆
+        - generic [ref=e65]:
+          - button "Bundesliga 18" [ref=e66] [cursor=pointer]
+          - button "Follow Bundesliga" [ref=e67] [cursor=pointer]: ☆
+      - generic [ref=e68]:
+        - generic [ref=e69]:
+          - generic [ref=e70]: Show
+          - generic [ref=e71]:
+            - button "All" [pressed] [ref=e72] [cursor=pointer]
+            - button "Clear pick" [ref=e73] [cursor=pointer]
+            - button "Too close" [ref=e74] [cursor=pointer]
+        - generic [ref=e75]:
+          - generic [ref=e76]: When
+          - generic [ref=e77]:
+            - button "Any time" [pressed] [ref=e78] [cursor=pointer]
+            - button "Today" [ref=e79] [cursor=pointer]
+            - button "This week" [ref=e80] [cursor=pointer]
+        - generic [ref=e81]:
+          - generic [ref=e82]: Sort
+          - generic [ref=e83]:
+            - button "Soonest" [pressed] [ref=e84] [cursor=pointer]
+            - button "Most confident" [ref=e85] [cursor=pointer]
+      - generic [ref=e86]:
+        - generic [ref=e87]: 405 matches
+        - generic [ref=e88]: Page 1 of 17
+      - generic [ref=e89]:
+        - link "Campeonato Brasileiro Série A Thu, Jul 16 · 11:30 PM Vitória vs Vasco da Gama Home win 48%, draw 24%, away win 27% Vitória 48% O2.5 52% · BTTS 55% Vitória are narrow favourites (48%, under half) — draw 24%, Vasco da Gama 27%." [ref=e90] [cursor=pointer]:
+          - /url: /match/554929
+          - generic [ref=e91]:
+            - generic [ref=e92]: Campeonato Brasileiro Série A
+            - generic [ref=e94]: Thu, Jul 16 · 11:30 PM
+          - generic [ref=e95]:
+            - generic [ref=e96]: Vitória
+            - generic [ref=e97]: vs
+            - generic [ref=e98]: Vasco da Gama
+          - img "Home win 48%, draw 24%, away win 27%" [ref=e99]
+          - generic [ref=e100]:
+            - generic [ref=e101]: Vitória 48%
+            - generic [ref=e102]: O2.5 52% · BTTS 55%
+          - paragraph [ref=e103]: Vitória are narrow favourites (48%, under half) — draw 24%, Vasco da Gama 27%.
+        - link "Campeonato Brasileiro Série A Thu, Jul 16 · 11:30 PM Botafogo vs Santos Home win 64%, draw 19%, away win 17% Botafogo 64% O2.5 62% · BTTS 57% We lean Botafogo (64%) — draw 19%, Santos 17%." [ref=e104] [cursor=pointer]:
+          - /url: /match/554921
+          - generic [ref=e105]:
+            - generic [ref=e106]: Campeonato Brasileiro Série A
+            - generic [ref=e108]: Thu, Jul 16 · 11:30 PM
+          - generic [ref=e109]:
+            - generic [ref=e110]: Botafogo
+            - generic [ref=e111]: vs
+            - generic [ref=e112]: Santos
+          - img "Home win 64%, draw 19%, away win 17%" [ref=e113]
+          - generic [ref=e114]:
+            - generic [ref=e115]: Botafogo 64%
+            - generic [ref=e116]: O2.5 62% · BTTS 57%
+          - paragraph [ref=e117]: We lean Botafogo (64%) — draw 19%, Santos 17%.
+        - link "Campeonato Brasileiro Série A Fri, Jul 17 · 11:30 PM Bahia vs Chapecoense Home win 73%, draw 16%, away win 11% Bahia 73% O2.5 63% · BTTS 51% We lean Bahia (73%) — draw 16%, Chapecoense 11%." [ref=e118] [cursor=pointer]:
+          - /url: /match/554770
+          - generic [ref=e119]:
+            - generic [ref=e120]: Campeonato Brasileiro Série A
+            - generic [ref=e122]: Fri, Jul 17 · 11:30 PM
+          - generic [ref=e123]:
+            - generic [ref=e124]: Bahia
+            - generic [ref=e125]: vs
+            - generic [ref=e126]: Chapecoense
+          - img "Home win 73%, draw 16%, away win 11%" [ref=e127]
+          - generic [ref=e128]:
+            - generic [ref=e129]: Bahia 73%
+            - generic [ref=e130]: O2.5 63% · BTTS 51%
+          - paragraph [ref=e131]: We lean Bahia (73%) — draw 16%, Chapecoense 11%.
+        - link "Campeonato Brasileiro Série A Sat, Jul 18 · 12:00 AM Fluminense vs Bragantino Home win 54%, draw 25%, away win 21% Fluminense 54% O2.5 44% · BTTS 46% We lean Fluminense (54%) — draw 25%, Bragantino 21%." [ref=e132] [cursor=pointer]:
+          - /url: /match/554925
+          - generic [ref=e133]:
+            - generic [ref=e134]: Campeonato Brasileiro Série A
+            - generic [ref=e136]: Sat, Jul 18 · 12:00 AM
+          - generic [ref=e137]:
+            - generic [ref=e138]: Fluminense
+            - generic [ref=e139]: vs
+            - generic [ref=e140]: Bragantino
+          - img "Home win 54%, draw 25%, away win 21%" [ref=e141]
+          - generic [ref=e142]:
+            - generic [ref=e143]: Fluminense 54%
+            - generic [ref=e144]: O2.5 44% · BTTS 46%
+          - paragraph [ref=e145]: We lean Fluminense (54%) — draw 25%, Bragantino 21%.
+        - link "Campeonato Brasileiro Série A Sat, Jul 18 · 12:00 AM Mirassol vs Grêmio Home win 56%, draw 24%, away win 20% Mirassol 56% O2.5 48% · BTTS 48% We lean Mirassol (56%) — draw 24%, Grêmio 20%." [ref=e146] [cursor=pointer]:
+          - /url: /match/554927
+          - generic [ref=e147]:
+            - generic [ref=e148]: Campeonato Brasileiro Série A
+            - generic [ref=e150]: Sat, Jul 18 · 12:00 AM
+          - generic [ref=e151]:
+            - generic [ref=e152]: Mirassol
+            - generic [ref=e153]: vs
+            - generic [ref=e154]: Grêmio
+          - img "Home win 56%, draw 24%, away win 20%" [ref=e155]
+          - generic [ref=e156]:
+            - generic [ref=e157]: Mirassol 56%
+            - generic [ref=e158]: O2.5 48% · BTTS 48%
+          - paragraph [ref=e159]: We lean Mirassol (56%) — draw 24%, Grêmio 20%.
+        - link "Campeonato Brasileiro Série A Tue, Jul 21 · 11:30 PM Mineiro vs Bahia Home win 45%, draw 26%, away win 29% Mineiro 45% O2.5 46% · BTTS 50% Mineiro are narrow favourites (45%, under half) — draw 26%, Bahia 29%." [ref=e160] [cursor=pointer]:
+          - /url: /match/554920
+          - generic [ref=e161]:
+            - generic [ref=e162]: Campeonato Brasileiro Série A
+            - generic [ref=e164]: Tue, Jul 21 · 11:30 PM
+          - generic [ref=e165]:
+            - generic [ref=e166]: Mineiro
+            - generic [ref=e167]: vs
+            - generic [ref=e168]: Bahia
+          - img "Home win 45%, draw 26%, away win 29%" [ref=e169]
+          - generic [ref=e170]:
+            - generic [ref=e171]: Mineiro 45%
+            - generic [ref=e172]: O2.5 46% · BTTS 50%
+          - paragraph [ref=e173]: Mineiro are narrow favourites (45%, under half) — draw 26%, Bahia 29%.
+        - link "Campeonato Brasileiro Série A Wed, Jul 22 · 11:30 PM Coritiba vs Palmeiras Home win 29%, draw 27%, away win 44% Palmeiras 44% O2.5 44% · BTTS 49% Palmeiras are narrow favourites (44%, under half) — Coritiba 29%, draw 27%." [ref=e174] [cursor=pointer]:
+          - /url: /match/554924
+          - generic [ref=e175]:
+            - generic [ref=e176]: Campeonato Brasileiro Série A
+            - generic [ref=e178]: Wed, Jul 22 · 11:30 PM
+          - generic [ref=e179]:
+            - generic [ref=e180]: Coritiba
+            - generic [ref=e181]: vs
+            - generic [ref=e182]: Palmeiras
+          - img "Home win 29%, draw 27%, away win 44%" [ref=e183]
+          - generic [ref=e184]:
+            - generic [ref=e185]: Palmeiras 44%
+            - generic [ref=e186]: O2.5 44% · BTTS 49%
+          - paragraph [ref=e187]: Palmeiras are narrow favourites (44%, under half) — Coritiba 29%, draw 27%.
+        - link "Campeonato Brasileiro Série A Thu, Jul 23 · 01:30 AM São Paulo vs Paranaense Home win 45%, draw 28%, away win 27% São Paulo 45% O2.5 37% · BTTS 42% São Paulo are narrow favourites (45%, under half) — draw 28%, Paranaense 27%." [ref=e188] [cursor=pointer]:
+          - /url: /match/554928
+          - generic [ref=e189]:
+            - generic [ref=e190]: Campeonato Brasileiro Série A
+            - generic [ref=e192]: Thu, Jul 23 · 01:30 AM
+          - generic [ref=e193]:
+            - generic [ref=e194]: São Paulo
+            - generic [ref=e195]: vs
+            - generic [ref=e196]: Paranaense
+          - img "Home win 45%, draw 28%, away win 27%" [ref=e197]
+          - generic [ref=e198]:
+            - generic [ref=e199]: São Paulo 45%
+            - generic [ref=e200]: O2.5 37% · BTTS 42%
+          - paragraph [ref=e201]: São Paulo are narrow favourites (45%, under half) — draw 28%, Paranaense 27%.
+        - link "Campeonato Brasileiro Série A Thu, Jul 23 · 01:30 AM Internacional vs Cruzeiro Home win 41%, draw 28%, away win 31% Internacional 41% O2.5 42% · BTTS 47% Internacional are narrow favourites (41%, under half) — draw 28%, Cruzeiro 31%." [ref=e202] [cursor=pointer]:
+          - /url: /match/554926
+          - generic [ref=e203]:
+            - generic [ref=e204]: Campeonato Brasileiro Série A
+            - generic [ref=e206]: Thu, Jul 23 · 01:30 AM
+          - generic [ref=e207]:
+            - generic [ref=e208]: Internacional
+            - generic [ref=e209]: vs
+            - generic [ref=e210]: Cruzeiro
+          - img "Home win 41%, draw 28%, away win 31%" [ref=e211]
+          - generic [ref=e212]:
+            - generic [ref=e213]: Internacional 41%
+            - generic [ref=e214]: O2.5 42% · BTTS 47%
+          - paragraph [ref=e215]: Internacional are narrow favourites (41%, under half) — draw 28%, Cruzeiro 31%.
+        - link "Campeonato Brasileiro Série A Thu, Jul 23 · 01:30 AM Chapecoense vs Flamengo Home win 12%, draw 18%, away win 70% Flamengo 70% O2.5 60% · BTTS 50% We lean Flamengo (70%) — Chapecoense 12%, draw 18%." [ref=e216] [cursor=pointer]:
+          - /url: /match/554922
+          - generic [ref=e217]:
+            - generic [ref=e218]: Campeonato Brasileiro Série A
+            - generic [ref=e220]: Thu, Jul 23 · 01:30 AM
+          - generic [ref=e221]:
+            - generic [ref=e222]: Chapecoense
+            - generic [ref=e223]: vs
+            - generic [ref=e224]: Flamengo
+          - img "Home win 12%, draw 18%, away win 70%" [ref=e225]
+          - generic [ref=e226]:
+            - generic [ref=e227]: Flamengo 70%
+            - generic [ref=e228]: O2.5 60% · BTTS 50%
+          - paragraph [ref=e229]: We lean Flamengo (70%) — Chapecoense 12%, draw 18%.
+        - link "Campeonato Brasileiro Série A Thu, Jul 23 · 11:30 PM Botafogo vs Vitória Home win 66%, draw 19%, away win 14% Botafogo 66% O2.5 57% · BTTS 50% We lean Botafogo (66%) — draw 19%, Vitória 14%." [ref=e230] [cursor=pointer]:
+          - /url: /match/554771
+          - generic [ref=e231]:
+            - generic [ref=e232]: Campeonato Brasileiro Série A
+            - generic [ref=e234]: Thu, Jul 23 · 11:30 PM
+          - generic [ref=e235]:
+            - generic [ref=e236]: Botafogo
+            - generic [ref=e237]: vs
+            - generic [ref=e238]: Vitória
+          - img "Home win 66%, draw 19%, away win 14%" [ref=e239]
+          - generic [ref=e240]:
+            - generic [ref=e241]: Botafogo 66%
+            - generic [ref=e242]: O2.5 57% · BTTS 50%
+          - paragraph [ref=e243]: We lean Botafogo (66%) — draw 19%, Vitória 14%.
+        - link "Campeonato Brasileiro Série A Thu, Jul 23 · 11:30 PM Corinthians vs Clube do Remo Home win 56%, draw 24%, away win 20% Corinthians 56% O2.5 47% · BTTS 48% We lean Corinthians (56%) — draw 24%, Clube do Remo 20%." [ref=e244] [cursor=pointer]:
+          - /url: /match/554923
+          - generic [ref=e245]:
+            - generic [ref=e246]: Campeonato Brasileiro Série A
+            - generic [ref=e248]: Thu, Jul 23 · 11:30 PM
+          - generic [ref=e249]:
+            - generic [ref=e250]: Corinthians
+            - generic [ref=e251]: vs
+            - generic [ref=e252]: Clube do Remo
+          - img "Home win 56%, draw 24%, away win 20%" [ref=e253]
+          - generic [ref=e254]:
+            - generic [ref=e255]: Corinthians 56%
+            - generic [ref=e256]: O2.5 47% · BTTS 48%
+          - paragraph [ref=e257]: We lean Corinthians (56%) — draw 24%, Clube do Remo 20%.
+        - link "Campeonato Brasileiro Série A Sat, Jul 25 · 10:30 PM Paranaense vs Internacional Home win 50%, draw 27%, away win 23% Paranaense 50% O2.5 40% · BTTS 44% We lean Paranaense (50%) — draw 27%, Internacional 23%." [ref=e258] [cursor=pointer]:
+          - /url: /match/554930
+          - generic [ref=e259]:
+            - generic [ref=e260]: Campeonato Brasileiro Série A
+            - generic [ref=e262]: Sat, Jul 25 · 10:30 PM
+          - generic [ref=e263]:
+            - generic [ref=e264]: Paranaense
+            - generic [ref=e265]: vs
+            - generic [ref=e266]: Internacional
+          - img "Home win 50%, draw 27%, away win 23%" [ref=e267]
+          - generic [ref=e268]:
+            - generic [ref=e269]: Paranaense 50%
+            - generic [ref=e270]: O2.5 40% · BTTS 44%
+          - paragraph [ref=e271]: We lean Paranaense (50%) — draw 27%, Internacional 23%.
+        - link "Campeonato Brasileiro Série A Sat, Jul 25 · 10:30 PM Santos vs Chapecoense Home win 70%, draw 18%, away win 13% Santos 70% O2.5 62% · BTTS 53% We lean Santos (70%) — draw 18%, Chapecoense 13%." [ref=e272] [cursor=pointer]:
+          - /url: /match/554938
+          - generic [ref=e273]:
+            - generic [ref=e274]: Campeonato Brasileiro Série A
+            - generic [ref=e276]: Sat, Jul 25 · 10:30 PM
+          - generic [ref=e277]:
+            - generic [ref=e278]: Santos
+            - generic [ref=e279]: vs
+            - generic [ref=e280]: Chapecoense
+          - img "Home win 70%, draw 18%, away win 13%" [ref=e281]
+          - generic [ref=e282]:
+            - generic [ref=e283]: Santos 70%
+            - generic [ref=e284]: O2.5 62% · BTTS 53%
+          - paragraph [ref=e285]: We lean Santos (70%) — draw 18%, Chapecoense 13%.
+        - link "Campeonato Brasileiro Série A Sun, Jul 26 · 12:30 AM Vasco da Gama vs Mirassol Home win 38%, draw 25%, away win 37% Too close to call O2.5 54% · BTTS 57% Too close to call — Vasco da Gama 38%, draw 25%, Mirassol 37%. No side is clearly ahead, so we don't lean on a winner." [ref=e286] [cursor=pointer]:
+          - /url: /match/554939
+          - generic [ref=e287]:
+            - generic [ref=e288]: Campeonato Brasileiro Série A
+            - generic [ref=e290]: Sun, Jul 26 · 12:30 AM
+          - generic [ref=e291]:
+            - generic [ref=e292]: Vasco da Gama
+            - generic [ref=e293]: vs
+            - generic [ref=e294]: Mirassol
+          - img "Home win 38%, draw 25%, away win 37%" [ref=e295]
+          - generic [ref=e296]:
+            - generic [ref=e297]: Too close to call
+            - generic [ref=e298]: O2.5 54% · BTTS 57%
+          - paragraph [ref=e299]: Too close to call — Vasco da Gama 38%, draw 25%, Mirassol 37%. No side is clearly ahead, so we don't lean on a winner.
+        - link "Campeonato Brasileiro Série A Sun, Jul 26 · 08:00 PM Bahia vs Corinthians Home win 49%, draw 26%, away win 25% Bahia 49% O2.5 44% · BTTS 48% Bahia are narrow favourites (49%, under half) — draw 26%, Corinthians 25%." [ref=e300] [cursor=pointer]:
+          - /url: /match/554931
+          - generic [ref=e301]:
+            - generic [ref=e302]: Campeonato Brasileiro Série A
+            - generic [ref=e304]: Sun, Jul 26 · 08:00 PM
+          - generic [ref=e305]:
+            - generic [ref=e306]: Bahia
+            - generic [ref=e307]: vs
+            - generic [ref=e308]: Corinthians
+          - img "Home win 49%, draw 26%, away win 25%" [ref=e309]
+          - generic [ref=e310]:
+            - generic [ref=e311]: Bahia 49%
+            - generic [ref=e312]: O2.5 44% · BTTS 48%
+          - paragraph [ref=e313]: Bahia are narrow favourites (49%, under half) — draw 26%, Corinthians 25%.
+        - link "Campeonato Brasileiro Série A Sun, Jul 26 · 08:00 PM Cruzeiro vs Botafogo Home win 44%, draw 26%, away win 30% Cruzeiro 44% O2.5 49% · BTTS 53% Cruzeiro are narrow favourites (44%, under half) — draw 26%, Botafogo 30%." [ref=e314] [cursor=pointer]:
+          - /url: /match/554933
+          - generic [ref=e315]:
+            - generic [ref=e316]: Campeonato Brasileiro Série A
+            - generic [ref=e318]: Sun, Jul 26 · 08:00 PM
+          - generic [ref=e319]:
+            - generic [ref=e320]: Cruzeiro
+            - generic [ref=e321]: vs
+            - generic [ref=e322]: Botafogo
+          - img "Home win 44%, draw 26%, away win 30%" [ref=e323]
+          - generic [ref=e324]:
+            - generic [ref=e325]: Cruzeiro 44%
+            - generic [ref=e326]: O2.5 49% · BTTS 53%
+          - paragraph [ref=e327]: Cruzeiro are narrow favourites (44%, under half) — draw 26%, Botafogo 30%.
+        - link "Campeonato Brasileiro Série A Sun, Jul 26 · 10:30 PM Flamengo vs São Paulo Home win 69%, draw 19%, away win 12% Flamengo 69% O2.5 53% · BTTS 45% We lean Flamengo (69%) — draw 19%, São Paulo 12%." [ref=e328] [cursor=pointer]:
+          - /url: /match/554934
+          - generic [ref=e329]:
+            - generic [ref=e330]: Campeonato Brasileiro Série A
+            - generic [ref=e332]: Sun, Jul 26 · 10:30 PM
+          - generic [ref=e333]:
+            - generic [ref=e334]: Flamengo
+            - generic [ref=e335]: vs
+            - generic [ref=e336]: São Paulo
+          - img "Home win 69%, draw 19%, away win 12%" [ref=e337]
+          - generic [ref=e338]:
+            - generic [ref=e339]: Flamengo 69%
+            - generic [ref=e340]: O2.5 53% · BTTS 45%
+          - paragraph [ref=e341]: We lean Flamengo (69%) — draw 19%, São Paulo 12%.
+        - link "Campeonato Brasileiro Série A Sun, Jul 26 · 10:30 PM Grêmio vs Fluminense Home win 39%, draw 28%, away win 33% Grêmio 39% O2.5 40% · BTTS 46% Grêmio are narrow favourites (39%, under half) — draw 28%, Fluminense 33%." [ref=e342] [cursor=pointer]:
+          - /url: /match/554935
+          - generic [ref=e343]:
+            - generic [ref=e344]: Campeonato Brasileiro Série A
+            - generic [ref=e346]: Sun, Jul 26 · 10:30 PM
+          - generic [ref=e347]:
+            - generic [ref=e348]: Grêmio
+            - generic [ref=e349]: vs
+            - generic [ref=e350]: Fluminense
+          - img "Home win 39%, draw 28%, away win 33%" [ref=e351]
+          - generic [ref=e352]:
+            - generic [ref=e353]: Grêmio 39%
+            - generic [ref=e354]: O2.5 40% · BTTS 46%
+          - paragraph [ref=e355]: Grêmio are narrow favourites (39%, under half) — draw 28%, Fluminense 33%.
+        - link "Campeonato Brasileiro Série A Sun, Jul 26 · 10:30 PM Bragantino vs Coritiba Home win 46%, draw 25%, away win 29% Bragantino 46% O2.5 50% · BTTS 53% Bragantino are narrow favourites (46%, under half) — draw 25%, Coritiba 29%." [ref=e356] [cursor=pointer]:
+          - /url: /match/554932
+          - generic [ref=e357]:
+            - generic [ref=e358]: Campeonato Brasileiro Série A
+            - generic [ref=e360]: Sun, Jul 26 · 10:30 PM
+          - generic [ref=e361]:
+            - generic [ref=e362]: Bragantino
+            - generic [ref=e363]: vs
+            - generic [ref=e364]: Coritiba
+          - img "Home win 46%, draw 25%, away win 29%" [ref=e365]
+          - generic [ref=e366]:
+            - generic [ref=e367]: Bragantino 46%
+            - generic [ref=e368]: O2.5 50% · BTTS 53%
+          - paragraph [ref=e369]: Bragantino are narrow favourites (46%, under half) — draw 25%, Coritiba 29%.
+        - link "Campeonato Brasileiro Série A Sun, Jul 26 · 11:30 PM Palmeiras vs Mineiro Home win 68%, draw 20%, away win 12% Palmeiras 68% O2.5 47% · BTTS 40% We lean Palmeiras (68%) — draw 20%, Mineiro 12%." [ref=e370] [cursor=pointer]:
+          - /url: /match/554936
+          - generic [ref=e371]:
+            - generic [ref=e372]: Campeonato Brasileiro Série A
+            - generic [ref=e374]: Sun, Jul 26 · 11:30 PM
+          - generic [ref=e375]:
+            - generic [ref=e376]: Palmeiras
+            - generic [ref=e377]: vs
+            - generic [ref=e378]: Mineiro
+          - img "Home win 68%, draw 20%, away win 12%" [ref=e379]
+          - generic [ref=e380]:
+            - generic [ref=e381]: Palmeiras 68%
+            - generic [ref=e382]: O2.5 47% · BTTS 40%
+          - paragraph [ref=e383]: We lean Palmeiras (68%) — draw 20%, Mineiro 12%.
+        - link "Campeonato Brasileiro Série A Sun, Jul 26 · 11:30 PM Clube do Remo vs Vitória Home win 48%, draw 25%, away win 27% Clube do Remo 48% O2.5 48% · BTTS 52% Clube do Remo are narrow favourites (48%, under half) — draw 25%, Vitória 27%." [ref=e384] [cursor=pointer]:
+          - /url: /match/554937
+          - generic [ref=e385]:
+            - generic [ref=e386]: Campeonato Brasileiro Série A
+            - generic [ref=e388]: Sun, Jul 26 · 11:30 PM
+          - generic [ref=e389]:
+            - generic [ref=e390]: Clube do Remo
+            - generic [ref=e391]: vs
+            - generic [ref=e392]: Vitória
+          - img "Home win 48%, draw 25%, away win 27%" [ref=e393]
+          - generic [ref=e394]:
+            - generic [ref=e395]: Clube do Remo 48%
+            - generic [ref=e396]: O2.5 48% · BTTS 52%
+          - paragraph [ref=e397]: Clube do Remo are narrow favourites (48%, under half) — draw 25%, Vitória 27%.
+        - link "Campeonato Brasileiro Série A Wed, Jul 29 · 09:00 PM São Paulo vs Santos Home win 53%, draw 24%, away win 23% São Paulo 53% O2.5 49% · BTTS 51% We lean São Paulo (53%) — draw 24%, Santos 23%." [ref=e398] [cursor=pointer]:
+          - /url: /match/554948
+          - generic [ref=e399]:
+            - generic [ref=e400]: Campeonato Brasileiro Série A
+            - generic [ref=e402]: Wed, Jul 29 · 09:00 PM
+          - generic [ref=e403]:
+            - generic [ref=e404]: São Paulo
+            - generic [ref=e405]: vs
+            - generic [ref=e406]: Santos
+          - img "Home win 53%, draw 24%, away win 23%" [ref=e407]
+          - generic [ref=e408]:
+            - generic [ref=e409]: São Paulo 53%
+            - generic [ref=e410]: O2.5 49% · BTTS 51%
+          - paragraph [ref=e411]: We lean São Paulo (53%) — draw 24%, Santos 23%.
+        - link "Campeonato Brasileiro Série A Wed, Jul 29 · 09:00 PM Chapecoense vs Vasco da Gama Home win 34%, draw 24%, away win 42% Vasco da Gama 42% O2.5 59% · BTTS 61% Vasco da Gama are narrow favourites (42%, under half) — Chapecoense 34%, draw 24%." [ref=e412] [cursor=pointer]:
+          - /url: /match/554942
+          - generic [ref=e413]:
+            - generic [ref=e414]: Campeonato Brasileiro Série A
+            - generic [ref=e416]: Wed, Jul 29 · 09:00 PM
+          - generic [ref=e417]:
+            - generic [ref=e418]: Chapecoense
+            - generic [ref=e419]: vs
+            - generic [ref=e420]: Vasco da Gama
+          - img "Home win 34%, draw 24%, away win 42%" [ref=e421]
+          - generic [ref=e422]:
+            - generic [ref=e423]: Vasco da Gama 42%
+            - generic [ref=e424]: O2.5 59% · BTTS 61%
+          - paragraph [ref=e425]: Vasco da Gama are narrow favourites (42%, under half) — Chapecoense 34%, draw 24%.
+      - generic [ref=e426]:
+        - button "Prev" [disabled] [ref=e427]
+        - button "1" [ref=e428] [cursor=pointer]
+        - button "2" [ref=e429] [cursor=pointer]
+        - button "3" [ref=e430] [cursor=pointer]
+        - button "4" [ref=e431] [cursor=pointer]
+        - button "5" [ref=e432] [cursor=pointer]
+        - button "Next" [ref=e433] [cursor=pointer]
+  - contentinfo [ref=e434]:
+    - text: PitchOdds · shown reasoning + an honest record · not betting advice ·
+    - link "Telegram" [ref=e435] [cursor=pointer]:
+      - /url: https://telegram.me/pitchOddsPredictions
+    - text: ·
+    - link "Privacy" [ref=e436] [cursor=pointer]:
+      - /url: /privacy
+    - generic [ref=e437]: Updated 15 Jul, 08:20 UTC
+  - link "Join us on Telegram" [ref=e438] [cursor=pointer]:
+    - /url: https://telegram.me/pitchOddsPredictions
+  - alert [ref=e441]
