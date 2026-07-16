@@ -66,7 +66,11 @@ jobs:
               echo "postgresql:// — no quotes, no spaces, password substituted in."
               exit 1 ;;
           esac
-          sudo apt-get -qq update && sudo apt-get -qq install -y postgresql-client
+          # The DB is Postgres 17; Ubuntu's default client is 16 and pg_dump refuses
+          # a newer server, so install the matching client from the PGDG repo.
+          sudo apt-get -qq update && sudo apt-get -qq install -y postgresql-common
+          yes | sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh
+          sudo apt-get -qq install -y postgresql-client-17
           pg_dump "$DB_URL" --no-owner --no-privileges --format=custom \
             --schema=public --file=pitchodds-$(date -u +%Y%m%d).dump
           ls -lh pitchodds-*.dump
