@@ -35,7 +35,12 @@
 
 html { background: var(--page); color: var(--ink); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body { font-family: var(--font-sans), system-ui, sans-serif; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
-a { color: inherit; text-decoration: none; }
+/* Must live in the base layer: unlayered rules beat ALL of Tailwind's layered utilities
+   (cascade-layer rules), which silently overrode every text-color utility on anchors —
+   e.g. the Go Pro pill rendered ink instead of text-black in dark mode. */
+@layer base {
+  a { color: inherit; text-decoration: none; }
+}
 
 /* Tailwind v4's reset drops the implicit cursor:pointer on buttons. Restore it for every
    clickable control (native buttons, button/switch roles, labels, selects) — but never for
