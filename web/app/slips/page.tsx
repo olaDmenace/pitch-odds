@@ -5,6 +5,7 @@ import { supabaseAuth } from '@/lib/supabaseAuth'
 import { isPro } from '@/lib/entitlement'
 import { getTeams } from '@/lib/queries'
 import { pct } from '@/lib/format'
+import CopySlipButton from '@/components/CopySlipButton'
 
 export const metadata: Metadata = {
   title: 'Daily Slips',
@@ -201,6 +202,20 @@ async function ThinSlateNote() {
   )
 }
 
+function slipCopyText(slip: Slip, labels: Map<number, MatchLabel>): string {
+  const title = slip.target_odds ? `${slip.target_odds}-odds slip` : 'Best of the day'
+  const legs = slip.legs.map((leg) => {
+    const lb = labels.get(leg.match_id)
+    return `• ${lb ? `${lb.home} v ${lb.away}` : `Match #${leg.match_id}`} — ${legLabel(leg, lb)} @${leg.book_odds.toFixed(2)} (model ${Math.round(leg.model_p * 100)}%)`
+  })
+  return [
+    `PitchOdds — ${title} · ${slip.combined_odds.toFixed(2)}x combined`,
+    ...legs,
+    `Model says ${Math.round(slip.model_prob * 100)}% it lands (${Math.round((1 - slip.model_prob) * 100)}% it doesn't).`,
+    'https://pitchodds.app/slips — never betting advice',
+  ].join('\n')
+}
+
 function SlipCard({ slip, labels }: { slip: Slip; labels: Map<number, MatchLabel> }) {
   const badge =
     slip.status === 'won'
@@ -217,10 +232,13 @@ function SlipCard({ slip, labels }: { slip: Slip; labels: Map<number, MatchLabel
         <span className="text-[13px] text-mut">
           {slip.combined_odds.toFixed(2)}x combined · {slip.slip_date}
         </span>
-        <span
-          className={`ml-auto rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${badge.cls}`}
-        >
-          {badge.text}
+        <span className="ml-auto flex items-center gap-2">
+          <CopySlipButton text={slipCopyText(slip, labels)} />
+          <span
+            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${badge.cls}`}
+          >
+            {badge.text}
+          </span>
         </span>
       </div>
       <div className="mt-3">

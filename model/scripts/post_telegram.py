@@ -28,6 +28,8 @@ CHANNEL = os.getenv("TELEGRAM_CHANNEL", "@pitchOddsPredictions")
 # Private members-only channel (Pro perk). Slip DROPS go here; slip RESULTS go public — the
 # record is public by contract, and a settled slip is the channel's best honest advert.
 PREMIUM_CHANNEL = os.getenv("TELEGRAM_PREMIUM_CHANNEL", "").strip()
+if PREMIUM_CHANNEL.isdigit():  # channel ids are negative (-100...); tolerate a dropped minus
+    PREMIUM_CHANNEL = f"-{PREMIUM_CHANNEL}"
 SITE = os.getenv("SITE_URL", "https://pitchodds.app")
 DIGEST_SIZE = 8
 

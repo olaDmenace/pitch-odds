@@ -21,7 +21,9 @@ export async function GET(req: Request) {
   }
 
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim()
-  const chat = process.env.TELEGRAM_PREMIUM_CHANNEL?.trim()
+  let chat = process.env.TELEGRAM_PREMIUM_CHANNEL?.trim()
+  // Channel ids are negative (-100...); tolerate a dropped minus in the env value.
+  if (chat && /^\d+$/.test(chat)) chat = `-${chat}`
   if (!token || !chat) {
     home.searchParams.set('telegram', 'unconfigured')
     return NextResponse.redirect(home)

@@ -4,6 +4,7 @@ import { supabaseAuth } from '@/lib/supabaseAuth'
 import { activateFromTransaction } from '@/lib/billing'
 import BillingActions from '@/components/BillingActions'
 import TierComparison from '@/components/TierComparison'
+import DigestToggle from '@/components/DigestToggle'
 
 export const metadata: Metadata = { title: 'Account', robots: { index: false, follow: false } }
 export const dynamic = 'force-dynamic'
@@ -34,7 +35,7 @@ export default async function AccountPage({
   }
 
   const [{ data: profile }, { data: sub }, { data: plan }] = await Promise.all([
-    supabase.from('profiles').select('role, referral_code').eq('id', user.id).single(),
+    supabase.from('profiles').select('role, referral_code, email_digest').eq('id', user.id).single(),
     supabase
       .from('subscriptions')
       .select('status, current_period_end')
@@ -97,6 +98,17 @@ export default async function AccountPage({
         <p className="mt-2 text-[12px] text-mut">
           Every friend who goes Pro earns you a 10% commission of their payment — tracked on your ledger.
         </p>
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-bd bg-surface px-5 py-4">
+        <b className="font-display">Emails</b>
+        <p className="mt-1 text-[13px] text-mut">
+          One email each Monday: last week&apos;s record (misses included), slip results, and the
+          week ahead&apos;s most confident calls.
+        </p>
+        <div className="mt-3">
+          <DigestToggle initial={profile?.email_digest ?? true} />
+        </div>
       </div>
 
       {!active && <TierComparison />}

@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { Pressable } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
+import * as Clipboard from 'expo-clipboard'
 import { getSlips, legLabel, slipLabels, type MatchLabel, type Slip } from '../../lib/slips'
 import { isProUser } from '../../lib/pro'
 import { T } from '../../lib/theme'
@@ -110,8 +111,28 @@ export default function Slips() {
   )
 }
 
+function slipCopyText(slip: Slip, labels: Map<number, MatchLabel>): string {
+  const title = slip.target_odds ? `${slip.target_odds}-odds slip` : 'Best of the day'
+  const legs = slip.legs.map((leg) => {
+    const lb = labels.get(leg.match_id)
+    return `• ${lb ? `${lb.home} v ${lb.away}` : `Match #${leg.match_id}`} — ${legLabel(leg, lb)} @${leg.book_odds.toFixed(2)} (model ${Math.round(leg.model_p * 100)}%)`
+  })
+  return [
+    `PitchOdds — ${title} · ${slip.combined_odds.toFixed(2)}x combined`,
+    ...legs,
+    `Model says ${Math.round(slip.model_prob * 100)}% it lands (${Math.round((1 - slip.model_prob) * 100)}% it doesn't).`,
+    'https://pitchodds.app/slips — never betting advice',
+  ].join('\n')
+}
+
 function SlipCard({ slip, labels }: { slip: Slip; labels: Map<number, MatchLabel> }) {
   const router = useRouter()
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    await Clipboard.setStringAsync(slipCopyText(slip, labels))
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1600)
+  }
   const badge =
     slip.status === 'won'
       ? { text: 'WON', color: T.home }
@@ -127,6 +148,9 @@ function SlipCard({ slip, labels }: { slip: Slip; labels: Map<number, MatchLabel
         <Text style={styles.cardMeta}>
           {slip.combined_odds.toFixed(2)}x · {slip.slip_date}
         </Text>
+        <Pressable onPress={copy} style={styles.copyBtn}>
+          <Text style={styles.copyText}>{copied ? 'Copied ✓' : 'Copy'}</Text>
+        </Pressable>
         <Text style={[styles.badge, { color: badge.color, borderColor: badge.color }]}>
           {badge.text}
         </Text>
@@ -186,6 +210,15 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardTitle: { color: T.ink, fontSize: 15, fontWeight: '800' },
   cardMeta: { color: T.mut, fontSize: 11.5, flex: 1 },
+  copyBtn: {
+    borderWidth: 1,
+    borderColor: T.border,
+    backgroundColor: T.surface,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  copyText: { color: T.mut, fontSize: 10.5, fontWeight: '700' },
   badge: {
     fontSize: 10,
     fontWeight: '800',

@@ -26,6 +26,12 @@
     },
     "scheme": "pitchodds",
     "backgroundColor": "#070707",
+    "updates": {
+      "url": "https://u.expo.dev/10ce6d05-efc4-4d1f-a732-bb6120dff369"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "extra": {
       "eas": {
         "projectId": "10ce6d05-efc4-4d1f-a732-bb6120dff369"

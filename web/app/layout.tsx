@@ -57,6 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             Telegram
           </a>{' '}
           · <a href="/privacy" className="text-mut hover:text-ink">Privacy</a>
+          {' '}· <a href="/terms" className="text-mut hover:text-ink">Terms</a>
           <Suspense fallback={null}>
             <DataFreshness />
           </Suspense>
