@@ -130,7 +130,10 @@ on the website. Keeps Apple 3.1.1 / Play billing compliance trivial.
 ## 4. Smaller queued items (no decision needed, just scheduling)
 
 - API keys as a Pro perk (programmatic access to the public API with higher limits).
-- Premium members' Telegram group (bot-gated by subscription status).
+- ~~Premium members' Telegram group~~ — shipped 2026-07-16: private channel, single-use
+  10-minute invite links minted for active members from /account; slip drops post there,
+  settled results post publicly. Future hardening: kick members whose subscription lapses
+  (needs bot update-polling to map Telegram user ids to profiles).
 - "Mark paid" button on the admin referral ledger.
 - Fixtures/results provider migration to odds-api.io (drops the football-data dependency).
 - AFCON coverage when fixtures appear in the data.
