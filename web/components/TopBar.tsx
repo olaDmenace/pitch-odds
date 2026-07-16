@@ -18,6 +18,7 @@ export default async function TopBar() {
     { href: '/slips', label: 'Slips' },
     ...codes.map((c) => ({ href: `/competition/${c}`, label: TOURNAMENT_LABEL[c] ?? c })),
     { href: '/results', label: 'Results' },
+    { href: '/#pricing', label: 'Pricing' },
     { href: '/calibration', label: 'Calibration' },
     { href: '/about', label: 'How it works' },
   ]

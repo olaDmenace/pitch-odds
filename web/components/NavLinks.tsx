@@ -69,6 +69,7 @@ export default function NavLinks({ links }: { links: NavLink[] }) {
                 key={l.href}
                 href={l.href}
                 aria-current={active ? 'page' : undefined}
+                onClick={() => setOpen(false)}
                 className={`block rounded-lg px-3 py-2.5 text-[15px] font-semibold transition ${
                   active ? 'bg-surface text-ink' : 'text-mut'
                 }`}

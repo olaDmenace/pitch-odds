@@ -24,7 +24,7 @@ const PRO = [
 // honesty contract — so this sells the analyst's desk, not access to "the good picks".
 export default function TierComparison() {
   return (
-    <section className="mt-14">
+    <section id="pricing" className="mt-14 scroll-mt-20">
       <h2 className="font-display text-[26px] font-extrabold tracking-tight">
         Free for everyone. <span className="text-home">Pro</span> for the obsessed.
       </h2>
