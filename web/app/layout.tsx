@@ -50,7 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <TopBar />
-        <main>{children}</main>
+        <main className="anim-page">{children}</main>
         <footer className="mx-auto max-w-3xl px-4 py-12 text-center text-[13px] text-mut">
           PitchOdds · shown reasoning + an honest record · not betting advice ·{' '}
           <a href="https://telegram.me/pitchOddsPredictions" className="text-home" rel="noopener">

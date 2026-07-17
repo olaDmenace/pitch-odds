@@ -69,12 +69,12 @@ export default function NavLinks({ links }: { links: NavLink[] }) {
           >
             {/* Dimmed veil over the page; clicking it closes. */}
             <div
-              className="absolute inset-0 bg-black/55 backdrop-blur-sm"
+              className="anim-fade absolute inset-0 bg-black/55 backdrop-blur-sm"
               onClick={() => setOpen(false)}
               aria-hidden
             />
             {/* Full-height drawer anchored to the RIGHT edge, items stacked top-to-bottom. */}
-            <div className="absolute inset-y-0 right-0 flex w-full max-w-[340px] flex-col overflow-y-auto border-l border-bd bg-page px-6 pb-10 shadow-2xl">
+            <div className="anim-drawer absolute inset-y-0 right-0 flex w-full max-w-[340px] flex-col overflow-y-auto border-l border-bd bg-page px-6 pb-10 shadow-2xl">
               <div className="flex h-[60px] shrink-0 items-center justify-between">
                 <span className="font-display text-[20px] font-extrabold tracking-tight">
                   Pitch<span className="text-home">Odds</span>
@@ -90,7 +90,7 @@ export default function NavLinks({ links }: { links: NavLink[] }) {
                   </svg>
                 </button>
               </div>
-              <nav className="mt-3 flex flex-col">
+              <nav className="anim-stagger mt-3 flex flex-col">
                 {links.map((l) => {
                   const active = isActive(l.href)
                   return (

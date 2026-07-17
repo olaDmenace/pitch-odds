@@ -29,8 +29,29 @@
 
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-in-right { from { transform: translateX(100%); } to { transform: none; } }
+
+/* Site-wide motion utilities. Everything springs on the same cubic-bezier so the site feels
+   like one material; all of it is disabled together under prefers-reduced-motion. */
+.anim-page { animation: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anim-rise { animation: rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anim-fade { animation: fade-in 0.25s ease-out both; }
+.anim-drawer { animation: slide-in-right 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* Staggered children: apply to a container whose direct children should cascade in. */
+.anim-stagger > * { animation: rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anim-stagger > *:nth-child(1) { animation-delay: 0.03s; }
+.anim-stagger > *:nth-child(2) { animation-delay: 0.06s; }
+.anim-stagger > *:nth-child(3) { animation-delay: 0.09s; }
+.anim-stagger > *:nth-child(4) { animation-delay: 0.12s; }
+.anim-stagger > *:nth-child(5) { animation-delay: 0.15s; }
+.anim-stagger > *:nth-child(6) { animation-delay: 0.18s; }
+.anim-stagger > *:nth-child(7) { animation-delay: 0.21s; }
+.anim-stagger > *:nth-child(8) { animation-delay: 0.24s; }
+.anim-stagger > *:nth-child(n + 9) { animation-delay: 0.27s; }
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
 html { background: var(--page); color: var(--ink); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }

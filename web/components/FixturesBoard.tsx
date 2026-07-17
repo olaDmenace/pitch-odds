@@ -183,7 +183,10 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
             {pages > 1 && <span>Page {page} of {pages}</span>}
           </div>
 
-          <div className="mt-3 grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))]">
+          <div
+            key={`${view.league}-${view.show}-${view.when}-${view.sort}-${page}`}
+            className="anim-stagger mt-3 grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))]"
+          >
             {shown.map((f) => (
               <Card key={f.id} f={f} comp={compById.get(f.compId)} />
             ))}
@@ -247,15 +250,15 @@ function Segment({
   options: [string, string][]
 }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-[11px] uppercase tracking-wider text-mut">{label}</span>
-      <div className="inline-flex overflow-hidden rounded-lg border border-bd">
+    <div className="flex shrink-0 items-center gap-2">
+      <span className="whitespace-nowrap text-[11px] uppercase tracking-wider text-mut">{label}</span>
+      <div className="inline-flex shrink-0 overflow-hidden rounded-lg border border-bd">
         {options.map(([v, l], i) => (
           <button
             key={v}
             aria-pressed={value === v}
             onClick={() => onChange(v)}
-            className={`px-2.5 py-1 text-[12px] transition ${i > 0 ? 'border-l border-bd' : ''} ${
+            className={`whitespace-nowrap px-2.5 py-1 text-[12px] transition ${i > 0 ? 'border-l border-bd' : ''} ${
               value === v ? 'bg-home font-semibold text-on-home' : 'bg-surface text-mut hover:text-ink'
             }`}
           >
