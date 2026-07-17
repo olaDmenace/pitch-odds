@@ -125,3 +125,58 @@ class TestBestAvailable:
 
         assert best_available([_leg(1, 0.9, 1.5)]) is None
         assert best_available([]) is None
+
+
+def _cand(match_id: int, p: float, odds: float) -> dict:
+    return {
+        "match_id": match_id,
+        "utc_date": "2026-07-17T18:00:00+00:00",
+        "market": "1x2",
+        "pick": "home",
+        "model_p": p,
+        "book_odds": odds,
+        "result": "pending",
+    }
+
+
+class TestBanker:
+    def test_two_strong_legs_build_a_banker_above_coin_flip(self):
+        from pitchodds.slips import build_banker
+
+        slip = build_banker([_cand(1, 0.80, 1.30), _cand(2, 0.75, 1.40), _cand(3, 0.60, 1.9)])
+        assert slip is not None
+        assert slip["target_odds"] == 2
+        assert len(slip["legs"]) == 2
+        assert {c["match_id"] for c in slip["legs"]} == {1, 2}  # strongest two, distinct matches
+        assert slip["model_prob"] == round(0.80 * 0.75, 4)  # 0.6 — lands most days
+        assert slip["combined_odds"] == round(1.30 * 1.40, 2)
+
+    def test_no_banker_when_slate_is_weak_never_diluted(self):
+        from pitchodds.slips import build_banker
+
+        # Only one leg clears the 72% floor — a Banker is not padded with a weaker leg.
+        assert build_banker([_cand(1, 0.80, 1.3), _cand(2, 0.65, 1.5)]) is None
+
+    def test_long_odds_legs_are_not_banker_material(self):
+        from pitchodds.slips import build_banker
+
+        # High probability but odds above the cap (mispriced/stale) — excluded.
+        assert build_banker([_cand(1, 0.75, 2.4), _cand(2, 0.74, 1.3)]) is None
+
+    def test_one_leg_per_match(self):
+        from pitchodds.slips import build_banker
+
+        # Two candidates from the same match (1x2 + O/U) can't both be legs.
+        a, b = _cand(1, 0.80, 1.3), _cand(1, 0.78, 1.4)
+        b["market"] = "ou25"
+        assert build_banker([a, b]) is None
+
+
+class TestLandsText:
+    def test_frequencies_read_naturally(self):
+        from pitchodds.slips import lands_text
+
+        assert lands_text(0.62) == "lands about 4 days a week"
+        assert lands_text(0.5) == "lands about every other day"
+        assert lands_text(0.336) == "lands about 1 day in 3"
+        assert lands_text(0.12) == "lands about 1 day in 8"

@@ -24,7 +24,15 @@ from supabase import Client
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client
-from pitchodds.slips import TARGETS, best_available, build_slip, leg_candidates, settle_slip
+from pitchodds.slips import (
+    BANKER_TARGET,
+    TARGETS,
+    best_available,
+    build_banker,
+    build_slip,
+    leg_candidates,
+    settle_slip,
+)
 
 logger = logging.getLogger("pitchodds.slips")
 
@@ -64,7 +72,8 @@ def _build(db: Client) -> None:
         for r in db.table("daily_slips").select("target_odds").eq("slip_date", today).execute().data
     }
     missing = [t for t in TARGETS if t not in existing]
-    if not missing:
+    want_banker = BANKER_TARGET not in existing
+    if not missing and not want_banker:
         logger.info("Slips for %s already built — leaving them untouched.", today)
         return
 
@@ -120,18 +129,45 @@ def _build(db: Client) -> None:
             continue
         rows.append({"slip_date": today, **slip})
 
-    # Thin-slate fallback: when NO target was reachable today (and none exists from an earlier
-    # run), publish the best honest slip the slate allows at its real combined odds.
-    if not rows and not existing:
+    # Thin-slate fallback: when NO free-tier target was reachable today (and none exists from
+    # an earlier run), publish the best honest slip the slate allows at its real combined odds.
+    # The Banker doesn't count here — it's a different product tier, not a target substitute.
+    if not rows and not (existing - {BANKER_TARGET}):
         best = best_available(candidates)
         if best is not None:
             logger.info("Thin slate — best-available slip at %.2fx.", best["combined_odds"])
             rows.append({"slip_date": today, **best})
+
     if rows:
         # ignore_duplicates: never overwrite a published slip.
         db.table("daily_slips").upsert(
             rows, on_conflict="slip_date,target_odds", ignore_duplicates=True, returning="minimal"
         ).execute()
+
+    # The Banker (Pro tier): two >=72% legs, above-coin-flip probability. Independent of the
+    # free targets — built whenever the slate is strong enough, skipped honestly (never
+    # diluted) when it isn't. Written in its own upsert so a Banker-side failure can never
+    # take the free slips down with it.
+    if want_banker:
+        banker = build_banker(candidates)
+        if banker is None:
+            logger.info("No two legs strong enough for a Banker today — skipping, not diluting.")
+        else:
+            try:
+                db.table("daily_slips").upsert(
+                    [{"slip_date": today, **banker}],
+                    on_conflict="slip_date,target_odds",
+                    ignore_duplicates=True,
+                    returning="minimal",
+                ).execute()
+                rows.append({"slip_date": today, **banker})
+                logger.info(
+                    "Banker built: %.2fx, model %.0f%%.",
+                    banker["combined_odds"],
+                    banker["model_prob"] * 100,
+                )
+            except Exception as exc:  # noqa: BLE001 — free slips must survive a Banker failure
+                logger.error("Banker write failed (migration 0026 applied?): %s", exc)
     logger.info("Built %d slip(s) for %s: %s", len(rows), today, [r["target_odds"] for r in rows])
 
 

@@ -1,0 +1,38 @@
+name: db
+
+# Apply a checked-in migration file to the live database, on demand. The fallback path for
+# when the Supabase MCP/dashboard isn't at hand — the file must already be committed under
+# supabase/migrations/, so everything applied this way is in version control by construction.
+# Uses the same SUPABASE_DB_URL (Session pooler) secret as the weekly backup.
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: "Migration filename under supabase/migrations/ (e.g. 0026_banker_tier.sql)"
+        required: true
+        type: string
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the migration
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          FILE: ${{ inputs.file }}
+        run: |
+          case "$FILE" in
+            *[!A-Za-z0-9._-]*|"") echo "Bad filename."; exit 1 ;;
+          esac
+          path="supabase/migrations/$FILE"
+          [ -f "$path" ] || { echo "No such migration: $path"; exit 1; }
+          if [ -z "$DB_URL" ]; then echo "SUPABASE_DB_URL secret not set."; exit 1; fi
+          sudo apt-get -qq update && sudo apt-get -qq install -y postgresql-common
+          yes | sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh
+          sudo apt-get -qq install -y postgresql-client-17
+          /usr/lib/postgresql/17/bin/psql "$DB_URL" \
+            --set ON_ERROR_STOP=1 --single-transaction -f "$path"
+          echo "Applied $FILE."

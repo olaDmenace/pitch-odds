@@ -23,6 +23,13 @@ MIN_LEG_PROB = 0.5
 MIN_LEG_ODDS = 1.1
 MAX_LEG_ODDS = 3.5
 
+# The Banker (target_odds = 2): the tier whose honest probability is ABOVE a coin flip —
+# exactly two very strong legs, so it lands most days. The Pro tier of the product.
+BANKER_TARGET = 2
+BANKER_LEGS = 2
+BANKER_MIN_LEG_PROB = 0.72
+BANKER_MAX_LEG_ODDS = 1.6
+
 
 def leg_candidates(
     match: dict[str, Any], pred: dict[str, Any], odds: dict[str, float]
@@ -114,6 +121,52 @@ def best_available(candidates: list[dict[str, Any]]) -> dict[str, Any] | None:
         "combined_odds": round(combined, 2),
         "model_prob": round(prob, 4),
     }
+
+
+def build_banker(candidates: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The Banker: exactly two of the day's strongest legs (>= BANKER_MIN_LEG_PROB each,
+    short odds), one per match. Its honest win probability sits above 50% — the tier for
+    people who want to *win most days* rather than chase a number. None when the slate
+    doesn't offer two legs that strong: a diluted Banker would be a lie with a good name."""
+    eligible = [
+        c
+        for c in candidates
+        if c["model_p"] >= BANKER_MIN_LEG_PROB and c["book_odds"] <= BANKER_MAX_LEG_ODDS
+    ]
+    chosen: list[dict[str, Any]] = []
+    used: set[int] = set()
+    for c in sorted(eligible, key=lambda c: -c["model_p"]):
+        if c["match_id"] in used:
+            continue
+        chosen.append(c)
+        used.add(c["match_id"])
+        if len(chosen) == BANKER_LEGS:
+            break
+    if len(chosen) < BANKER_LEGS:
+        return None
+    combined = 1.0
+    prob = 1.0
+    for c in chosen:
+        combined *= c["book_odds"]
+        prob *= c["model_p"]
+    return {
+        "target_odds": BANKER_TARGET,
+        "legs": chosen,
+        "combined_odds": round(combined, 2),
+        "model_prob": round(prob, 4),
+    }
+
+
+def lands_text(prob: float) -> str:
+    """Plain-frequency wording for a slip probability — people feel frequencies, not
+    percentages. 0.62 -> 'lands about 4 days a week'; 0.33 -> 'lands about 1 day in 3'."""
+    if prob >= 0.55:
+        return f"lands about {round(prob * 7)} days a week"
+    if prob >= 0.45:
+        return "lands about every other day"
+    if prob > 0:
+        return f"lands about 1 day in {max(2, round(1 / prob))}"
+    return "practically never lands"
 
 
 def leg_result(leg: dict[str, Any], home_goals: int, away_goals: int) -> str:

@@ -125,13 +125,20 @@ jobs:
       - name: Build Daily Slips
         run: uv run python scripts/build_slips.py build || echo "slips build failed; continuing"
 
-      # Members-only slip drop (Pro perk). Inert until TELEGRAM_PREMIUM_CHANNEL exists.
+      # Members channel gets everything incl. The Banker; the public channel gets the free
+      # tiers (5/10/20/best-available) — the daily habit that markets the Banker's record.
       - name: Drop slips in the members Telegram channel
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_PREMIUM_CHANNEL: ${{ secrets.TELEGRAM_PREMIUM_CHANNEL }}
           SITE_URL: https://pitchodds.app
         run: uv run python scripts/post_telegram.py slips || echo "members slip drop failed; continuing"
+
+      - name: Drop free-tier slips in the public Telegram channel
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          SITE_URL: https://pitchodds.app
+        run: uv run python scripts/post_telegram.py slips_free || echo "public slip drop failed; continuing"
 
       # Reasoning failing (e.g. Anthropic credit out) must NOT abort the data-critical steps below.
       # continue-on-error lets the pipeline finish; a guard step at the very end re-fails the job so

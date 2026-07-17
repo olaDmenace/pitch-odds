@@ -21,6 +21,7 @@ import httpx
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client
+from pitchodds.slips import lands_text
 
 logger = logging.getLogger("pitchodds.telegram")
 
@@ -256,30 +257,37 @@ def _leg_line(leg: dict, names: dict[int, str]) -> str:
 
 
 def _slip_title(s: dict) -> str:
+    if s["target_odds"] == 2:
+        return "The Banker"
     return f'{s["target_odds"]}-odds slip' if s["target_odds"] else "Best of the day"
 
 
-def _todays_slips(db) -> list[dict]:
-    return (
+def _todays_slips(db, include_banker: bool = True) -> list[dict]:
+    q = (
         db.table("daily_slips")
         .select("id, slip_date, target_odds, legs, combined_odds, model_prob")
         .eq("status", "pending")
         .order("target_odds")
-        .limit(4)
-        .execute()
-        .data
+        .limit(5)
     )
+    if not include_banker:
+        q = q.neq("target_odds", 2)
+    return q.execute().data
 
 
-def _slips_message(slips: list[dict], names: dict[int, str]) -> str:
-    lines = ["<b>Today's slips</b> \U0001f39f (members)"]
+def _slips_message(slips: list[dict], names: dict[int, str], members: bool) -> str:
+    lines = ["<b>Today's slips</b> \U0001f39f" + (" (members)" if members else "")]
     for s in slips:
         lines.append(
             f'\n<b>{_slip_title(s)}</b> · {s["combined_odds"]:.2f}x combined · '
-            f'model says {round(s["model_prob"] * 100)}% it lands '
-            f'({round((1 - s["model_prob"]) * 100)}% it doesn’t)'
+            f'model says {round(s["model_prob"] * 100)}% — {lands_text(s["model_prob"])}'
         )
         lines.extend(_leg_line(leg, names) for leg in s["legs"])
+    if not members:
+        lines.append(
+            "\n\U0001f512 Members also get <b>The Banker</b> — the short, high-probability "
+            f'slip built to land most days. <a href="{SITE}/account">PitchOdds Pro</a>.'
+        )
     lines.append(
         f'\n<a href="{SITE}/slips">Full details</a> · every slip settles publicly, '
         "wins and losses alike. Never betting advice."
@@ -341,8 +349,17 @@ def main() -> None:
         if not slips:
             logger.info("No open slips — nothing to drop in the members channel.")
             return
-        text = _slips_message(slips, _slip_names(db, slips))
+        text = _slips_message(slips, _slip_names(db, slips), members=True)
         chat = PREMIUM_CHANNEL
+        fixtures = slips
+    elif mode == "slips_free":
+        # Free-tier slips to the PUBLIC channel — the daily habit. The Banker stays members-only
+        # pending; its settled result still lands publicly via slips_results.
+        slips = _todays_slips(db, include_banker=False)
+        if not slips:
+            logger.info("No open free-tier slips — nothing to post publicly.")
+            return
+        text = _slips_message(slips, _slip_names(db, slips), members=False)
         fixtures = slips
     elif mode == "slips_results":
         slips = _settled_slips(db)

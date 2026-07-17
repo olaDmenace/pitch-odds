@@ -56,32 +56,31 @@ export default function Slips() {
           <View style={{ gap: 10 }}>
             <Text style={styles.h1}>Daily Slips</Text>
             <Text style={styles.sub}>
-              Accumulators at 5, 10 and 20 combined odds from the model&apos;s most confident
-              calls — with the honest probability of the whole slip landing. Every slip settles
-              publicly. Never betting advice.
+              Free daily accumulators at 5, 10 and 20 combined odds from the model&apos;s most
+              confident calls — plus The Banker, a short, high-probability slip for members.
+              Every slip carries its honest probability and settles publicly. Never betting
+              advice.
             </Text>
 
             <Text style={styles.h2}>Today</Text>
-            {pro ? (
-              pending.length === 0 ? (
-                <Text style={styles.dim}>
-                  No open slips right now — they build each morning when the slate has both
-                  predictions and bookmaker odds.
-                </Text>
-              ) : (
-                <View style={{ gap: 10 }}>
-                  {pending.map((s) => (
-                    <SlipCard key={s.id} slip={s} labels={labels} />
-                  ))}
-                </View>
-              )
+            {pending.length === 0 ? (
+              <Text style={styles.dim}>
+                No open slips right now — they build each morning when the slate has both
+                predictions and bookmaker odds.
+              </Text>
             ) : (
+              <View style={{ gap: 10 }}>
+                {pending.map((s) => (
+                  <SlipCard key={s.id} slip={s} labels={labels} />
+                ))}
+              </View>
+            )}
+            {!pro && (
               <View style={styles.teaser}>
                 <Text style={styles.body}>
-                  Today&apos;s open slips are a <Text style={{ fontWeight: '800' }}>Pro</Text>{' '}
-                  perk. The full win/loss record below stays public — a slip record you
-                  can&apos;t audit is just another tipster channel. Membership is managed on the
-                  website.
+                  <Text style={{ fontWeight: '800' }}>The Banker</Text> — the short,
+                  high-probability slip built to land most days — is a members&apos; perk. Its
+                  record, wins and losses, stays public below: audit it before you trust it.
                 </Text>
               </View>
             )}
@@ -111,8 +110,21 @@ export default function Slips() {
   )
 }
 
+function slipTitle(target: number): string {
+  if (target === 2) return 'The Banker'
+  return target ? `${target}-odds slip` : 'Best of the day'
+}
+
+// People feel frequencies, not percentages.
+function landsText(p: number): string {
+  if (p >= 0.55) return `lands about ${Math.round(p * 7)} days a week`
+  if (p >= 0.45) return 'lands about every other day'
+  if (p > 0) return `lands about 1 day in ${Math.max(2, Math.round(1 / p))}`
+  return 'practically never lands'
+}
+
 function slipCopyText(slip: Slip, labels: Map<number, MatchLabel>): string {
-  const title = slip.target_odds ? `${slip.target_odds}-odds slip` : 'Best of the day'
+  const title = slipTitle(slip.target_odds)
   const legs = slip.legs.map((leg) => {
     const lb = labels.get(leg.match_id)
     return `• ${lb ? `${lb.home} v ${lb.away}` : `Match #${leg.match_id}`} — ${legLabel(leg, lb)} @${leg.book_odds.toFixed(2)} (model ${Math.round(leg.model_p * 100)}%)`
@@ -142,9 +154,7 @@ function SlipCard({ slip, labels }: { slip: Slip; labels: Map<number, MatchLabel
   return (
     <View style={styles.card}>
       <View style={styles.cardHead}>
-        <Text style={styles.cardTitle}>
-          {slip.target_odds ? `${slip.target_odds}-odds slip` : 'Best of the day'}
-        </Text>
+        <Text style={styles.cardTitle}>{slipTitle(slip.target_odds)}</Text>
         <Text style={styles.cardMeta}>
           {slip.combined_odds.toFixed(2)}x · {slip.slip_date}
         </Text>
@@ -178,7 +188,8 @@ function SlipCard({ slip, labels }: { slip: Slip; labels: Map<number, MatchLabel
       })}
       <Text style={styles.fine}>
         Model probability this slip lands: {Math.round(slip.model_prob * 100)}% · that it
-        doesn&apos;t: {Math.round((1 - slip.model_prob) * 100)}%
+        doesn&apos;t: {Math.round((1 - slip.model_prob) * 100)}% · a slip like this{' '}
+        {landsText(slip.model_prob)}
       </Text>
     </View>
   )

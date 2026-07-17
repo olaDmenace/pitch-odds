@@ -10,7 +10,23 @@ import CopySlipButton from '@/components/CopySlipButton'
 export const metadata: Metadata = {
   title: 'Daily Slips',
   description:
-    'Accumulator slips at 5, 10 and 20 combined odds built from the model’s most confident calls — with the honest probability of the whole slip landing, and every slip settled publicly.',
+    'Free daily accumulator slips at 5, 10 and 20 combined odds, plus The Banker — a short, high-probability slip for members. Every slip carries its honest probability and settles publicly.',
+}
+
+// Banker (2) first — the headline product — then the free targets, best-available last.
+const TIER_ORDER: Record<number, number> = { 2: 0, 5: 1, 10: 2, 20: 3, 0: 4 }
+
+function slipTitle(target: number): string {
+  if (target === 2) return 'The Banker'
+  return target ? `${target}-odds slip` : 'Best of the day'
+}
+
+// People feel frequencies, not percentages.
+function landsText(p: number): string {
+  if (p >= 0.55) return `lands about ${Math.round(p * 7)} days a week`
+  if (p >= 0.45) return 'lands about every other day'
+  if (p > 0) return `lands about 1 day in ${Math.max(2, Math.round(1 / p))}`
+  return 'practically never lands'
 }
 
 type SlipLeg = {
@@ -83,7 +99,8 @@ function legLabel(leg: SlipLeg, label: MatchLabel | undefined): string {
 export default async function SlipsPage() {
   const pro = await isPro()
 
-  // Pending slips are RLS-gated to Pro members — this returns [] for everyone else.
+  // Pending free-tier slips are public; a pending Banker is RLS-gated to Pro members —
+  // the same query simply returns one more row for them.
   const authed = await supabaseAuth()
   const { data: pendingRows } = await authed
     .from('daily_slips')
@@ -102,7 +119,9 @@ export default async function SlipsPage() {
     .order('target_odds')
     .limit(90)
 
-  const pending = (pendingRows ?? []) as Slip[]
+  const pending = ((pendingRows ?? []) as Slip[]).sort(
+    (a, b) => (TIER_ORDER[a.target_odds] ?? 9) - (TIER_ORDER[b.target_odds] ?? 9)
+  )
   const settled = (settledRows ?? []) as Slip[]
   const labels = await matchLabels([...pending, ...settled])
 
@@ -113,40 +132,42 @@ export default async function SlipsPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-20 pt-11">
-      <div className="text-xs uppercase tracking-[0.18em] text-mut">Pro</div>
+      <div className="text-xs uppercase tracking-[0.18em] text-mut">Daily</div>
       <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">Daily Slips</h1>
       <p className="mt-1.5 max-w-[62ch] text-[15px] leading-relaxed text-mut">
-        Accumulators at <b className="text-ink">5, 10 and 20</b> combined bookmaker odds, built
-        only from the model&apos;s most confident calls of the day — never longshots picked to
-        inflate the number. Each slip shows the model&apos;s honest probability of the{' '}
-        <em>whole slip</em> landing, and every slip is settled publicly below: wins and losses
-        alike. Statistics and information — <b className="text-ink">not betting advice</b>.
+        <b className="text-ink">Free, every day:</b> accumulators at 5, 10 and 20 combined
+        bookmaker odds, built only from the model&apos;s most confident calls — never longshots
+        picked to inflate the number. <b className="text-ink">For members: The Banker</b> — a
+        short, high-probability slip built to land most days. Each slip shows the model&apos;s
+        honest probability of the <em>whole slip</em> landing, and every slip settles publicly
+        below: wins and losses alike. Statistics and information —{' '}
+        <b className="text-ink">not betting advice</b>.
       </p>
 
       <h2 className="mt-9 font-display text-xl font-extrabold">Today&apos;s slips</h2>
-      {pro ? (
-        pending.length === 0 ? (
-          <ThinSlateNote />
-        ) : (
-          <div className="mt-4 grid gap-4">
-            {pending.some((s) => s.target_odds === 0) && (
-              <p className="text-[14px] leading-relaxed text-mut">
-                Thin slate today — the usual 5/10/20 targets weren&apos;t honestly reachable, so
-                this is the <b className="text-ink">best slip the day allows</b>, at its real
-                combined odds. No slip gets padded with longshots to hit a number.
-              </p>
-            )}
-            {pending.map((s) => (
-              <SlipCard key={s.id} slip={s} labels={labels} />
-            ))}
-          </div>
-        )
+      {pending.length === 0 ? (
+        <ThinSlateNote />
       ) : (
-        <div className="mt-4 rounded-2xl border border-bd bg-surface px-5 py-6">
+        <div className="mt-4 grid gap-4">
+          {pending.some((s) => s.target_odds === 0) && (
+            <p className="text-[14px] leading-relaxed text-mut">
+              Thin slate today — the usual 5/10/20 targets weren&apos;t honestly reachable, so
+              this is the <b className="text-ink">best slip the day allows</b>, at its real
+              combined odds. No slip gets padded with longshots to hit a number.
+            </p>
+          )}
+          {pending.map((s) => (
+            <SlipCard key={s.id} slip={s} labels={labels} />
+          ))}
+        </div>
+      )}
+      {!pro && (
+        <div className="mt-4 rounded-2xl border border-home/30 bg-home/[0.05] px-5 py-5">
           <p className="text-[15px] leading-relaxed">
-            Today&apos;s 5, 10 and 20-odds slips are a <b>Pro</b> perk. The full history — every
-            win and every loss — stays public below, because a slip record you can&apos;t audit is
-            just another tipster channel.
+            <b className="font-display">The Banker</b> — today&apos;s short, high-probability slip
+            (two of the model&apos;s strongest calls, built to land most days) — is a{' '}
+            <b>Pro</b> perk. Its full record, wins and losses, is public below like everything
+            else: audit it before you pay for it.
           </p>
           <Link
             href="/account"
@@ -203,7 +224,7 @@ async function ThinSlateNote() {
 }
 
 function slipCopyText(slip: Slip, labels: Map<number, MatchLabel>): string {
-  const title = slip.target_odds ? `${slip.target_odds}-odds slip` : 'Best of the day'
+  const title = slipTitle(slip.target_odds)
   const legs = slip.legs.map((leg) => {
     const lb = labels.get(leg.match_id)
     return `• ${lb ? `${lb.home} v ${lb.away}` : `Match #${leg.match_id}`} — ${legLabel(leg, lb)} @${leg.book_odds.toFixed(2)} (model ${Math.round(leg.model_p * 100)}%)`
@@ -226,9 +247,12 @@ function SlipCard({ slip, labels }: { slip: Slip; labels: Map<number, MatchLabel
   return (
     <div className="rounded-2xl border border-bd bg-surface px-5 py-4">
       <div className="flex flex-wrap items-center gap-2">
-        <b className="font-display text-lg font-extrabold">
-          {slip.target_odds ? `${slip.target_odds}-odds slip` : 'Best of the day'}
-        </b>
+        <b className="font-display text-lg font-extrabold">{slipTitle(slip.target_odds)}</b>
+        {slip.target_odds === 2 && (
+          <span className="rounded-full border border-home/40 bg-home/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-home">
+            members
+          </span>
+        )}
         <span className="text-[13px] text-mut">
           {slip.combined_odds.toFixed(2)}x combined · {slip.slip_date}
         </span>
@@ -268,7 +292,8 @@ function SlipCard({ slip, labels }: { slip: Slip; labels: Map<number, MatchLabel
       </div>
       <p className="mt-3 border-t border-bd pt-3 text-[13px] leading-relaxed text-mut">
         Model probability this slip lands: <b className="font-display text-ink">{pct(slip.model_prob)}</b>{' '}
-        · probability it doesn&apos;t: <b className="font-display text-ink">{pct(1 - slip.model_prob)}</b>
+        · probability it doesn&apos;t: <b className="font-display text-ink">{pct(1 - slip.model_prob)}</b>{' '}
+        · a slip like this <b className="font-display text-ink">{landsText(slip.model_prob)}</b>
       </p>
     </div>
   )
