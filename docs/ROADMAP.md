@@ -138,11 +138,12 @@ on the website. Keeps Apple 3.1.1 / Play billing compliance trivial.
 - Fixtures/results provider migration to odds-api.io (drops the football-data dependency).
 - AFCON coverage when fixtures appear in the data.
 - Mobile: Team pages / follow management screen to match the web.
-- Head-to-head history section on match detail pages (from our own matches table — see §5
-  teardown, 2026-07-17).
-- Web team pages: form, upcoming fixtures with probabilities, per-team scored accuracy.
-- Kickoff countdown on fixtures + match pages.
-- Top scorers page per competition (football-data.org /scorers, free tier).
+- ~~Head-to-head on match pages / web team pages~~ — turned out to already exist (match-page
+  H2H + Form tabs; /team/[id] with per-team accuracy). Team pages gained a last-5 form strip
+  2026-07-17.
+- ~~Kickoff countdown~~ — shipped 2026-07-17 (match page, <48h to kickoff).
+- ~~Top scorers~~ — shipped 2026-07-17: /scorers (all 12 competitions, off-season fallback to
+  the finished season), daily refresh in the pipeline, table `top_scorers` (0025).
 
 ---
 

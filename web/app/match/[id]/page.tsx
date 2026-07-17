@@ -20,6 +20,7 @@ import ProbBar from '@/components/ProbBar'
 import Heatmap from '@/components/Heatmap'
 import MatchTabs from '@/components/MatchTabs'
 import LiveMatchPanel from '@/components/LiveMatchPanel'
+import Kickoff from '@/components/Kickoff'
 import TeamLogo from '@/components/TeamLogo'
 
 export const revalidate = 1800
@@ -150,6 +151,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
       <div className="rounded-2xl border border-bd bg-bg px-5 py-7 sm:rounded-3xl sm:px-8 sm:py-9">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs uppercase tracking-[0.18em] text-mut">{comp}</span>
+          <Kickoff utcDate={m.utc_date} />
           {lowConfidence && (
             <span className="inline-flex items-center rounded-full border border-away/40 bg-away/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-away-ink">
               low confidence

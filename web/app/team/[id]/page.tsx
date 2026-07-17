@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getCompetitions, getTeamFixtures, getTeams } from '@/lib/queries'
-import { lean1x2, leanText, pct } from '@/lib/format'
+import { lean1x2, leanText, outcomeChar, pct } from '@/lib/format'
 import type { Match, Team } from '@/lib/types'
 import TeamLogo from '@/components/TeamLogo'
 
@@ -48,6 +48,28 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
         <TeamLogo src={team.crest_url} name={team.name} size={34} />
         {team.name}
       </h1>
+
+      {data.form.length > 0 && (
+        <div className="mt-3 flex items-center gap-1.5">
+          <span className="mr-1 text-xs uppercase tracking-wider text-mut">Form</span>
+          {data.form.map((m, i) => {
+            const o = outcomeChar(teamId, m.home_team_id, m.home_goals ?? 0, m.away_goals ?? 0)
+            const bg = o === 'W' ? 'var(--home)' : o === 'D' ? 'var(--draw)' : 'var(--away)'
+            const color = o === 'W' ? 'var(--on-home)' : '#fff'
+            return (
+              <span
+                key={i}
+                title={`${m.home_goals}–${m.away_goals}`}
+                className="grid h-7 w-7 place-items-center rounded-md text-xs font-bold"
+                style={{ background: bg, color }}
+              >
+                {o}
+              </span>
+            )
+          })}
+          <span className="ml-1 text-xs text-mut">most recent first</span>
+        </div>
+      )}
 
       {total > 0 && (
         <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed text-mut">

@@ -80,3 +80,20 @@ def teams_from_matches(matches: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if team_id is not None and team_id not in by_id:
                 by_id[team_id] = team_to_row(team)
     return list(by_id.values())
+
+
+def scorer_to_row(scorer: dict[str, Any], competition_id: int, season_year: int) -> dict[str, Any]:
+    """Map one /competitions/{id}/scorers entry. Keyed on (competition, season, player
+    name) — the free tier has no transfer-stable player id worth keying on."""
+    player = scorer.get("player") or {}
+    team = scorer.get("team") or {}
+    return {
+        "competition_id": competition_id,
+        "season_year": season_year,
+        "player_name": player.get("name") or "?",
+        "team_id": team.get("id"),
+        "goals": scorer.get("goals") or 0,
+        "assists": scorer.get("assists"),
+        "penalties": scorer.get("penalties"),
+        "matches_played": scorer.get("playedMatches"),
+    }

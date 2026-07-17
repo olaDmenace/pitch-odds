@@ -444,6 +444,8 @@ export type TeamScore = {
 export type TeamFixturesData = {
   upcoming: { match: Match; pred: Prediction }[]
   results: { match: Match; score: TeamScore }[]
+  /** Last five finished matches (any competition, predicted or not) — the form strip. */
+  form: Match[]
 }
 
 // A team's upcoming fixtures (with their latest prediction) and recently resolved matches (with the
@@ -481,6 +483,7 @@ export const getTeamFixtures = cache(async (teamId: number): Promise<TeamFixture
     results: finishedMatches
       .filter((m) => scoreByMatch.has(m.id))
       .map((m) => ({ match: m, score: scoreByMatch.get(m.id)! })),
+    form: finishedMatches.slice(0, 5),
   }
 })
 
@@ -544,3 +547,43 @@ export const getMatchWithPrediction = cache(
     return { match: match as Match, pred: preds[0] as Prediction }
   }
 )
+
+export type ScorerRow = {
+  competition_id: number
+  season_year: number
+  player_name: string
+  team_id: number | null
+  goals: number
+  assists: number | null
+  penalties: number | null
+  matches_played: number | null
+}
+
+// Top scorers, latest available season per competition (off-season leagues carry the
+// season just finished until the new one starts scoring).
+export const getTopScorers = cache(async (): Promise<Map<number, ScorerRow[]>> => {
+  const db = supabase()
+  const rows = await pageAll<ScorerRow>((from, to) =>
+    db
+      .from('top_scorers')
+      .select('competition_id, season_year, player_name, team_id, goals, assists, penalties, matches_played')
+      .order('goals', { ascending: false })
+      .range(from, to)
+  )
+  const latestSeason = new Map<number, number>()
+  for (const r of rows) {
+    const cur = latestSeason.get(r.competition_id)
+    if (cur === undefined || r.season_year > cur) latestSeason.set(r.competition_id, r.season_year)
+  }
+  const byComp = new Map<number, ScorerRow[]>()
+  for (const r of rows) {
+    if (r.season_year !== latestSeason.get(r.competition_id)) continue
+    const list = byComp.get(r.competition_id) ?? []
+    list.push(r)
+    byComp.set(r.competition_id, list)
+  }
+  for (const list of byComp.values()) {
+    list.sort((a, b) => b.goals - a.goals || (b.assists ?? 0) - (a.assists ?? 0))
+  }
+  return byComp
+})
