@@ -4,10 +4,17 @@ name: live
 # Deliberately tiny — one Supabase query decides whether any match is near its live window;
 # most runs exit in seconds without calling football-data at all. When matches ARE live it
 # makes a single throttled /v4/matches?ids= request and updates live_state / live_probs.
+#
+# The tick also CLOSES matches it sees reach FINISHED (status/score/winner into `matches`),
+# then runs scoring, slip settlement, and the Telegram result posts right here — so results
+# land within one tick of full time instead of waiting for the hourly refresh. GitHub's cron
+# is best-effort (observed 2026-07-16: the hourly refresh skipped entirely and this schedule
+# was throttled to ~hourly); the offset minutes below avoid the congested :00/:10 slots, and
+# every step is windowed/idempotent so whatever ticks DO fire each do the full job.
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "3-59/10 * * * *" # :03 :13 :23 ... — off the congested default slots
   workflow_dispatch:
 
 concurrency:
@@ -17,7 +24,7 @@ concurrency:
 jobs:
   tick:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: model
@@ -33,5 +40,22 @@ jobs:
           enable-cache: true
       - name: Install dependencies
         run: uv sync
-      - name: Live tick
+      - name: Live tick (updates live view; closes finished matches)
         run: uv run python scripts/live_tick.py
+      # The steps below are cheap no-ops unless the tick just closed something: scoring only
+      # queries unscored finished matches, settlement only pending slips, and the Telegram
+      # posters only newly-scored/settled rows inside their window.
+      - name: Score newly-resolved predictions
+        run: uv run python scripts/score_predictions.py || echo "scoring failed; hourly refresh will retry"
+      - name: Settle Daily Slips
+        run: uv run python scripts/build_slips.py settle || echo "slips settle failed; continuing"
+      - name: Results vs prediction to the Telegram channel
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          SITE_URL: https://pitchodds.app
+        run: uv run python scripts/post_telegram.py results || echo "telegram results failed; continuing"
+      - name: Slip results to the public Telegram channel
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          SITE_URL: https://pitchodds.app
+        run: uv run python scripts/post_telegram.py slips_results || echo "slip results post failed; continuing"

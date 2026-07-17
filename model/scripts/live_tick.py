@@ -8,8 +8,12 @@ touching football-data at all — which is the normal case most of the day. Othe
 throttled /v4/matches?ids= request refreshes status + score, written to live_state (public)
 and the conditioned model probabilities to live_probs (Pro-only via RLS).
 
-The matches table itself stays owned by the full ingest (results, scoring); this job only
-maintains the ephemeral live view.
+The matches table stays owned by the full ingest with one deliberate exception: when a
+watched match reaches FINISHED, this job writes the final status/score/winner immediately.
+GitHub's best-effort cron can delay the hourly refresh by an hour or more (observed
+2026-07-16: the midnight tick skipped entirely, leaving finished matches IN_PLAY), and this
+job already holds the authoritative payload — closing the match here means scoring and slip
+settlement can run on the very next step instead of waiting for a cron that may not come.
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ from pitchodds.config import Settings
 from pitchodds.db import make_client, upsert
 from pitchodds.ingest.client import FootballDataClient
 from pitchodds.inplay import estimate_minute, inplay_1x2
+from pitchodds.live import finished_match_rows
 
 logger = logging.getLogger("pitchodds.live")
 
@@ -79,6 +84,7 @@ def main() -> None:
     for p in preds:
         latest.setdefault(p["match_id"], p)
 
+    closed = finished_match_rows(live)
     states, probs = [], []
     for m in live:
         status = m["status"]
@@ -113,6 +119,9 @@ def main() -> None:
 
     upsert(db, "live_state", states, on_conflict="match_id")
     upsert(db, "live_probs", probs, on_conflict="match_id")
+    if closed:
+        upsert(db, "matches", closed, on_conflict="id")
+        logger.info("Closed %d finished match(es): %s", len(closed), [c["id"] for c in closed])
     n_live = sum(1 for s in states if s["status"] in LIVE_STATUSES)
     logger.info(
         "Updated %d matches (%d in play, %d with live probabilities).",
