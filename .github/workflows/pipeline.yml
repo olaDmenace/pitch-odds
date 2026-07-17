@@ -214,6 +214,9 @@ jobs:
     if: github.event.schedule == '37 * * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      actions: write # self-heal step dispatches the full pipeline when the daily cron skips
+      contents: read
     defaults:
       run:
         working-directory: model
@@ -254,6 +257,24 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           SITE_URL: https://pitchodds.app
         run: uv run python scripts/post_telegram.py kickoff || echo "telegram kickoff failed; continuing"
+
+      # Self-heal: GitHub's cron is best-effort and has skipped the daily run outright
+      # (observed 2026-07-17 — no predictions, no slips until manually dispatched). If it's
+      # past 08:00 UTC and no prediction has been written today, the daily never fired:
+      # dispatch the full pipeline. Bounded: the dispatched run writes predictions, so at
+      # most one heal per hour until it succeeds.
+      - name: Self-heal a skipped daily run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$(date -u +%H)" -ge 8 ] || { echo "Before 08:00 UTC — daily may still fire."; exit 0; }
+          ran=$(uv run python scripts/check_daily_ran.py | tail -1)
+          if [ "$ran" = "0" ]; then
+            echo "No predictions written today — the daily cron skipped. Dispatching the full pipeline."
+            gh workflow run pipeline.yml --ref main --repo "$GITHUB_REPOSITORY"
+          else
+            echo "Daily run already happened today."
+          fi
       - name: Refresh the site (optional Vercel deploy hook)
         env:
           HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
