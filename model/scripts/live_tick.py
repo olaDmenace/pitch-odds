@@ -25,7 +25,7 @@ from pitchodds.config import Settings
 from pitchodds.db import make_client, upsert
 from pitchodds.ingest.client import FootballDataClient
 from pitchodds.inplay import estimate_minute, inplay_1x2
-from pitchodds.live import finished_match_rows
+from pitchodds.live import final_state_rows, finished_match_rows
 
 logger = logging.getLogger("pitchodds.live")
 
@@ -41,6 +41,40 @@ def _score(m: dict) -> tuple[int, int]:
     return int(home or 0), int(away or 0)
 
 
+def _sweep_stale(db, now: datetime) -> None:
+    """Close any live_state row whose match the `matches` table already knows is FINISHED.
+
+    Runs every tick, before the window check, so a final tick that never fired (GitHub cron
+    skip) can't leave a match frozen "in play" in the live view. Cheap: live_state only ever
+    holds the handful of matches recent ticks touched."""
+    rows = (
+        db.table("live_state")
+        .select("match_id")
+        .neq("status", "FINISHED")
+        .limit(100)
+        .execute()
+        .data
+    )
+    if not rows:
+        return
+    finished = (
+        db.table("matches")
+        .select("id, home_goals, away_goals")
+        .in_("id", [r["match_id"] for r in rows])
+        .eq("status", "FINISHED")
+        .execute()
+        .data
+    )
+    updates = final_state_rows(finished, now.isoformat())
+    if updates:
+        upsert(db, "live_state", updates, on_conflict="match_id")
+        logger.info(
+            "Swept %d stale live_state row(s) to FINISHED: %s",
+            len(updates),
+            [u["match_id"] for u in updates],
+        )
+
+
 def main() -> None:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -49,6 +83,7 @@ def main() -> None:
     db = make_client(settings)
 
     now = datetime.now(UTC)
+    _sweep_stale(db, now)
     window = (
         db.table("matches")
         .select("id, utc_date, status")

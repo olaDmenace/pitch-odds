@@ -58,3 +58,28 @@ class TestFinishedMatchRows:
         assert rows == [
             {"id": 9, "status": "FINISHED", "home_goals": None, "away_goals": None, "winner": None}
         ]
+
+
+class TestFinalStateRows:
+    def test_finished_matches_become_final_live_state_rows(self):
+        from pitchodds.live import final_state_rows
+
+        rows = final_state_rows(
+            [{"id": 554921, "home_goals": 2, "away_goals": 1}], "2026-07-17T04:00:00+00:00"
+        )
+        assert rows == [
+            {
+                "match_id": 554921,
+                "status": "FINISHED",
+                "minute_est": None,
+                "home_goals": 2,
+                "away_goals": 1,
+                "updated_at": "2026-07-17T04:00:00+00:00",
+            }
+        ]
+
+    def test_null_goals_default_to_zero_not_crash(self):
+        from pitchodds.live import final_state_rows
+
+        rows = final_state_rows([{"id": 9, "home_goals": None, "away_goals": None}], "t")
+        assert rows[0]["home_goals"] == 0 and rows[0]["away_goals"] == 0

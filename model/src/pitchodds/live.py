@@ -12,6 +12,25 @@ from __future__ import annotations
 from typing import Any
 
 
+def final_state_rows(finished_matches: list[dict[str, Any]], now_iso: str) -> list[dict[str, Any]]:
+    """live_state closure rows for matches the `matches` table says are FINISHED.
+
+    The sweep behind this exists because a skipped tick otherwise leaves a match frozen
+    "in play" in the live view forever (observed 2026-07-17: two matches finished 2-1 and
+    1-0 still showing IN_PLAY from a 23:43 tick)."""
+    return [
+        {
+            "match_id": m["id"],
+            "status": "FINISHED",
+            "minute_est": None,
+            "home_goals": m.get("home_goals") or 0,
+            "away_goals": m.get("away_goals") or 0,
+            "updated_at": now_iso,
+        }
+        for m in finished_matches
+    ]
+
+
 def finished_match_rows(matches: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Partial `matches` upsert rows for every FINISHED match in a v4 payload."""
     rows = []
