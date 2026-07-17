@@ -138,6 +138,11 @@ on the website. Keeps Apple 3.1.1 / Play billing compliance trivial.
 - Fixtures/results provider migration to odds-api.io (drops the football-data dependency).
 - AFCON coverage when fixtures appear in the data.
 - Mobile: Team pages / follow management screen to match the web.
+- Head-to-head history section on match detail pages (from our own matches table — see §5
+  teardown, 2026-07-17).
+- Web team pages: form, upcoming fixtures with probabilities, per-team scored accuracy.
+- Kickoff countdown on fixtures + match pages.
+- Top scorers page per competition (football-data.org /scorers, free tier).
 
 ---
 
@@ -149,3 +154,31 @@ differentiator in a market of tipsters. Adopted ideas from them are in §1; thei
 affiliate, and template-financial suggestions are addressed in §3. Their revenue forecasts
 assumed funded-team economics; our actual break-even is ~17 Pro subscribers/month, which is
 the number that matters.
+
+### Competitor teardown: worldcup-polymarket-win (reviewed 2026-07-17)
+
+github.com/yomislight/worldcup-polymarket-win — a World Cup site aggregating Polymarket
+prices with an Elo-based model and LLM-generated "independent pricing". Notably deployed as
+`pitchodds.sonic980828.workers.dev` (our brand name; created after pitchodds.app launched).
+
+**Adopted from it** (real strengths, rebuilt on our data, queued in §4):
+- **Head-to-head history on match detail** — computed from our own `matches` table (we hold
+  multi-season history for model fitting), zero extra API cost.
+- **Web team pages** (`/team/[id]`) — recent form badges, upcoming fixtures with our
+  probabilities, our per-team scored accuracy. Static/SEO-friendly. Extends the queued
+  mobile team-pages item.
+- **Kickoff countdowns** on fixtures/match pages — small engagement win.
+- **Top-scorers page per competition** — football-data.org `/scorers` is in our free tier;
+  real data, good SEO surface.
+
+**Monitored, not adopted:** prediction-market (Polymarket Gamma API, free/keyless) as an
+additional public benchmark next to the de-vigged bookmaker line on the calibration page —
+only if club-football coverage materialises; scrolling odds ticker — only if it can be done
+without reading as a trading terminal.
+
+**Rejected (already covered by §3):** their core is a value-bet scanner — "buy YES/NO" trade
+recommendations on ±2% edges, LLM-invented probabilities (MiniMax prices matches directly),
+hand-tuned Elo constants, fabricated player ratings, and an accuracy stat computed with
+hindsight (their "recent form" factors use post-hoc data — the leakage our time-series rule
+exists to prevent). Nothing in their model layer beats Dixon–Coles with walk-forward
+evaluation.
