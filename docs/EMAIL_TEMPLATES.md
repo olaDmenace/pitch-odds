@@ -41,9 +41,14 @@ keep them exactly as written.
     </div>
     <h1 style="color:#f4f4ef;font-size:20px;font-weight:800;margin:24px 0 8px;">Confirm your email</h1>
     <p style="color:#9a9a93;font-size:14px;line-height:22px;margin:0 0 24px;">
-      One click and you're in — calibrated football probabilities, the reasoning behind them,
-      and a track record that includes every miss.
+      Calibrated football probabilities, the reasoning behind them, and a track record that
+      includes every miss.
     </p>
+    <p style="color:#9a9a93;font-size:13px;margin:0 0 6px;">Signing up in the mobile app? Enter this code:</p>
+    <div style="background:#1b1b19;border:1px solid #2a2a27;border-radius:12px;padding:14px;text-align:center;">
+      <span style="color:#c6f135;font-size:26px;font-weight:800;letter-spacing:8px;">{{ .Token }}</span>
+    </div>
+    <p style="color:#9a9a93;font-size:13px;margin:20px 0 6px;">On the website? One click and you're in:</p>
     <a href="{{ .ConfirmationURL }}"
        style="display:inline-block;background:#c6f135;color:#000000;font-size:14px;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:999px;">
       Confirm my account
@@ -74,17 +79,15 @@ keep them exactly as written.
       Pitch<span style="color:#c6f135;">Odds</span>
     </div>
     <h1 style="color:#f4f4ef;font-size:20px;font-weight:800;margin:24px 0 8px;">Sign in to PitchOdds</h1>
-    <p style="color:#9a9a93;font-size:14px;line-height:22px;margin:0 0 24px;">
-      Use the button on the web, or type the code into the app.
-    </p>
+    <p style="color:#9a9a93;font-size:13px;margin:0 0 6px;">Signing in on the mobile app? Enter this code:</p>
+    <div style="background:#1b1b19;border:1px solid #2a2a27;border-radius:12px;padding:14px;text-align:center;">
+      <span style="color:#c6f135;font-size:26px;font-weight:800;letter-spacing:8px;">{{ .Token }}</span>
+    </div>
+    <p style="color:#9a9a93;font-size:13px;margin:20px 0 6px;">On the website? One click:</p>
     <a href="{{ .ConfirmationURL }}"
        style="display:inline-block;background:#c6f135;color:#000000;font-size:14px;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:999px;">
       Sign me in
     </a>
-    <p style="color:#9a9a93;font-size:13px;margin:24px 0 6px;">Your one-time code (for the mobile app):</p>
-    <div style="background:#1b1b19;border:1px solid #2a2a27;border-radius:12px;padding:14px;text-align:center;">
-      <span style="color:#c6f135;font-size:26px;font-weight:800;letter-spacing:8px;">{{ .Token }}</span>
-    </div>
     <p style="color:#9a9a93;font-size:12px;line-height:18px;margin:16px 0 0;">
       This link and code expire shortly and can be used once.
     </p>

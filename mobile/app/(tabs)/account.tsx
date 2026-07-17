@@ -88,6 +88,19 @@ function SignIn() {
         </>
       ) : (
         <>
+          {/* The back affordance sits ABOVE the input, not below it — below the input it
+              hides under the keyboard and the screen feels like a dead end (real tester
+              feedback: "users can't navigate away from that page"). */}
+          <Pressable
+            onPress={() => {
+              setCode('')
+              setMsg(null)
+              setStage('email')
+            }}
+            style={styles.backRow}
+          >
+            <Text style={styles.backText}>← Back</Text>
+          </Pressable>
           <Text style={styles.label}>Enter the one-time code we emailed to {email.trim()}</Text>
           <TextInput
             value={code}
@@ -98,13 +111,17 @@ function SignIn() {
             // Supabase's OTP length is a project setting (currently 8; 6–10 possible) — never
             // hard-cap the input at one length, or valid codes become untypeable.
             maxLength={10}
+            returnKeyType="done"
+            onSubmitEditing={() => {
+              if (!busy && code.trim().length >= 6) verify()
+            }}
             style={[styles.input, styles.codeInput]}
           />
           <Pressable style={styles.cta} disabled={busy || code.trim().length < 6} onPress={verify}>
             <Text style={styles.ctaText}>{busy ? 'Checking…' : 'Sign in'}</Text>
           </Pressable>
-          <Pressable onPress={() => setStage('email')}>
-            <Text style={styles.dimLink}>Use a different email</Text>
+          <Pressable disabled={busy} onPress={sendCode}>
+            <Text style={styles.dimLink}>Resend the code</Text>
           </Pressable>
         </>
       )}
@@ -206,6 +223,8 @@ const styles = StyleSheet.create({
   cta: { backgroundColor: T.home, borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
   ctaText: { color: '#000', fontSize: 15, fontWeight: '800' },
   dimLink: { color: T.mut, fontSize: 13, textAlign: 'center', marginTop: 4 },
+  backRow: { alignSelf: 'flex-start', paddingVertical: 2, paddingRight: 12 },
+  backText: { color: T.home, fontSize: 14, fontWeight: '700' },
   err: { color: T.away, fontSize: 13 },
   email: { color: T.ink, fontSize: 16, fontWeight: '700' },
   status: { fontSize: 14, fontWeight: '800', marginTop: 2 },
