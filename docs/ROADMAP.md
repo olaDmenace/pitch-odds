@@ -43,6 +43,18 @@ bet of the day".
   gambling framing throughout; this feature must make people bet *less* badly, not more.
 - **Cost:** no new APIs. Significant build — phase after launch traction.
 
+### 1.3b The Banker + slips access flip — shipped 2026-07-17
+
+The answer to "why pay for a slip that loses most days?" — not by lying about
+probabilities, but by adding the tier whose honest win chance sits ABOVE a coin flip.
+**The Banker** (target_odds=2): exactly two legs at ≥72% model probability each, short
+odds, lands most days; skipped (never diluted) when the slate lacks two legs that strong.
+Access model flipped with it: the 5/10/20/best-available slips became **free** (daily
+habit, top of funnel; also dropped in the public Telegram channel via `slips_free`), the
+pending Banker is **Pro-only** (RLS, migration 0026), and every settled slip of every
+tier stays public — the Banker's own record is the ad. Frequency wording ("lands about
+4 days a week") joins percentages on every slip card, web and mobile.
+
 ### 1.4 Copy-friendly slips (action-friction reducer)
 One-tap "Copy slip" on Daily Slips and the Mix: clean text with legs, markets and odds, ready
 to rebuild at any bookmaker. The honest ceiling of "help users act": we never touch the
