@@ -75,7 +75,8 @@ export default function LiveMatchPanel({
           <ProbBar home={probs.p_home} draw={probs.p_draw} away={probs.p_away} />
           <p className="mt-2 text-xs leading-relaxed text-mut">
             In-play probabilities — the pre-match model conditioned on the current score and an
-            estimated minute. Beta. Not betting advice.
+            estimated minute. Scores refresh on a batch tick and can lag the pitch by several
+            minutes. Beta. Not betting advice.
           </p>
         </div>
       ) : !pro ? (
