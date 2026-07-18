@@ -13,12 +13,22 @@ type Member = {
 }
 type Finance = { members: number; activePro: number; estMonthlyNgn: number; passes: number }
 
+type Tier = 'all' | 'pro' | 'free' | 'admin'
+const PAGE_SIZE = 15
+
+const isLive = (m: Member) =>
+  (m.status === 'active' || m.status === 'trialing') &&
+  (!m.until || new Date(m.until) >= new Date(new Date().toDateString()))
+
 // Admin: every member with their subscription state, manual grant/revoke, and the money
 // summary. All mutations go through the admin-guarded API route (service role stays server-side).
 export default function AdminMembers() {
   const [members, setMembers] = useState<Member[] | null>(null)
   const [finance, setFinance] = useState<Finance | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [q, setQ] = useState('')
+  const [tier, setTier] = useState<Tier>('all')
+  const [page, setPage] = useState(1)
 
   const load = useCallback(async () => {
     const res = await fetch('/api/admin/members')
@@ -55,6 +65,34 @@ export default function AdminMembers() {
             <Stat label="Passes live" value={String(finance.passes)} />
           </div>
         )}
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <input
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value)
+              setPage(1)
+            }}
+            placeholder="Search email or id…"
+            className="min-w-[200px] flex-1 rounded-lg border border-bd bg-bg px-3 py-1.5 text-[13px] outline-none transition focus:border-home"
+          />
+          <div className="inline-flex overflow-hidden rounded-lg border border-bd">
+            {(['all', 'pro', 'free', 'admin'] as Tier[]).map((t, i) => (
+              <button
+                key={t}
+                aria-pressed={tier === t}
+                onClick={() => {
+                  setTier(t)
+                  setPage(1)
+                }}
+                className={`whitespace-nowrap px-2.5 py-1 text-[12px] capitalize transition ${i > 0 ? 'border-l border-bd' : ''} ${
+                  tier === t ? 'bg-home font-semibold text-on-home' : 'bg-surface text-mut hover:text-ink'
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
         {members === null ? (
           <p className="mt-4 text-[13px] text-mut">Loading members…</p>
         ) : (
@@ -69,10 +107,8 @@ export default function AdminMembers() {
                 </tr>
               </thead>
               <tbody>
-                {members.map((m) => {
-                  const live =
-                    (m.status === 'active' || m.status === 'trialing') &&
-                    (!m.until || new Date(m.until) >= new Date(new Date().toDateString()))
+                {pageRows(members, q, tier, page).map((m) => {
+                  const live = isLive(m)
                   return (
                     <tr key={m.id} className="border-t border-bd">
                       <td className="max-w-[220px] truncate py-2 pr-3">
@@ -112,6 +148,11 @@ export default function AdminMembers() {
                 })}
               </tbody>
             </table>
+            <Pager
+              total={filterMembers(members, q, tier).length}
+              page={page}
+              onGo={setPage}
+            />
           </div>
         )}
         <p className="mt-3 text-[11px] text-mut">
@@ -119,6 +160,53 @@ export default function AdminMembers() {
           leaves them alone. Referral commissions are in the ledger below.
         </p>
       </div>
+    </div>
+  )
+}
+
+function filterMembers(members: Member[], q: string, tier: Tier): Member[] {
+  const needle = q.trim().toLowerCase()
+  return members.filter((m) => {
+    if (needle && !(m.email ?? '').toLowerCase().includes(needle) && !m.id.startsWith(needle)) {
+      return false
+    }
+    if (tier === 'admin') return m.role === 'admin'
+    if (tier === 'pro') return isLive(m) || m.role === 'admin'
+    if (tier === 'free') return !isLive(m) && m.role !== 'admin'
+    return true
+  })
+}
+
+function pageRows(members: Member[], q: string, tier: Tier, page: number): Member[] {
+  return filterMembers(members, q, tier).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+}
+
+function Pager({ total, page, onGo }: { total: number; page: number; onGo: (p: number) => void }) {
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  if (pages <= 1) {
+    return <p className="mt-2 text-[11px] text-mut">{total} member{total === 1 ? '' : 's'}</p>
+  }
+  return (
+    <div className="mt-3 flex items-center justify-between text-[12px]">
+      <span className="text-mut">
+        {total} member{total === 1 ? '' : 's'} · page {page} of {pages}
+      </span>
+      <span className="flex gap-1.5">
+        <button
+          onClick={() => onGo(page - 1)}
+          disabled={page <= 1}
+          className="rounded-lg border border-bd bg-bg px-2.5 py-1 transition enabled:hover:text-ink disabled:opacity-40"
+        >
+          Prev
+        </button>
+        <button
+          onClick={() => onGo(page + 1)}
+          disabled={page >= pages}
+          className="rounded-lg border border-bd bg-bg px-2.5 py-1 transition enabled:hover:text-ink disabled:opacity-40"
+        >
+          Next
+        </button>
+      </span>
     </div>
   )
 }
