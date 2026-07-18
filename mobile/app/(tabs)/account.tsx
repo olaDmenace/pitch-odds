@@ -3,7 +3,7 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, Vie
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import type { Session } from '@supabase/supabase-js'
-import { registerForPush } from '../../lib/push'
+import { pushEnabled, registerForPush, unregisterPush } from '../../lib/push'
 import { supabase } from '../../lib/supabaseMobile'
 import { T } from '../../lib/theme'
 
@@ -133,6 +133,8 @@ function SignIn() {
 function SignedIn({ email }: { email: string }) {
   const [pro, setPro] = useState<boolean | null>(null)
   const [until, setUntil] = useState<string | null>(null)
+  const [notif, setNotif] = useState<boolean | null>(null)
+  const [notifBusy, setNotifBusy] = useState(false)
 
   useEffect(() => {
     supabase.rpc('is_pro').then(({ data }) => setPro(data === true))
@@ -142,7 +144,18 @@ function SignedIn({ email }: { email: string }) {
       .eq('plan_id', 'pro')
       .maybeSingle()
       .then(({ data }) => setUntil(data?.current_period_end?.slice(0, 10) ?? null))
+    pushEnabled().then(setNotif)
   }, [])
+
+  const toggleNotifications = async () => {
+    setNotifBusy(true)
+    const ok = notif ? await unregisterPush() : await registerForPush()
+    if (ok) setNotif(!notif)
+    setNotifBusy(false)
+    Haptics.notificationAsync(
+      ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error
+    )
+  }
 
   return (
     <View style={{ gap: 12 }}>
@@ -161,16 +174,25 @@ function SignedIn({ email }: { email: string }) {
         )}
       </View>
       <Pressable
-        style={styles.cta}
-        onPress={async () => {
-          const ok = await registerForPush()
-          Haptics.notificationAsync(
-            ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error
-          )
-        }}
+        style={[notif ? styles.signOut : styles.cta, notifBusy && { opacity: 0.6 }]}
+        disabled={notifBusy || notif === null}
+        onPress={toggleNotifications}
       >
-        <Text style={styles.ctaText}>Enable notifications</Text>
+        <Text style={notif ? styles.signOutText : styles.ctaText}>
+          {notif === null
+            ? '…'
+            : notifBusy
+              ? 'Working…'
+              : notif
+                ? 'Disable notifications'
+                : 'Enable notifications'}
+        </Text>
       </Pressable>
+      {notif && (
+        <Text style={styles.fine}>
+          Notifications on ✓ — daily digest ping, plus kickoff alerts for teams you follow.
+        </Text>
+      )}
       <Pressable
         style={styles.signOut}
         onPress={async () => {

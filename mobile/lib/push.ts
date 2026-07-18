@@ -1,7 +1,34 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Device from 'expo-device'
 import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
 import { supabase } from './supabaseMobile'
+
+const ENABLED_FLAG = 'pitchodds.push.enabled'
+
+// Is this device currently registered? Local flag (set on successful registration) cross-checked
+// against the OS permission, so revoking permission in Settings reads as disabled here too.
+export async function pushEnabled(): Promise<boolean> {
+  try {
+    if ((await AsyncStorage.getItem(ENABLED_FLAG)) !== '1') return false
+    const { status } = await Notifications.getPermissionsAsync()
+    return status === 'granted'
+  } catch {
+    return false
+  }
+}
+
+// "Disable notifications": remove this device's token so the pipeline stops sending to it.
+export async function unregisterPush(): Promise<boolean> {
+  try {
+    const token = (await Notifications.getExpoPushTokenAsync()).data
+    await supabase.from('push_tokens').delete().eq('token', token)
+    await AsyncStorage.removeItem(ENABLED_FLAG)
+    return true
+  } catch {
+    return false
+  }
+}
 
 // Register this device for push: ask permission, fetch the Expo token, store it in push_tokens
 // (works signed-out for the daily digest; ties to the profile when signed in so followed-team
@@ -34,6 +61,7 @@ export async function registerForPush(): Promise<boolean> {
     if (error) {
       await supabase.from('push_tokens').update({ profile_id: user?.id ?? null }).eq('token', token)
     }
+    await AsyncStorage.setItem(ENABLED_FLAG, '1')
     return true
   } catch {
     return false

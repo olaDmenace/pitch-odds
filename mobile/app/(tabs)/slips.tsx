@@ -81,6 +81,7 @@ export default function Slips() {
                   <Text style={{ fontWeight: '800' }}>The Banker</Text> — the short,
                   high-probability slip built to land most days — is a members&apos; perk. Its
                   record, wins and losses, stays public below: audit it before you trust it.
+                  Membership is managed from your account on the website.
                 </Text>
               </View>
             )}

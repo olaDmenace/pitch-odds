@@ -94,6 +94,28 @@ def main() -> None:
         .execute()
         .data
     )
+    # Laggards: unfinished matches whose kickoff already left the live window. A match that
+    # ends during a cron gap would otherwise escape forever (observed 2026-07-18: two 23:00
+    # kickoffs finished at ~00:50 in a scheduler gap, still IN_PLAY at 03:40). Keep them on
+    # the radar for 12h — the daily ingest covers anything older.
+    laggards = (
+        db.table("matches")
+        .select("id, utc_date, status")
+        .gte("utc_date", (now - timedelta(hours=12)).isoformat())
+        .lt("utc_date", (now - timedelta(hours=3)).isoformat())
+        .neq("status", "FINISHED")
+        .lte("utc_date", now.isoformat())
+        .limit(50)
+        .execute()
+        .data
+    )
+    if laggards:
+        logger.info(
+            "%d laggard match(es) past the live window still unresolved: %s",
+            len(laggards),
+            [m["id"] for m in laggards],
+        )
+        window = window + [m for m in laggards if m["id"] not in {w["id"] for w in window}]
     if not window:
         logger.info("No matches in the live window — nothing to do.")
         return
