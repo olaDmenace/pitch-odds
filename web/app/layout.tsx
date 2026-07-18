@@ -44,11 +44,40 @@ export const metadata: Metadata = {
 // app to render dynamically — so pages stay ISR-cacheable instead of refetching every visit.
 const themeScript = `try{var m=document.cookie.match(/(?:^|; )theme=(dark|light)/);document.documentElement.dataset.theme=m?m[1]:'dark'}catch(e){}`
 
+// Brand entity for Google: ties the name "PitchOdds" to this domain (the main lever for
+// ranking on the brand term itself) and links the profiles that corroborate it.
+const orgJsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#org`,
+      name: 'PitchOdds',
+      url: SITE_URL,
+      logo: `${SITE_URL}/icon.svg`,
+      description: DESCRIPTION,
+      sameAs: ['https://telegram.me/pitchOddsPredictions'],
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#site`,
+      name: 'PitchOdds',
+      alternateName: 'Pitch Odds',
+      url: SITE_URL,
+      publisher: { '@id': `${SITE_URL}/#org` },
+    },
+  ],
+}
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning className={`${bricolage.variable} ${spaceGrotesk.variable}`}>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
+        />
         <TopBar />
         <main className="anim-page">{children}</main>
         <footer className="mx-auto max-w-3xl px-4 py-12 text-center text-[13px] text-mut">
