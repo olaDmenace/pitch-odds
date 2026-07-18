@@ -56,32 +56,34 @@ export default function Slips() {
           <View style={{ gap: 10 }}>
             <Text style={styles.h1}>Daily Slips</Text>
             <Text style={styles.sub}>
-              Free daily accumulators at 5, 10 and 20 combined odds from the model&apos;s most
-              confident calls — plus The Banker, a short, high-probability slip for members.
-              Every slip carries its honest probability and settles publicly. Never betting
+              Daily accumulators at 5, 10 and 20 combined odds from our most confident calls —
+              plus The Banker, the short, high-probability slip built to land most days.
+              Members see them before kickoff; every slip settles publicly below. Never betting
               advice.
             </Text>
 
             <Text style={styles.h2}>Today</Text>
-            {pending.length === 0 ? (
-              <Text style={styles.dim}>
-                No open slips right now — they build each morning when the slate has both
-                predictions and bookmaker odds.
-              </Text>
+            {pro ? (
+              pending.length === 0 ? (
+                <Text style={styles.dim}>
+                  No open slips right now — they build each morning when the slate has both
+                  predictions and bookmaker odds.
+                </Text>
+              ) : (
+                <View style={{ gap: 10 }}>
+                  {pending.map((s) => (
+                    <SlipCard key={s.id} slip={s} labels={labels} />
+                  ))}
+                </View>
+              )
             ) : (
-              <View style={{ gap: 10 }}>
-                {pending.map((s) => (
-                  <SlipCard key={s.id} slip={s} labels={labels} />
-                ))}
-              </View>
-            )}
-            {!pro && (
               <View style={styles.teaser}>
                 <Text style={styles.body}>
-                  <Text style={{ fontWeight: '800' }}>The Banker</Text> — the short,
-                  high-probability slip built to land most days — is a members&apos; perk. Its
-                  record, wins and losses, stays public below: audit it before you trust it.
-                  Membership is managed from your account on the website.
+                  <Text style={{ fontWeight: '800' }}>Today&apos;s slips are for members.</Text>{' '}
+                  The next call is the mystery — the past calls are the proof, and the proof is
+                  free: every slip ever published settles below, wins and losses alike. Members
+                  get tomorrow&apos;s slips and The Banker before kickoff. Membership is managed
+                  from your account on the website.
                 </Text>
               </View>
             )}

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import VisitsTable from '@/components/VisitsTable'
 
 // First-party usage dashboard. Reads only the aggregate rollup views (never raw rows) via the
 // anon key. Unlinked from the nav for now — it's aggregate-only and on-thesis, so it can be made
@@ -94,26 +95,12 @@ export default async function UsageStats() {
             {visits.length === 0 ? (
               <p className="mt-2 text-[14px] text-mut">No visits recorded yet.</p>
             ) : (
-              <div className="mt-3 space-y-1.5">
-                {visits.slice(0, 21).map((r) => (
-                  <div key={r.day} className="flex items-center gap-3 text-[13px]">
-                    <span className="w-24 shrink-0 tabular-nums text-mut">{r.day}</span>
-                    <div className="h-3 flex-1 overflow-hidden rounded-full bg-surface">
-                      <div
-                        className="h-full rounded-full bg-home"
-                        style={{ width: `${Math.round(((r.visits ?? 0) / maxVisits) * 100)}%` }}
-                      />
-                    </div>
-                    <span className="w-20 shrink-0 text-right tabular-nums">
-                      <b className="text-ink">{r.visits}</b>{' '}
-                      <span className="text-mut">/ {r.page_views}</span>
-                    </span>
-                  </div>
-                ))}
-                <p className="pt-1 text-[11px] uppercase tracking-wider text-mut">
+              <>
+                <VisitsTable rows={visits} maxVisits={maxVisits} />
+                <p className="mt-2 text-[11px] uppercase tracking-wider text-mut">
                   Visits / page views per day (UTC)
                 </p>
-              </div>
+              </>
             )}
           </section>
 

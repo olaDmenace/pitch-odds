@@ -10,7 +10,7 @@ import CopySlipButton from '@/components/CopySlipButton'
 export const metadata: Metadata = {
   title: 'Daily Slips',
   description:
-    'Free daily accumulator slips at 5, 10 and 20 combined odds, plus The Banker — a short, high-probability slip for members. Every slip carries its honest probability and settles publicly.',
+    'Daily accumulator slips at 5, 10 and 20 combined odds, plus The Banker — a short, high-probability slip built to land most days. Members see them before kickoff; the settled record is public for everyone.',
 }
 
 // Banker (2) first — the headline product — then the free targets, best-available last.
@@ -132,42 +132,43 @@ export default async function SlipsPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-20 pt-11">
-      <div className="text-xs uppercase tracking-[0.18em] text-mut">Daily</div>
+      <div className="text-xs uppercase tracking-[0.18em] text-mut">Pro</div>
       <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">Daily Slips</h1>
       <p className="mt-1.5 max-w-[62ch] text-[15px] leading-relaxed text-mut">
-        <b className="text-ink">Free, every day:</b> accumulators at 5, 10 and 20 combined
-        bookmaker odds, built only from the model&apos;s most confident calls — never longshots
-        picked to inflate the number. <b className="text-ink">For members: The Banker</b> — a
-        short, high-probability slip built to land most days. Each slip shows the model&apos;s
-        honest probability of the <em>whole slip</em> landing, and every slip settles publicly
-        below: wins and losses alike. Statistics and information —{' '}
+        Every morning: accumulators at <b className="text-ink">5, 10 and 20</b> combined odds
+        from our most confident calls, and <b className="text-ink">The Banker</b> — the short,
+        high-probability slip built to land most days. Members see them{' '}
+        <b className="text-ink">before kickoff</b>; everyone sees how they ended, wins and
+        losses alike, below. Statistics and information —{' '}
         <b className="text-ink">not betting advice</b>.
       </p>
 
       <h2 className="mt-9 font-display text-xl font-extrabold">Today&apos;s slips</h2>
-      {pending.length === 0 ? (
-        <ThinSlateNote />
+      {pro ? (
+        pending.length === 0 ? (
+          <ThinSlateNote />
+        ) : (
+          <div className="mt-4 grid gap-4">
+            {pending.some((s) => s.target_odds === 0) && (
+              <p className="text-[14px] leading-relaxed text-mut">
+                Thin slate today — the usual 5/10/20 targets weren&apos;t honestly reachable, so
+                this is the <b className="text-ink">best slip the day allows</b>, at its real
+                combined odds. No slip gets padded with longshots to hit a number.
+              </p>
+            )}
+            {pending.map((s) => (
+              <SlipCard key={s.id} slip={s} labels={labels} />
+            ))}
+          </div>
+        )
       ) : (
-        <div className="mt-4 grid gap-4">
-          {pending.some((s) => s.target_odds === 0) && (
-            <p className="text-[14px] leading-relaxed text-mut">
-              Thin slate today — the usual 5/10/20 targets weren&apos;t honestly reachable, so
-              this is the <b className="text-ink">best slip the day allows</b>, at its real
-              combined odds. No slip gets padded with longshots to hit a number.
-            </p>
-          )}
-          {pending.map((s) => (
-            <SlipCard key={s.id} slip={s} labels={labels} />
-          ))}
-        </div>
-      )}
-      {!pro && (
         <div className="mt-4 rounded-2xl border border-home/30 bg-home/[0.05] px-5 py-5">
           <p className="text-[15px] leading-relaxed">
-            <b className="font-display">The Banker</b> — today&apos;s short, high-probability slip
-            (two of the model&apos;s strongest calls, built to land most days) — is a{' '}
-            <b>Pro</b> perk. Its full record, wins and losses, is public below like everything
-            else: audit it before you pay for it.
+            <b className="font-display">Today&apos;s slips are for members.</b> The next call is
+            the mystery — the past calls are the proof, and the proof is free: every slip we
+            have ever published settles below, wins and losses alike. When the record earns
+            your trust, <b>Pro</b> puts tomorrow&apos;s slips — and The Banker, built to land
+            most days — in your hands before kickoff.
           </p>
           <Link
             href="/account"

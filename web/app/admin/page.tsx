@@ -7,6 +7,7 @@ import AdminReferrals from '@/components/AdminReferrals'
 import AdminMembers from '@/components/AdminMembers'
 import PipelineHealth from '@/components/PipelineHealth'
 import ScorelineMonitor from '@/components/ScorelineMonitor'
+import AdminTabs from '@/components/AdminTabs'
 import SignOut from '@/components/SignOut'
 
 export const metadata: Metadata = {
@@ -44,12 +45,14 @@ export default async function AdminPage() {
           <span className="flex items-center gap-3 text-mut">referral code: {profile?.referral_code ?? '—'} <SignOut /></span>
         </div>
       </div>
-      <AdminControls currentPrice={plan?.price_ngn ?? 20000} />
-      <AdminMembers />
-      <AdminReferrals />
-      <PipelineHealth />
-      <ScorelineMonitor />
-      <UsageStats />
+      <AdminTabs labels={['Members', 'Referrals', 'Pipeline', 'Scorelines', 'Traffic', 'Settings']}>
+        <AdminMembers />
+        <AdminReferrals />
+        <PipelineHealth />
+        <ScorelineMonitor />
+        <UsageStats />
+        <AdminControls currentPrice={plan?.price_ngn ?? 20000} />
+      </AdminTabs>
     </div>
   )
 }

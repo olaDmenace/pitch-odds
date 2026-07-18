@@ -21,7 +21,9 @@ function pick(pool: Fixture[], n: number): Fixture[] {
 }
 
 export default function Mix() {
-  const [pool, setPool] = useState<Fixture[]>([])
+  // null = still loading — never show "no fixtures" while the request is in flight.
+  const [pool, setPool] = useState<Fixture[] | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [size, setSize] = useState<number>(5)
   const [shown, setShown] = useState<Fixture[]>([])
   const router = useRouter()
@@ -39,8 +41,9 @@ export default function Mix() {
       .then((f) => {
         setPool(f)
         setShown(pick(f, 5))
+        setLoadFailed(false)
       })
-      .catch(() => setPool([]))
+      .catch(() => setLoadFailed(true))
   }, [])
 
   const share = async () => {
@@ -69,14 +72,14 @@ export default function Mix() {
             key={n}
             onPress={() => {
               setSize(n)
-              reshuffle(pool, n)
+              reshuffle(pool ?? [], n)
             }}
             style={[styles.sizeBtn, size === n && styles.sizeBtnActive]}
           >
             <Text style={[styles.sizeText, size === n && styles.sizeTextActive]}>{n}</Text>
           </Pressable>
         ))}
-        <Pressable onPress={() => reshuffle(pool, size)} style={styles.shuffle}>
+        <Pressable onPress={() => reshuffle(pool ?? [], size)} style={styles.shuffle}>
           <Text style={styles.shuffleText}>⤮ Surprise me</Text>
         </Pressable>
       </View>
@@ -84,7 +87,15 @@ export default function Mix() {
         data={shown}
         keyExtractor={(f) => String(f.matchId)}
         contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 90 }}
-        ListEmptyComponent={<Text style={styles.empty}>No upcoming fixtures right now.</Text>}
+        ListEmptyComponent={
+          <Text style={styles.empty}>
+            {pool === null
+              ? loadFailed
+                ? 'Couldn’t reach PitchOdds — check your connection and reopen this tab.'
+                : 'Loading fixtures…'
+              : 'No upcoming fixtures right now.'}
+          </Text>
+        }
         renderItem={({ item, index }) => {
           const p = item.probabilities
           return (

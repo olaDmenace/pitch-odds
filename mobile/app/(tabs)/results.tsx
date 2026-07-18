@@ -154,25 +154,15 @@ function ResultCard({ r }: { r: Row }) {
           {r.away}
         </Text>
         <Text style={styles.pick} numberOfLines={1}>
-          Model leaned {picked} ({Math.round(Math.max(r.p_home, r.p_draw, r.p_away) * 100)}%)
+          PitchOdds called {picked} ({Math.round(Math.max(r.p_home, r.p_draw, r.p_away) * 100)}%)
         </Text>
+        {/* One verdict chip per market — a wrong 1X2 call must not read as "missed everything"
+            when the goals calls landed (real tester feedback). */}
         <View style={styles.callsRow}>
+          <Call label={picked === 'Draw' ? 'Draw' : `${picked} win`} ok={r.hit_1x2} />
           <Call label={overCalled ? 'Over 2.5' : 'Under 2.5'} ok={overHit} />
           <Call label={bttsCalled ? 'BTTS yes' : 'BTTS no'} ok={bttsHit} />
         </View>
-      </View>
-      <View
-        style={[
-          styles.badge,
-          {
-            backgroundColor: r.hit_1x2 ? T.home : 'transparent',
-            borderColor: r.hit_1x2 ? T.home : T.away,
-          },
-        ]}
-      >
-        <Text style={{ color: r.hit_1x2 ? '#000' : T.away, fontWeight: '900', fontSize: 13 }}>
-          {r.hit_1x2 ? '✓' : '✕'}
-        </Text>
       </View>
     </View>
   )

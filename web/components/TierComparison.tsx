@@ -7,12 +7,12 @@ const FREE = [
   'Live scores while matches are in play',
   'The two most likely scorelines per match',
   'The Mix — build and share a slip with our calibrated read',
-  'Today’s Daily Slips — 5, 10 and 20 combined odds, honestly priced',
   'The full slip record — every win and loss, all tiers',
   'Daily digest on Telegram and push',
 ]
 
 const PRO = [
+  'Today’s slips before kickoff — 5, 10 and 20 combined odds, honestly priced',
   'The Banker — the short, high-probability daily slip built to land most days',
   'Live win probabilities that re-adjust with the score, in play',
   'The full scoreline board — top eight scores + probability heatmap',
