@@ -11,6 +11,7 @@ import { T } from '../../lib/theme'
 // Native fixtures: league chips filter, staggered entrances, pull-to-refresh, tap -> detail.
 export default function Fixtures() {
   const [fixtures, setFixtures] = useState<Fixture[] | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [league, setLeague] = useState<number | 'all'>('all')
   const [query, setQuery] = useState('')
   const [refreshing, setRefreshing] = useState(false)
@@ -19,8 +20,10 @@ export default function Fixtures() {
   const load = useCallback(async () => {
     try {
       setFixtures(await getFixtures())
+      setLoadFailed(false)
     } catch {
-      setFixtures([])
+      // Keep whatever we already have; an unreachable server is NOT an empty slate.
+      setLoadFailed(true)
     }
   }, [])
   useEffect(() => {
@@ -112,9 +115,29 @@ export default function Fixtures() {
           />
         }
         ListEmptyComponent={
-          <Text style={styles.empty}>
-            {fixtures === null ? 'Loading fixtures…' : 'No upcoming fixtures right now.'}
-          </Text>
+          loadFailed && fixtures === null ? (
+            <View style={{ alignItems: 'center', gap: 10 }}>
+              <Text style={styles.empty}>
+                Couldn&apos;t reach PitchOdds — check your connection.
+              </Text>
+              <Pressable
+                onPress={load}
+                style={{
+                  borderColor: T.home,
+                  borderWidth: 1,
+                  borderRadius: 999,
+                  paddingHorizontal: 16,
+                  paddingVertical: 8,
+                }}
+              >
+                <Text style={{ color: T.home, fontWeight: '700', fontSize: 13 }}>Retry</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Text style={styles.empty}>
+              {fixtures === null ? 'Loading fixtures…' : 'No upcoming fixtures right now.'}
+            </Text>
+          )
         }
         renderItem={({ item, index }) => (
           <Animated.View entering={FadeInDown.delay(Math.min(index, 12) * 40).springify()}>
