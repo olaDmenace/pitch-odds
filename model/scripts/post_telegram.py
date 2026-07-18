@@ -341,17 +341,39 @@ def main() -> None:
     mode = sys.argv[1] if len(sys.argv) > 1 else "digest"
     db = make_client(Settings.from_env())
     chat = CHANNEL
+    extra_chats: list[str] = []
     if mode == "slips":
         if not PREMIUM_CHANNEL:
             logger.info("TELEGRAM_PREMIUM_CHANNEL not set — members slip drop skipped.")
             return
         slips = _todays_slips(db)
-        if not slips:
-            logger.info("No open slips — nothing to drop in the members channel.")
-            return
-        text = _slips_message(slips, _slip_names(db, slips), members=True)
         chat = PREMIUM_CHANNEL
-        fixtures = slips
+        if not slips:
+            # Members paid for the drop — on a no-slip day, silence reads as neglect. Say
+            # why there's nothing, once: skip if any slip was already built today (it was
+            # dropped earlier) so a re-run can't double-post.
+            today = datetime.now(UTC).date().isoformat()
+            built = (
+                db.table("daily_slips")
+                .select("id", count="exact")
+                .eq("slip_date", today)
+                .execute()
+                .count
+            )
+            if built:
+                logger.info("Slips already built and dropped today — nothing more to post.")
+                return
+            text = (
+                "\U0001f39f <b>No slip today.</b>\n\n"
+                "Today's slate didn't offer enough calls above our confidence floor — "
+                "we'd rather publish nothing than pad a slip with longshots to hit a number. "
+                "The record stays honest; slips return when the fixtures do.\n\n"
+                f'<a href="{SITE}/slips">The full record</a> · never betting advice.'
+            )
+            fixtures = [{"no_slip_note": True}]
+        else:
+            text = _slips_message(slips, _slip_names(db, slips), members=True)
+            fixtures = slips
     elif mode == "slips_free":
         # Free-tier slips to the PUBLIC channel — the daily habit. The Banker stays members-only
         # pending; its settled result still lands publicly via slips_results.
@@ -368,6 +390,10 @@ def main() -> None:
             return
         text = _slips_results_message(slips, _slip_names(db, slips))
         fixtures = slips
+        # Receipts go to members too — they shouldn't need the public channel for their
+        # own slips' outcomes.
+        if PREMIUM_CHANNEL:
+            extra_chats.append(PREMIUM_CHANNEL)
     elif mode == "kickoff":
         fixtures = _kickoff_fixtures(db)
         if not fixtures:
@@ -387,19 +413,24 @@ def main() -> None:
             return
         text = _digest(fixtures)
 
-    resp = httpx.post(
-        f"https://api.telegram.org/bot{token}/sendMessage",
-        json={
-            "chat_id": chat,
-            "text": text,
-            "parse_mode": "HTML",
-            "disable_web_page_preview": True,
-        },
-        timeout=30.0,
-    )
-    if resp.status_code != 200:
-        raise SystemExit(f"Telegram post failed: {resp.status_code} {resp.text[:200]}")
-    logger.info("Posted %s with %d item(s) to %s", mode, len(fixtures), chat)
+    failed = []
+    for target in [chat, *extra_chats]:
+        resp = httpx.post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json={
+                "chat_id": target,
+                "text": text,
+                "parse_mode": "HTML",
+                "disable_web_page_preview": True,
+            },
+            timeout=30.0,
+        )
+        if resp.status_code != 200:
+            failed.append(f"{target}: {resp.status_code} {resp.text[:120]}")
+        else:
+            logger.info("Posted %s with %d item(s) to %s", mode, len(fixtures), target)
+    if failed:
+        raise SystemExit(f"Telegram post failed: {'; '.join(failed)}")
 
 
 if __name__ == "__main__":
