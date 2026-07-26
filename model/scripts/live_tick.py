@@ -177,7 +177,12 @@ def main() -> None:
     upsert(db, "live_state", states, on_conflict="match_id")
     upsert(db, "live_probs", probs, on_conflict="match_id")
     if closed:
-        upsert(db, "matches", closed, on_conflict="id")
+        # UPDATE, not upsert: a partial upsert trips NOT NULL columns on the insert path
+        # (23502 on season_year). The row always exists — patch it.
+        for c in closed:
+            db.table("matches").update(
+                {k: c[k] for k in ("status", "home_goals", "away_goals", "winner")}
+            ).eq("id", c["id"]).execute()
         logger.info("Closed %d finished match(es): %s", len(closed), [c["id"] for c in closed])
     n_live = sum(1 for s in states if s["status"] in LIVE_STATUSES)
     logger.info(

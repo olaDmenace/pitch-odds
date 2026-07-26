@@ -206,6 +206,19 @@ Deno.serve(async (req: Request) => {
   const fdKey = await config(base, key, 'football_data_api_key')
   if (!fdKey) return new Response('football_data_api_key not in vault', { status: 500 })
 
+  try {
+    return await tick(base, key, fdKey, req)
+  } catch (e) {
+    // Surface the real failure — an opaque 500 cost us a night of silent crashes.
+    console.error('tick failed:', e)
+    return Response.json(
+      { ok: false, error: String(e), stack: (e as Error)?.stack ?? null },
+      { status: 500 }
+    )
+  }
+})
+
+async function tick(base: string, key: string, fdKey: string, _req: Request): Promise<Response> {
   const now = new Date()
   const iso = (d: Date) => d.toISOString()
   const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000)
@@ -337,7 +350,22 @@ Deno.serve(async (req: Request) => {
   await upsert(base, key, 'live_state', 'match_id', states)
   await upsert(base, key, 'live_probs', 'match_id', probs)
   if (closed.length > 0) {
-    await upsert(base, key, 'matches', 'id', closed)
+    // UPDATE, not upsert: a partial upsert trips the NOT NULL columns on the insert path
+    // (23502 on season_year — the crash that silently 500'd every tick of 2026-07-26's
+    // first live evening). The row always exists; PATCH is the honest operation.
+    for (const c of closed) {
+      const res = await rest(base, key, `matches?id=eq.${c.id}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          status: c.status,
+          home_goals: c.home_goals,
+          away_goals: c.away_goals,
+          winner: c.winner,
+        }),
+      })
+      if (!res.ok) throw new Error(`close match ${c.id}: ${res.status} ${await res.text()}`)
+    }
     log.push(`closed ${closed.length}: ${closed.map((c) => c.id).join(',')}`)
 
     // 4. Something finished → dispatch the heavy Python steps (scoring, settlement,
@@ -369,4 +397,4 @@ Deno.serve(async (req: Request) => {
     closed: closed.length,
     log,
   })
-})
+}
