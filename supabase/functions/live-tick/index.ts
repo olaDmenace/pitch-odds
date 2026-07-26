@@ -9,10 +9,12 @@
 //      workflow so the heavy Python steps (scoring, slip settlement, Telegram receipts)
 //      run right away — Actions minutes are then spent only when there is work.
 //
-// Secrets (Edge Functions → live-tick → Secrets): FOOTBALL_DATA_API_KEY (required),
-// TICK_SECRET (required — pg_cron sends it as the x-tick-secret header), and optionally
-// GITHUB_DISPATCH_TOKEN (fine-grained PAT, actions:write on the repo).
-// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected automatically.
+// Config lives in Vault, read through public.get_config (service_role-only, migration 0031):
+//   tick_secret (required — pg_cron sends it as the x-tick-secret header),
+//   football_data_api_key (required),
+//   github_dispatch_token (optional — fine-grained PAT, actions:write, enables dispatch).
+// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected automatically. No dashboard
+// secrets to configure — everything ships via SQL.
 
 const FULL_TIME = 90.0
 const MAX_GOALS = 10
@@ -113,15 +115,25 @@ async function upsert(
   if (!res.ok) throw new Error(`upsert ${table}: ${res.status} ${await res.text()}`)
 }
 
+async function config(base: string, key: string, name: string): Promise<string | null> {
+  const res = await rest(base, key, 'rpc/get_config', {
+    method: 'POST',
+    body: JSON.stringify({ secret_name: name }),
+  })
+  if (!res.ok) return null
+  const v = await res.json()
+  return typeof v === 'string' && v.length > 0 ? v : null
+}
+
 Deno.serve(async (req: Request) => {
-  const secret = Deno.env.get('TICK_SECRET')
+  const base = Deno.env.get('SUPABASE_URL')!
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+  const secret = await config(base, key, 'tick_secret')
   if (!secret || req.headers.get('x-tick-secret') !== secret) {
     return new Response('forbidden', { status: 403 })
   }
-  const base = Deno.env.get('SUPABASE_URL')!
-  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-  const fdKey = Deno.env.get('FOOTBALL_DATA_API_KEY')
-  if (!fdKey) return new Response('FOOTBALL_DATA_API_KEY secret not set', { status: 500 })
+  const fdKey = await config(base, key, 'football_data_api_key')
+  if (!fdKey) return new Response('football_data_api_key not in vault', { status: 500 })
 
   const now = new Date()
   const iso = (d: Date) => d.toISOString()
@@ -251,8 +263,8 @@ Deno.serve(async (req: Request) => {
     log.push(`closed ${closed.length}: ${closed.map((c) => c.id).join(',')}`)
 
     // 4. Something finished → dispatch the heavy Python steps (scoring, settlement,
-    // Telegram receipts) on GitHub. Optional: works only when the token secret exists.
-    const gh = Deno.env.get('GITHUB_DISPATCH_TOKEN')
+    // Telegram receipts) on GitHub. Optional: works only when the vault token exists.
+    const gh = await config(base, key, 'github_dispatch_token')
     if (gh) {
       const dispatch = await fetch(
         `https://api.github.com/repos/${GITHUB_REPO}/actions/workflows/live.yml/dispatches`,

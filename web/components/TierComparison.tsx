@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { supabase } from '@/lib/supabase'
 
 const FREE = [
   'Calibrated 1X2, Over/Under 2.5 and BTTS probabilities for every match',
@@ -23,7 +24,20 @@ const PRO = [
 
 // The free/Pro split, stated plainly. The predictions themselves stay free — that's the
 // honesty contract — so this sells the analyst's desk, not access to "the good picks".
-export default function TierComparison() {
+// Prices come from the plans table, so what the admin sets is what everyone sees (ISR:
+// live within the 30-minute window, or instantly after a pipeline deploy-hook rebuild).
+export default async function TierComparison() {
+  const { data: plans } = await supabase().from('plans').select('id, price_ngn')
+  const price = new Map((plans ?? []).map((p) => [p.id as string, p.price_ngn as number]))
+  const ngn = (id: string) =>
+    price.has(id) ? `₦${(price.get(id) as number).toLocaleString('en-NG')}` : null
+  const proLine = [
+    ngn('pro') && `${ngn('pro')}/month`,
+    ngn('weekend') && `${ngn('weekend')} weekend pass`,
+    ngn('season') && `${ngn('season')} season pass`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
   return (
     <section id="pricing" className="mt-14 scroll-mt-20">
       <h2 className="font-display text-[26px] font-extrabold tracking-tight">
@@ -52,7 +66,7 @@ export default function TierComparison() {
         <div className="rounded-2xl border border-home/50 bg-surface px-5 py-5">
           <div className="flex items-baseline justify-between">
             <h3 className="font-display text-lg font-extrabold text-home">Pro</h3>
-            <span className="text-[13px] text-mut">monthly · season · weekend passes</span>
+            <span className="text-[13px] text-mut">{proLine || 'monthly · season · weekend passes'}</span>
           </div>
           <ul className="mt-3 grid gap-2">
             {PRO.map((f) => (
