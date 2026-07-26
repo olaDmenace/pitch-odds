@@ -192,6 +192,20 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
           <Market k="Over / Under 2.5" yes={p.p_over_25} yesLabel="Over" noLabel="Under" color="--home" />
           <Market k="Both teams to score" yes={p.p_btts_yes} yesLabel="Yes" noLabel="No" color="--draw" />
         </div>
+        {/* Winner + BTTS + Under 2.5 needs an impossible scoreline (a winning BTTS score is
+            2-1 at minimum = 3 goals). Each call can still be the likelier side of its own
+            market — say so exactly when the trio collides, or the page looks self-contradictory. */}
+        {Math.max(p.p_home, p.p_away) > p.p_draw &&
+          p.p_over_25 < 0.5 &&
+          p.p_btts_yes >= 0.5 && (
+            <p className="mt-3 rounded-xl border border-bd bg-surface px-3.5 py-2.5 text-[13px] leading-relaxed text-mut">
+              <b className="text-ink">Reading these together:</b> each call is the more likely
+              side of its <em>own</em> market — they aren&apos;t one combined prediction. A
+              winner, both teams scoring <em>and</em> under 2.5 can&apos;t all land at once
+              (the smallest winning both-score line is 2–1 — three goals). For the single most
+              likely outcomes, see the scorelines tab.
+            </p>
+          )}
         {lowConfidence && (
           <p className="mt-3 rounded-xl border border-away/30 bg-away/[0.06] px-3.5 py-2.5 text-[13px] leading-relaxed text-mut">
             <b className="text-away-ink">Low confidence.</b> This is a tournament at a neutral venue

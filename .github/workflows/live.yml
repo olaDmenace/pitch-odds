@@ -14,7 +14,13 @@ name: live
 
 on:
   schedule:
-    - cron: "3-59/10 * * * *" # :03 :13 :23 ... — off the congested default slots
+    # QUOTA DIET (2026-07-26): each run bills a rounded-up minute, so */10 all day burned
+    # ~4,300 min/month — alone more than double the free private-repo allowance shared by
+    # three projects. Ticks now run half-hourly and only through the match window
+    # (12:00–01:33 UTC covers Brasileirão evenings and, from August, European afternoons).
+    # The laggard net + hourly refresh still close anything a gap misses.
+    - cron: "3,33 12-23 * * *"
+    - cron: "3,33 0-1 * * *"
   workflow_dispatch:
 
 concurrency:
