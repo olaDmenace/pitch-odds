@@ -1,0 +1,282 @@
+// Live match tick as a Supabase Edge Function — the reliable clock GitHub's cron never was.
+//
+// Scheduled by pg_cron (migration 0030) every 5 minutes. Mirrors model/scripts/live_tick.py:
+//   1. Sweep: any live_state row whose match is already FINISHED gets its final state.
+//   2. Window: matches kicking off [now-3h, now+10m], plus laggards back to 12h, not FINISHED.
+//   3. One football-data /v4/matches?ids= call; live_state + live_probs updated; matches
+//      that reached FINISHED are closed (status/score/winner) immediately.
+//   4. If anything closed AND a GITHUB_DISPATCH_TOKEN secret exists, dispatch the `live`
+//      workflow so the heavy Python steps (scoring, slip settlement, Telegram receipts)
+//      run right away — Actions minutes are then spent only when there is work.
+//
+// Secrets (Edge Functions → live-tick → Secrets): FOOTBALL_DATA_API_KEY (required),
+// TICK_SECRET (required — pg_cron sends it as the x-tick-secret header), and optionally
+// GITHUB_DISPATCH_TOKEN (fine-grained PAT, actions:write on the repo).
+// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected automatically.
+
+const FULL_TIME = 90.0
+const MAX_GOALS = 10
+const LIVE_STATUSES = new Set(['IN_PLAY', 'PAUSED'])
+const GITHUB_REPO = 'olaDmenace/pitch-odds'
+
+type MatchRow = { id: number; utc_date: string; status: string }
+type FdMatch = {
+  id: number
+  status: string
+  utcDate: string
+  score?: { winner?: string | null; fullTime?: { home?: number | null; away?: number | null } }
+}
+
+function poissonPmf(lam: number, k: number): number {
+  let p = Math.exp(-lam)
+  for (let i = 1; i <= k; i++) p *= lam / i
+  return p
+}
+
+// Faithful port of pitchodds.inplay.inplay_1x2.
+function inplay1x2(
+  lambdaHome: number,
+  lambdaAway: number,
+  minute: number,
+  homeGoals: number,
+  awayGoals: number
+): [number, number, number] {
+  const remaining = Math.max(0, (FULL_TIME - minute) / FULL_TIME)
+  const lh = lambdaHome * remaining
+  const la = lambdaAway * remaining
+  let pHome = 0,
+    pDraw = 0,
+    pAway = 0
+  for (let i = 0; i <= MAX_GOALS; i++) {
+    const pi = poissonPmf(lh, i)
+    for (let j = 0; j <= MAX_GOALS; j++) {
+      const p = pi * poissonPmf(la, j)
+      const th = homeGoals + i
+      const ta = awayGoals + j
+      if (th > ta) pHome += p
+      else if (th === ta) pDraw += p
+      else pAway += p
+    }
+  }
+  const norm = pHome + pDraw + pAway
+  return [pHome / norm, pDraw / norm, pAway / norm]
+}
+
+// Faithful port of pitchodds.inplay.estimate_minute.
+function estimateMinute(elapsedMinutes: number, status: string): number {
+  if (status === 'PAUSED') return 45
+  const minute = elapsedMinutes > 60 ? elapsedMinutes - 15 : elapsedMinutes
+  return Math.floor(Math.max(0, Math.min(FULL_TIME, minute)))
+}
+
+function currentScore(m: FdMatch): [number, number] {
+  const ft = m.score?.fullTime ?? {}
+  return [ft.home ?? 0, ft.away ?? 0]
+}
+
+async function rest(
+  base: string,
+  key: string,
+  path: string,
+  init?: RequestInit
+): Promise<Response> {
+  return await fetch(`${base}/rest/v1/${path}`, {
+    ...init,
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      ...(init?.headers ?? {}),
+    },
+  })
+}
+
+async function select<T>(base: string, key: string, path: string): Promise<T[]> {
+  const res = await rest(base, key, path)
+  if (!res.ok) throw new Error(`select ${path}: ${res.status} ${await res.text()}`)
+  return (await res.json()) as T[]
+}
+
+async function upsert(
+  base: string,
+  key: string,
+  table: string,
+  onConflict: string,
+  rows: unknown[]
+): Promise<void> {
+  if (rows.length === 0) return
+  const res = await rest(base, key, `${table}?on_conflict=${onConflict}`, {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify(rows),
+  })
+  if (!res.ok) throw new Error(`upsert ${table}: ${res.status} ${await res.text()}`)
+}
+
+Deno.serve(async (req: Request) => {
+  const secret = Deno.env.get('TICK_SECRET')
+  if (!secret || req.headers.get('x-tick-secret') !== secret) {
+    return new Response('forbidden', { status: 403 })
+  }
+  const base = Deno.env.get('SUPABASE_URL')!
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+  const fdKey = Deno.env.get('FOOTBALL_DATA_API_KEY')
+  if (!fdKey) return new Response('FOOTBALL_DATA_API_KEY secret not set', { status: 500 })
+
+  const now = new Date()
+  const iso = (d: Date) => d.toISOString()
+  const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000)
+  const log: string[] = []
+
+  // 1. Sweep: finalize live_state rows whose match already FINISHED in `matches`.
+  const staleLive = await select<{ match_id: number }>(
+    base,
+    key,
+    'live_state?select=match_id&status=neq.FINISHED&limit=100'
+  )
+  if (staleLive.length > 0) {
+    const ids = staleLive.map((r) => r.match_id).join(',')
+    const done = await select<{ id: number; home_goals: number | null; away_goals: number | null }>(
+      base,
+      key,
+      `matches?select=id,home_goals,away_goals&id=in.(${ids})&status=eq.FINISHED`
+    )
+    await upsert(
+      base,
+      key,
+      'live_state',
+      'match_id',
+      done.map((m) => ({
+        match_id: m.id,
+        status: 'FINISHED',
+        minute_est: null,
+        home_goals: m.home_goals ?? 0,
+        away_goals: m.away_goals ?? 0,
+        updated_at: iso(now),
+      }))
+    )
+    if (done.length > 0) log.push(`swept ${done.length} stale live rows`)
+  }
+
+  // 2. Window + laggards.
+  const win = await select<MatchRow>(
+    base,
+    key,
+    `matches?select=id,utc_date,status&utc_date=gte.${iso(hoursAgo(3))}&utc_date=lte.${iso(
+      new Date(now.getTime() + 600_000)
+    )}&status=neq.FINISHED&limit=50`
+  )
+  const lag = await select<MatchRow>(
+    base,
+    key,
+    `matches?select=id,utc_date,status&utc_date=gte.${iso(hoursAgo(12))}&utc_date=lt.${iso(
+      hoursAgo(3)
+    )}&status=neq.FINISHED&limit=50`
+  )
+  if (lag.length > 0) log.push(`${lag.length} laggard(s): ${lag.map((m) => m.id).join(',')}`)
+  const seen = new Set(win.map((m) => m.id))
+  const watch = [...win, ...lag.filter((m) => !seen.has(m.id))]
+  if (watch.length === 0) {
+    return Response.json({ ok: true, note: 'no matches in window', log })
+  }
+
+  // 3. One football-data call for everything watched.
+  const ids = watch.map((m) => m.id).sort((a, b) => a - b)
+  const fdRes = await fetch(`https://api.football-data.org/v4/matches?ids=${ids.join(',')}`, {
+    headers: { 'X-Auth-Token': fdKey },
+  })
+  if (!fdRes.ok) {
+    return Response.json({ ok: false, error: `football-data ${fdRes.status}` }, { status: 502 })
+  }
+  const live = ((await fdRes.json()).matches ?? []) as FdMatch[]
+
+  // Latest prediction rates per match, for in-play probabilities.
+  const preds = await select<{
+    match_id: number
+    created_at: string
+    lambda_home: number
+    lambda_away: number
+  }>(
+    base,
+    key,
+    `predictions?select=match_id,created_at,lambda_home,lambda_away&match_id=in.(${ids.join(
+      ','
+    )})&order=created_at.desc&limit=500`
+  )
+  const latest = new Map<number, { lambda_home: number; lambda_away: number }>()
+  for (const p of preds) if (!latest.has(p.match_id)) latest.set(p.match_id, p)
+
+  const states = []
+  const probs = []
+  const closed = []
+  for (const m of live) {
+    const [hg, ag] = currentScore(m)
+    const elapsed = (now.getTime() - new Date(m.utcDate).getTime()) / 60_000
+    const isLive = LIVE_STATUSES.has(m.status)
+    const minute = isLive ? estimateMinute(elapsed, m.status) : null
+    states.push({
+      match_id: m.id,
+      status: m.status,
+      minute_est: minute,
+      home_goals: hg,
+      away_goals: ag,
+      updated_at: iso(now),
+    })
+    if (m.status === 'FINISHED') {
+      closed.push({
+        id: m.id,
+        status: 'FINISHED',
+        home_goals: m.score?.fullTime?.home ?? null,
+        away_goals: m.score?.fullTime?.away ?? null,
+        winner: m.score?.winner ?? null,
+      })
+    }
+    const pred = latest.get(m.id)
+    if (isLive && pred) {
+      const [ph, pd, pa] = inplay1x2(pred.lambda_home, pred.lambda_away, minute ?? 0, hg, ag)
+      probs.push({
+        match_id: m.id,
+        p_home: Math.round(ph * 1e4) / 1e4,
+        p_draw: Math.round(pd * 1e4) / 1e4,
+        p_away: Math.round(pa * 1e4) / 1e4,
+        updated_at: iso(now),
+      })
+    }
+  }
+
+  await upsert(base, key, 'live_state', 'match_id', states)
+  await upsert(base, key, 'live_probs', 'match_id', probs)
+  if (closed.length > 0) {
+    await upsert(base, key, 'matches', 'id', closed)
+    log.push(`closed ${closed.length}: ${closed.map((c) => c.id).join(',')}`)
+
+    // 4. Something finished → dispatch the heavy Python steps (scoring, settlement,
+    // Telegram receipts) on GitHub. Optional: works only when the token secret exists.
+    const gh = Deno.env.get('GITHUB_DISPATCH_TOKEN')
+    if (gh) {
+      const dispatch = await fetch(
+        `https://api.github.com/repos/${GITHUB_REPO}/actions/workflows/live.yml/dispatches`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${gh}`,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ ref: 'main' }),
+        }
+      )
+      log.push(dispatch.status === 204 ? 'dispatched live.yml' : `dispatch failed ${dispatch.status}`)
+    } else {
+      log.push('no GITHUB_DISPATCH_TOKEN — scoring waits for the 2-hourly refresh')
+    }
+  }
+
+  return Response.json({
+    ok: true,
+    watched: watch.length,
+    inPlay: states.filter((s) => LIVE_STATUSES.has(s.status)).length,
+    closed: closed.length,
+    log,
+  })
+})

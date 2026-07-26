@@ -12,15 +12,13 @@ name: live
 # was throttled to ~hourly); the offset minutes below avoid the congested :00/:10 slots, and
 # every step is windowed/idempotent so whatever ticks DO fire each do the full job.
 
+# SCHEDULE MOVED TO SUPABASE (2026-07-26): pg_cron fires the live-tick Edge Function every
+# 5 minutes (migration 0030) — free, punctual, immune to GitHub's best-effort cron and the
+# private-repo minute quota this workflow was burning (~4,300 rounded-up min/month at its
+# peak). The function closes finished matches itself and dispatches THIS workflow only when
+# something finished — so the Python steps below (scoring, settlement, Telegram receipts)
+# run within minutes of full time while spending Actions minutes only when there is work.
 on:
-  schedule:
-    # QUOTA DIET (2026-07-26): each run bills a rounded-up minute, so */10 all day burned
-    # ~4,300 min/month — alone more than double the free private-repo allowance shared by
-    # three projects. Ticks now run half-hourly and only through the match window
-    # (12:00–01:33 UTC covers Brasileirão evenings and, from August, European afternoons).
-    # The laggard net + hourly refresh still close anything a gap misses.
-    - cron: "3,33 12-23 * * *"
-    - cron: "3,33 0-1 * * *"
   workflow_dispatch:
 
 concurrency:
