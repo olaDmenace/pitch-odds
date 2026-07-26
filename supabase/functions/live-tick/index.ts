@@ -20,6 +20,8 @@ const FULL_TIME = 90.0
 const MAX_GOALS = 10
 const LIVE_STATUSES = new Set(['IN_PLAY', 'PAUSED'])
 const GITHUB_REPO = 'olaDmenace/pitch-odds'
+const SITE = 'https://pitchodds.app'
+const CHANNEL = '@pitchOddsPredictions'
 
 type MatchRow = { id: number; utc_date: string; status: string }
 type FdMatch = {
@@ -125,6 +127,75 @@ async function config(base: string, key: string, name: string): Promise<string |
   return typeof v === 'string' && v.length > 0 ? v : null
 }
 
+// Kickoff alerts to the public channel, ported from post_telegram.py kickoff mode. The tick
+// runs every 5 minutes, so a 5-minute slice exactly 2h before kickoff alerts each match
+// once — pg_cron's punctuality (observed sub-second) is what makes slicing safe. This runs
+// on EVERY tick, before any early return: alerts must fire even when nothing is in play.
+async function kickoffAlerts(base: string, key: string, now: Date, log: string[]): Promise<void> {
+  const from = new Date(now.getTime() + 120 * 60_000)
+  const to = new Date(now.getTime() + 125 * 60_000)
+  const matches = await select<{
+    id: number
+    home_team_id: number | null
+    away_team_id: number | null
+    utc_date: string
+  }>(
+    base,
+    key,
+    `matches?select=id,home_team_id,away_team_id,utc_date&status=in.(SCHEDULED,TIMED)&utc_date=gte.${from.toISOString()}&utc_date=lt.${to.toISOString()}&order=utc_date&limit=20`
+  )
+  if (matches.length === 0) return
+  const token = await config(base, key, 'telegram_bot_token')
+  if (!token) {
+    log.push('kickoff: telegram_bot_token not in vault')
+    return
+  }
+  const ids = matches.map((m) => m.id)
+  const preds = await select<{ match_id: number; p_home: number; p_draw: number; p_away: number }>(
+    base,
+    key,
+    `predictions?select=match_id,p_home,p_draw,p_away&match_id=in.(${ids.join(',')})&order=id.desc&limit=200`
+  )
+  const latest = new Map<number, { p_home: number; p_draw: number; p_away: number }>()
+  for (const p of preds) if (!latest.has(p.match_id)) latest.set(p.match_id, p)
+  const teamIds = [
+    ...new Set(matches.flatMap((m) => [m.home_team_id, m.away_team_id]).filter(Boolean)),
+  ] as number[]
+  const teams = await select<{ id: number; name: string; short_name: string | null }>(
+    base,
+    key,
+    `teams?select=id,name,short_name&id=in.(${teamIds.join(',')})`
+  )
+  const nm = new Map(teams.map((t) => [t.id, t.short_name ?? t.name]))
+  const pct = (x: number) => `${Math.round(x * 100)}%`
+  const lines = ['<b>Kicking off soon</b> ⏱']
+  for (const m of matches) {
+    const p = latest.get(m.id)
+    const when = new Date(m.utc_date)
+    const hhmm = `${String(when.getUTCHours()).padStart(2, '0')}:${String(when.getUTCMinutes()).padStart(2, '0')}`
+    const home = nm.get(m.home_team_id ?? -1) ?? '?'
+    const away = nm.get(m.away_team_id ?? -1) ?? '?'
+    lines.push(
+      `⚽ <b>${home}</b> vs <b>${away}</b> (${hhmm} UTC)` +
+        (p
+          ? `\n   ${pct(p.p_home)} / ${pct(p.p_draw)} / ${pct(p.p_away)} · <a href="${SITE}/match/${m.id}">the model's read</a>`
+          : '')
+    )
+  }
+  lines.push('\nCalibrated probabilities — never betting advice.')
+  const resp = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: CHANNEL,
+      text: lines.join('\n'),
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+    }),
+  })
+  log.push(resp.ok ? `kickoff alert: ${matches.length} match(es)` : `kickoff post failed ${resp.status}`)
+}
+
 Deno.serve(async (req: Request) => {
   const base = Deno.env.get('SUPABASE_URL')!
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -139,6 +210,13 @@ Deno.serve(async (req: Request) => {
   const iso = (d: Date) => d.toISOString()
   const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000)
   const log: string[] = []
+
+  // 0. Kickoff alerts (must run every tick, before any early return).
+  try {
+    await kickoffAlerts(base, key, now, log)
+  } catch (e) {
+    log.push(`kickoff alerts failed: ${e}`)
+  }
 
   // 1. Sweep: finalize live_state rows whose match already FINISHED in `matches`.
   const staleLive = await select<{ match_id: number }>(
