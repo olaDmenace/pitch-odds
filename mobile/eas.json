@@ -15,5 +15,5 @@
       "channel": "production"
     }
   },
-  "submit": { "production": {} }
+  "submit": { "production": { "ios": { "ascAppId": "6791777139" } } }
 }
