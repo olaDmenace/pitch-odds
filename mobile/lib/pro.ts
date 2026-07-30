@@ -15,6 +15,42 @@ export async function isProUser(): Promise<boolean> {
   }
 }
 
+export type PassState = { signedIn: boolean; passes: number; activeUntil: string | null }
+
+// Free Pro passes: 3 per account, each = 24h of the full Pro desk. State read via the
+// caller's own profile row (RLS: own-read); redemption goes through the SECURITY DEFINER
+// function — the only write path to these columns.
+export async function getPassState(): Promise<PassState> {
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) return { signedIn: false, passes: 0, activeUntil: null }
+    const { data } = await supabase
+      .from('profiles')
+      .select('pro_passes, pro_pass_until')
+      .eq('id', user.id)
+      .single()
+    return {
+      signedIn: true,
+      passes: data?.pro_passes ?? 0,
+      activeUntil: data?.pro_pass_until ?? null,
+    }
+  } catch {
+    return { signedIn: false, passes: 0, activeUntil: null }
+  }
+}
+
+export async function redeemProPass(): Promise<{ ok: boolean; reason?: string }> {
+  try {
+    const { data, error } = await supabase.rpc('redeem_pro_pass')
+    if (error) return { ok: false, reason: 'error' }
+    return data as { ok: boolean; reason?: string }
+  } catch {
+    return { ok: false, reason: 'error' }
+  }
+}
+
 export type BookOdds = {
   bookmaker: string
   x1x2?: { home: number; draw: number; away: number }

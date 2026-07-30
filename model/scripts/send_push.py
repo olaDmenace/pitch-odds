@@ -113,6 +113,16 @@ def kickoff(db) -> int:
         db.table("profiles").select("id").in_("id", profile_ids).eq("role", "admin").execute().data
     )
     entitled |= {a["id"] for a in admins}
+    # Free Pro passes count too: a running pass IS Pro for its 24 hours, perks included.
+    passes = (
+        db.table("profiles")
+        .select("id")
+        .in_("id", profile_ids)
+        .gt("pro_pass_until", now.isoformat())
+        .execute()
+        .data
+    )
+    entitled |= {p["id"] for p in passes}
     profile_ids = [p for p in profile_ids if p in entitled]
     if not profile_ids:
         return 0

@@ -37,22 +37,20 @@ A monorepo with three top-level workspaces (decided 2026-06-20):
 └── supabase/migrations/          # SQL DDL, applied via the Supabase CLI
 ```
 
-**Vercel root directory is `web/`.** The `web/` app is still the default Next.js scaffold
-(`app/layout.tsx`, `app/page.tsx`, `app/globals.css`) — none of the prediction product UI is
-built yet. `model/` and `supabase/` hold the ingestion + model jobs.
+**Vercel root directory is `web/`.** There is also a fourth workspace, `mobile/` — the Expo
+(SDK 57) iOS/Android app, distributed via EAS (channel `production`, OTA via `eas update`).
 
-Build in the **phase order** from the handover (§10) — Phase 0 Foundation → Phase 1 Model →
-Phase 2 Evaluation (gate) → Phase 3 Reasoning → Phase 4 Frontend. **Do not skip phases**; each
-has acceptance criteria.
-
-**Progress:** Phase 0 (ingestion + schema) ✅, Phase 1 (Dixon–Coles fit → predictions) ✅,
-Phase 2 (walk-forward backtest gate, `model/src/pitchodds/eval/`) ✅, and Phase 3 (Claude
-reasoning layer, `model/src/pitchodds/reasoning/`) ✅ are done and verified against the live
-`pitchodds` DB — the model beats both naive baselines on RPS in all 10 evaluated competitions
-(RPS ~0.18–0.23 vs base-rate ~0.23), and all 1,088 predictions carry a grounded Haiku-written
-explanation that quotes the model's own numbers. **Next: Phase 4 — the Next.js frontend**
-(`web/`): fixtures, match detail, results, and calibration pages reading from Supabase only.
-Reasoning model is `claude-haiku-4-5`, overridable via the `REASONING_MODEL` env var.
+**Progress: all handover phases (0–4) are complete and the product is live** at
+https://pitchodds.app (and as an iOS app, App Store submission in flight). The model beats
+both naive baselines on RPS in all 10 evaluated competitions (RPS ~0.18–0.23 vs base-rate
+~0.23); every prediction carries a grounded Haiku-written explanation quoting the model's
+own numbers (reasoning model `claude-haiku-4-5`, overridable via `REASONING_MODEL`). Beyond
+the original phases, the product has grown: auth + a paid Pro tier (Flutterwave, NGN,
+admin-set dynamic pricing), daily slips + The Banker (pending Pro-only, settled public),
+3 free Pro passes per account, live scores + in-play probabilities (Supabase pg_cron Edge
+Function `live-tick` every 5 min — the time-critical clock), The Mix, Telegram channels
+(public + members), push + weekly email digest, and an admin dashboard. `docs/ROADMAP.md`
+holds the feature backlog and standing rejections — check it before proposing features.
 
 ## Architecture (big picture)
 

@@ -10,6 +10,7 @@ const FREE = [
   'The Mix — build and share a slip with our calibrated read',
   'The full slip record — every win and loss, all tiers',
   'Daily digest on Telegram and push',
+  '3 free Pro passes on signup — 24 hours of the full Pro desk, each',
 ]
 
 const PRO = [

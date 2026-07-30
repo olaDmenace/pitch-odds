@@ -38,6 +38,9 @@ export default function AdminMembers() {
     setFinance(j.finance)
   }, [])
   useEffect(() => {
+    // setState fires after the fetch resolves, not synchronously — the rule can't see
+    // through the async boundary.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load()
   }, [load])
 

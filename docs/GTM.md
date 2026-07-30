@@ -51,6 +51,7 @@ see the banned-words list in `MARKETING.md` §1.
 | Match/team/scorers pages | SEO long-tail engine (10x volume from August) |
 | iOS TestFlight → App Store | Distribution + the only high-authority backlink a new site gets easily |
 | Receipt OG images | Shareable proof cards (auto-generated) |
+| 3 free Pro passes on signup (shipped 2026-07-30) | Activation hook: the answer to "why pay?" is a 24h taste of the full Pro desk — no card. Signup driver on /slips and the app; converts trust into trial without discounting the price |
 
 ## 5. Phased plan (timed to the season)
 
@@ -138,8 +139,13 @@ Growth only if A/B volume justifies it. Kill it in any month it doesn't demonstr
 | Public TG members | Telegram | 500 |
 | App installs | store consoles | 300 |
 | Registered accounts | admin → Members | 150 |
-| **Pro members** | admin → Members | **17 (break-even)** |
+| **Pro members** | admin → Members | **17 (all-in break-even)** |
 | Referral-attributed subs | referral ledger | 20% of subs |
+| Pass redemptions → Pro within 14 days | profiles.pro_passes vs subs | 10% of redeemers |
+
+Break-even note: bare infrastructure (~$25/mo) clears at **2** subscriptions at ₦20,000;
+the 17 figure is all-in — infra + Conduikt Pro + AI tooling + payment fees + buffer — and
+stays the honest planning number.
 
 Weekly ritual: 30 min, Monday (after digest ships): screenshot the numbers, one
 keep/kill/double-down decision per channel. No vanity-metric debates.

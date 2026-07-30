@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import type { Session } from '@supabase/supabase-js'
+import { getPassState, redeemProPass, type PassState } from '../../lib/pro'
 import { pushEnabled, registerForPush, unregisterPush } from '../../lib/push'
 import { supabase } from '../../lib/supabaseMobile'
 import { T } from '../../lib/theme'
@@ -130,13 +131,24 @@ function SignIn() {
   )
 }
 
+function passUntilActive(pass: PassState | null): boolean {
+  return !!pass?.activeUntil && new Date(pass.activeUntil).getTime() > Date.now()
+}
+
+function fmtPassUntil(iso: string): string {
+  const d = new Date(iso)
+  return `${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+}
+
 function SignedIn({ email }: { email: string }) {
   const [pro, setPro] = useState<boolean | null>(null)
   const [until, setUntil] = useState<string | null>(null)
+  const [pass, setPass] = useState<PassState | null>(null)
+  const [redeeming, setRedeeming] = useState(false)
   const [notif, setNotif] = useState<boolean | null>(null)
   const [notifBusy, setNotifBusy] = useState(false)
 
-  useEffect(() => {
+  const loadPro = useCallback(() => {
     supabase.rpc('is_pro').then(({ data }) => setPro(data === true))
     supabase
       .from('subscriptions')
@@ -144,8 +156,23 @@ function SignedIn({ email }: { email: string }) {
       .eq('plan_id', 'pro')
       .maybeSingle()
       .then(({ data }) => setUntil(data?.current_period_end?.slice(0, 10) ?? null))
-    pushEnabled().then(setNotif)
+    getPassState().then(setPass)
   }, [])
+
+  useEffect(() => {
+    loadPro()
+    pushEnabled().then(setNotif)
+  }, [loadPro])
+
+  const usePass = async () => {
+    setRedeeming(true)
+    const res = await redeemProPass()
+    if (res.ok) loadPro()
+    setRedeeming(false)
+    Haptics.notificationAsync(
+      res.ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error
+    )
+  }
 
   const toggleNotifications = async () => {
     setNotifBusy(true)
@@ -166,9 +193,28 @@ function SignedIn({ email }: { email: string }) {
           {pro === null
             ? '…'
             : pro
-              ? `Pro member ✓${until ? `  ·  until ${until}` : ''}`
+              ? passUntilActive(pass) && !until
+                ? `Pro pass active ✓  ·  until ${fmtPassUntil(pass!.activeUntil!)}`
+                : `Pro member ✓${until ? `  ·  until ${until}` : ''}`
               : 'Free tier'}
         </Text>
+        {pro === false && pass !== null && pass.passes > 0 && (
+          <>
+            <Pressable
+              onPress={usePass}
+              disabled={redeeming}
+              style={[styles.passBtn, redeeming && { opacity: 0.6 }]}
+            >
+              <Text style={styles.passBtnText}>
+                {redeeming ? 'Unlocking…' : `Use a free Pro pass (${pass.passes} left)`}
+              </Text>
+            </Pressable>
+            <Text style={styles.fine}>
+              Each pass unlocks the full Pro desk — today&apos;s slips, The Banker, live
+              probabilities, the whole scoreline board — for 24 hours.
+            </Text>
+          </>
+        )}
         {pro === false && (
           <Text style={styles.fine}>Membership is managed from your account on the website.</Text>
         )}
@@ -260,6 +306,16 @@ const styles = StyleSheet.create({
   },
   signOutText: { color: T.mut, fontSize: 14, fontWeight: '700' },
   fine: { color: T.mut, fontSize: 11.5, lineHeight: 17 },
+  passBtn: {
+    alignSelf: 'flex-start',
+    backgroundColor: T.home,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    marginTop: 8,
+    marginBottom: 6,
+  },
+  passBtnText: { color: '#000', fontSize: 13, fontWeight: '700' },
   legalRow: { flexDirection: 'row', marginTop: 4 },
   legalLink: {
     color: T.mut,

@@ -5,6 +5,7 @@ import { activateFromTransaction } from '@/lib/billing'
 import BillingActions from '@/components/BillingActions'
 import TierComparison from '@/components/TierComparison'
 import DigestToggle from '@/components/DigestToggle'
+import ProPassButton from '@/components/ProPassButton'
 
 export const metadata: Metadata = { title: 'Account', robots: { index: false, follow: false } }
 export const dynamic = 'force-dynamic'
@@ -35,7 +36,11 @@ export default async function AccountPage({
   }
 
   const [{ data: profile }, { data: sub }, { data: plan }] = await Promise.all([
-    supabase.from('profiles').select('role, referral_code, email_digest').eq('id', user.id).single(),
+    supabase
+      .from('profiles')
+      .select('role, referral_code, email_digest, pro_passes, pro_pass_until')
+      .eq('id', user.id)
+      .single(),
     supabase
       .from('subscriptions')
       .select('status, current_period_end')
@@ -45,14 +50,20 @@ export default async function AccountPage({
     supabase.from('plans').select('name, price_ngn, perks').eq('id', 'pro').single(),
   ])
 
-  // eslint-disable-next-line react-hooks/purity -- entitlement check needs the real clock
+  // Entitlement checks need the real clock (this is a server component; no re-render purity
+  // concern — the page is force-dynamic).
+  // eslint-disable-next-line react-hooks/purity
+  const now = Date.now()
   const activeSub =
     (sub?.status === 'active' || sub?.status === 'trialing') &&
-    (!sub?.current_period_end || new Date(sub.current_period_end).getTime() > Date.now())
+    (!sub?.current_period_end || new Date(sub.current_period_end).getTime() > now)
   // Admins are Pro everywhere (is_pro() covers them) — the account page must agree, not upsell.
   const isAdmin = profile?.role === 'admin'
   const active = activeSub || isAdmin
   const until = sub?.current_period_end?.slice(0, 10)
+  const passActive =
+    !!profile?.pro_pass_until && new Date(profile.pro_pass_until).getTime() > now
+  const passes = profile?.pro_passes ?? 0
 
   return (
     <div className="mx-auto max-w-xl px-4 pb-20 pt-12">
@@ -74,10 +85,23 @@ export default async function AccountPage({
             <span className="text-home">Pro included with your admin account ✓</span>
           ) : active ? (
             <span className="text-home">Pro is active{until ? ` until ${until}` : ''} ✓</span>
+          ) : passActive ? (
+            <span className="text-home">
+              Pro pass active until {new Date(profile!.pro_pass_until!).toLocaleString()} ✓
+            </span>
           ) : (
             <span className="text-mut">You&apos;re on the free tier.</span>
           )}
         </p>
+        {!active && !passActive && passes > 0 && (
+          <div className="mt-3">
+            <ProPassButton passes={passes} />
+            <p className="mt-1.5 text-[12px] text-mut">
+              Each pass unlocks the full Pro desk — today&apos;s slips, The Banker, live
+              probabilities, the whole scoreline board — for 24 hours. No card needed.
+            </p>
+          </div>
+        )}
         {!isAdmin && <BillingActions active={activeSub} />}
         {active && (
           <a

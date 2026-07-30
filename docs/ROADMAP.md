@@ -8,7 +8,7 @@ Everything here is subordinate to the honesty contract in `PRD.md`: shown reason
 track record that includes every miss, and never tips. A feature that can't survive those
 constraints doesn't get built, however lucrative it looks.
 
-_Last updated: 2026-07-16._
+_Last updated: 2026-07-30._
 
 ---
 
@@ -55,6 +55,19 @@ pending Banker is **Pro-only** (RLS, migration 0026), and every settled slip of 
 tier stays public — the Banker's own record is the ad. Frequency wording ("lands about
 4 days a week") joins percentages on every slip card, web and mobile.
 
+### 1.3c Three free Pro passes on signup — shipped 2026-07-30
+
+Every account gets 3 one-tap passes; each unlocks the full Pro desk (pending slips, The
+Banker, live probabilities, full scoreline board, kickoff-alert perk) for 24 hours. No
+card, no stacking (one pass runs at a time), server-side redemption only (SECURITY
+DEFINER function; profiles columns have no user write path).
+- **Why:** the tester objection was "why pay when Telegram is free?" — the strongest
+  answer is a taste of the real thing on a real matchday. Converts accrued trust into
+  trial without discounting the price. Sourced from the external validation review
+  (PROJECT_VALIDATION.md) — the one proposal from it we adopted.
+- **Where:** migration 0032; /slips teaser + /account (web); Slips + Account tabs
+  (mobile); signed-out teaser now says "Sign up free — get 3 Pro passes".
+
 ### 1.4 Copy-friendly slips (action-friction reducer)
 One-tap "Copy slip" on Daily Slips and the Mix: clean text with legs, markets and odds, ready
 to rebuild at any bookmaker. The honest ceiling of "help users act": we never touch the
@@ -71,6 +84,14 @@ you, bankroll basics, the psychology of chasing losses, how to read our calibrat
 ---
 
 ## 2. Under monitoring — decision pending evidence
+
+### 2.0 Ideas parked from the external validation review (2026-07-30)
+From PROJECT_VALIDATION.md; adopted: free Pro passes (§1.3c). Parked pending evidence:
+- **Telegram bot commands (`/banker`, `/predict`)** — a DB-read-only version is honest and
+  cheap, but it's a retention nice-to-have; revisit when the members channel passes ~100.
+  An LLM-on-demand version violates batch-not-live and stays out.
+- **Pro VIP / Developer tier ($9.99, API keys + bot)** — premature before the base Pro
+  tier has meaningful volume; API keys already sit in §4 as a Pro perk.
 
 ### 2.1 Exact-score prediction as a paid feature
 The private admin monitor (`/admin` → Scoreline accuracy) tracks the model's #1 scoreline and
@@ -132,6 +153,11 @@ and every slip settled publicly.
   to maximising betting volume and the trust moat dies.
 **What we do instead:** own the thinking before the bet, not the transaction. Copy-friendly
 slips (§1) reduce action friction with zero exposure; the bookmakers can fight over the booking.
+
+**Also covered by this rejection (2026-07-30):** bookmaker **booking-code strings**
+(pre-formatted SportyBet/Bet9ja codes on slips, proposed in PROJECT_VALIDATION.md §2.2).
+Booking codes are bet-placement facilitation in store-review terms and sit one step from
+the affiliate incentive (§3.2). The plain-text copy button is the honest ceiling.
 
 ### 3.5 In-app purchases / purchase links in the mobile apps
 Netflix model. The apps sell nothing and link to nothing purchasable — membership is managed

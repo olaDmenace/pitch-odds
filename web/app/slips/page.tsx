@@ -6,6 +6,7 @@ import { isPro } from '@/lib/entitlement'
 import { getTeams } from '@/lib/queries'
 import { pct } from '@/lib/format'
 import CopySlipButton from '@/components/CopySlipButton'
+import ProPassButton from '@/components/ProPassButton'
 
 export const metadata: Metadata = {
   title: 'Daily Slips',
@@ -102,6 +103,20 @@ export default async function SlipsPage() {
   // Pending free-tier slips are public; a pending Banker is RLS-gated to Pro members —
   // the same query simply returns one more row for them.
   const authed = await supabaseAuth()
+  // Free Pro passes: signed-in non-members with passes left get a one-tap 24h unlock here —
+  // the strongest possible answer to "why pay?" is letting them see today's slips once.
+  const {
+    data: { user },
+  } = await authed.auth.getUser()
+  let passes = 0
+  if (!pro && user) {
+    const { data: prof } = await authed
+      .from('profiles')
+      .select('pro_passes')
+      .eq('id', user.id)
+      .single()
+    passes = prof?.pro_passes ?? 0
+  }
   const { data: pendingRows } = await authed
     .from('daily_slips')
     .select('*')
@@ -170,12 +185,23 @@ export default async function SlipsPage() {
             your trust, <b>Pro</b> puts tomorrow&apos;s slips — and The Banker, built to land
             most days — in your hands before kickoff.
           </p>
-          <Link
-            href="/account"
-            className="mt-4 inline-block rounded-full border border-home bg-home px-4 py-2 text-[13px] font-semibold text-black transition hover:opacity-90"
-          >
-            Go Pro
-          </Link>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            {user && passes > 0 ? (
+              <>
+                <ProPassButton passes={passes} />
+                <span className="text-[12px] text-mut">
+                  24 hours of the full Pro desk — no card, no catch.
+                </span>
+              </>
+            ) : (
+              <Link
+                href={user ? '/account' : '/login'}
+                className="inline-block rounded-full border border-home bg-home px-4 py-2 text-[13px] font-semibold text-black transition hover:opacity-90"
+              >
+                {user ? 'Go Pro' : 'Sign up free — get 3 Pro passes'}
+              </Link>
+            )}
+          </div>
         </div>
       )}
 

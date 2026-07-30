@@ -6,25 +6,35 @@ import { Pressable } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import * as Clipboard from 'expo-clipboard'
 import { getSlips, legLabel, slipLabels, type MatchLabel, type Slip } from '../../lib/slips'
-import { isProUser } from '../../lib/pro'
+import { getPassState, isProUser, redeemProPass, type PassState } from '../../lib/pro'
 import { T } from '../../lib/theme'
 
 // Daily Slips: today's open slips (Pro — RLS returns none otherwise) + the public settled
 // record, wins and losses alike. No purchase surface (Netflix model).
 export default function Slips() {
   const [pro, setPro] = useState(false)
+  const [pass, setPass] = useState<PassState>({ signedIn: false, passes: 0, activeUntil: null })
+  const [redeeming, setRedeeming] = useState(false)
   const [pending, setPending] = useState<Slip[]>([])
   const [settled, setSettled] = useState<Slip[] | null>(null)
   const [labels, setLabels] = useState<Map<number, MatchLabel>>(new Map())
   const [refreshing, setRefreshing] = useState(false)
 
   const load = useCallback(async () => {
-    const [ok, slips] = await Promise.all([isProUser(), getSlips()])
+    const [ok, ps, slips] = await Promise.all([isProUser(), getPassState(), getSlips()])
     setPro(ok)
+    setPass(ps)
     setPending(slips.pending)
     setSettled(slips.settled)
     setLabels(await slipLabels([...slips.pending, ...slips.settled]))
   }, [])
+
+  const usePass = useCallback(async () => {
+    setRedeeming(true)
+    const res = await redeemProPass()
+    if (res.ok) await load()
+    setRedeeming(false)
+  }, [load])
 
   useFocusEffect(
     useCallback(() => {
@@ -85,6 +95,24 @@ export default function Slips() {
                   get tomorrow&apos;s slips and The Banker before kickoff. Membership is managed
                   from your account on the website.
                 </Text>
+                {pass.signedIn && pass.passes > 0 && (
+                  <Pressable onPress={usePass} disabled={redeeming} style={styles.passBtn}>
+                    <Text style={styles.passBtnText}>
+                      {redeeming ? 'Unlocking…' : `Use a free Pro pass (${pass.passes} left)`}
+                    </Text>
+                  </Pressable>
+                )}
+                {pass.signedIn && pass.passes > 0 && (
+                  <Text style={styles.passHint}>
+                    24 hours of the full Pro desk — no card, no catch.
+                  </Text>
+                )}
+                {!pass.signedIn && (
+                  <Text style={styles.passHint}>
+                    New accounts get 3 free Pro passes — sign in from the Account tab to use
+                    yours.
+                  </Text>
+                )}
               </View>
             )}
 
@@ -212,7 +240,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 14,
     padding: 14,
+    gap: 10,
   },
+  passBtn: {
+    alignSelf: 'flex-start',
+    backgroundColor: T.home,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  passBtnText: { color: '#000', fontSize: 13, fontWeight: '700' },
+  passHint: { color: T.mut, fontSize: 11.5, lineHeight: 16 },
   card: {
     backgroundColor: T.bg,
     borderColor: T.border,
