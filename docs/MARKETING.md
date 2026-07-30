@@ -116,7 +116,8 @@ PRO MEMBERSHIP
 Today's open Daily Slips, live win probabilities that re-adjust with the score while the match
 is being played, the full scoreline board (top eight scores + probability heatmap), Model vs
 Market (our numbers beside the de-vigged market consensus), bookmaker odds snapshots for
-context, and personal kickoff alerts. Membership is managed on our website.
+context, and personal kickoff alerts. Every new account includes 3 free Pro passes — each
+unlocks everything above for 24 hours. Membership is managed on our website.
 
 PitchOdds provides statistics and information for education and entertainment. It is not
 betting advice, and we never sell tips. 18+.
