@@ -80,9 +80,14 @@ hype, never promises, never exclamation marks in body copy.
 ## 3. App Store (iOS) listing — SEO-optimized
 
 - **Name (30 chars):** `PitchOdds: Football Analytics`
-- **Subtitle (30 chars):** `Honest match predictions & xG`
-- **Keywords field (100 chars, comma-separated, no spaces):**
-  `football analytics,dixon-coles,xg statistics,football prediction model,epl,1x2,btts,over under`
+- **Subtitle (30 chars):** `Honest Soccer Predictions & xG`
+  (keeps the brand word "Honest" AND indexes "soccer" — the high-volume US/global term)
+- **Keywords field (95/100 chars, single tokens, no spaces, no words repeated from
+  Title/Subtitle — Apple combines all three fields):**
+  `dixon,coles,epl,1x2,btts,over,under,live,scores,fixtures,results,match,league,stats,accumulator`
+  Never add `tips` or `betting` here (ASO reviews keep suggesting it): both are banned words
+  (§1), contradict the review notes ("we never sell tips"), and attract the tipster audience
+  that churns when we refuse to be one.
 - **Promotional text (170 chars):**
   `Calibrated football predictions from a transparent Dixon-Coles model — live scores, Daily
   Slips with a public record, xG statistics, and every miss published.`
@@ -126,8 +131,8 @@ betting advice, and we never sell tips. 18+.
 ## 4. Play Store (Android) listing — SEO-optimized
 
 - **App name (30 chars):** `PitchOdds: Football Analytics`
-- **Short description (80 chars):**
-  `Honest football predictions: Dixon-Coles model, xG stats, public track record`
+- **Short description (79/80 chars):**
+  `Football & soccer predictions: xG stats, live scores, 1X2 & public track record`
 - **Full description** (Play indexes keyword frequency in the body — the iOS description above
   works, with this SEO-denser opening paragraph swapped in):
 
@@ -142,10 +147,11 @@ model's written reasoning and a public track record that includes every miss.
 
 ### Store metadata notes
 - Category: **Sports** (both stores). Content rating: no gambling (real or simulated).
-- Screenshots to prepare (order matters): ① animated splash/brand ② fixtures list with
-  probability bars (live chips if a match is on) ③ match detail with xG + scorelines
-  ④ Daily Slips with the public won/lost record ⑤ Results with ✓/✗ record ⑥ The Mix.
-  Frame each with a one-line caption in Bricolage Grotesque on #070707.
+- Screenshots to prepare (order matters — the track record is the differentiator, show it
+  by slide 3): ① fixtures list with probability bars ② match detail with xG + scorelines
+  ③ Results/record with ✓/✗ — "we publish every miss" ④ Daily Slips with the public
+  won/lost record ⑤ The Mix. Frame each with a one-line caption in Bricolage Grotesque
+  on #070707 when we produce framed versions; raw captures shipped for v1.0.
 - Never use "betting", "odds comparison", or bookmaker names in titles/subtitles — keep those
   words to the in-app Pro context only.
 ```
