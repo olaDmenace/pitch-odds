@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { supabaseAuth } from '@/lib/supabaseAuth'
 import UsageStats from '@/components/UsageStats'
+import Audience from '@/components/Audience'
 import AdminControls from '@/components/AdminControls'
 import AdminReferrals from '@/components/AdminReferrals'
 import AdminMembers from '@/components/AdminMembers'
@@ -45,12 +46,15 @@ export default async function AdminPage() {
           <span className="flex items-center gap-3 text-mut">referral code: {profile?.referral_code ?? '—'} <SignOut /></span>
         </div>
       </div>
-      <AdminTabs labels={['Members', 'Referrals', 'Pipeline', 'Scorelines', 'Traffic', 'Settings']}>
+      <AdminTabs
+        labels={['Members', 'Referrals', 'Pipeline', 'Scorelines', 'Traffic', 'Audience', 'Settings']}
+      >
         <AdminMembers />
         <AdminReferrals />
         <PipelineHealth />
         <ScorelineMonitor />
         <UsageStats />
+        <Audience />
         <AdminControls currentPrice={plan?.price_ngn ?? 20000} />
       </AdminTabs>
     </div>
