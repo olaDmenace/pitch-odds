@@ -48,21 +48,39 @@ export async function GET(req: Request) {
   const days = Math.min(365, Math.max(1, Number(new URL(req.url).searchParams.get('days')) || 30))
   const cutoff = new Date(Date.now() - days * 86_400_000).toISOString()
 
-  const { data, error } = await supabaseService()
-    .from('page_views')
-    .select('session, path, country, city, device, browser, os, referrer_host, utm_source, utm_campaign')
-    .gte('ts', cutoff)
-    .order('ts', { ascending: false })
-    .limit(50_000)
+  const svc = supabaseService()
+  const [{ data, error }, { data: tokens }, { count: newAccounts }] = await Promise.all([
+    svc
+      .from('page_views')
+      .select(
+        'session, path, country, city, device, browser, os, referrer_host, utm_source, utm_campaign'
+      )
+      .gte('ts', cutoff)
+      .order('ts', { ascending: false })
+      .limit(50_000),
+    // The native app runs no analytics (the Apple privacy label declares none) — its story
+    // is told from data we already hold under App Functionality: push device registrations.
+    svc.from('push_tokens').select('platform, profile_id, created_at'),
+    svc.from('profiles').select('id', { count: 'exact', head: true }).gte('created_at', cutoff),
+  ])
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   const rows = (data ?? []) as Row[]
   const sessions = new Set(rows.map((r) => r.session).filter(Boolean)).size
+  const toks = (tokens ?? []) as { platform: string | null; profile_id: string | null; created_at: string }[]
+  const app = {
+    ios: toks.filter((t) => t.platform === 'ios').length,
+    android: toks.filter((t) => t.platform === 'android').length,
+    linked: toks.filter((t) => t.profile_id).length,
+    newInRange: toks.filter((t) => t.created_at >= cutoff).length,
+  }
 
   return NextResponse.json({
     days,
     views: rows.length,
     sessions,
+    app,
+    newAccounts: newAccounts ?? 0,
     countries: tally(rows, (r) => r.country),
     cities: tally(rows, (r) => (r.city ? `${r.city}${r.country ? `, ${r.country}` : ''}` : null)),
     devices: tally(rows, (r) => r.device, 3),

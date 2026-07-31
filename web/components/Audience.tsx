@@ -11,6 +11,8 @@ type Data = {
   days: number
   views: number
   sessions: number
+  app: { ios: number; android: number; linked: number; newInRange: number }
+  newAccounts: number
   countries: Split[]
   cities: Split[]
   devices: Split[]
@@ -103,6 +105,25 @@ export default function Audience() {
             <Stat label="Countries" value={data.countries.length} />
           </div>
 
+          <div className="rounded-2xl border border-bd bg-surface px-4 py-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <b className="font-display text-[15px]">The app</b>
+              <span className="text-[11.5px] text-mut">
+                from push registrations — the app itself runs no analytics, as declared to Apple
+              </span>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <MiniStat label="🍎 iOS devices" value={data.app.ios} />
+              <MiniStat label="🤖 Android devices" value={data.app.android} />
+              <MiniStat label="Signed-in devices" value={data.app.linked} />
+              <MiniStat label={`New in ${data.days}d`} value={data.app.newInRange} />
+            </div>
+            <p className="mt-3 border-t border-bd pt-2.5 text-[12px] text-mut">
+              {data.newAccounts.toLocaleString()} account{data.newAccounts === 1 ? '' : 's'}{' '}
+              created in the last {data.days} days (web + app combined).
+            </p>
+          </div>
+
           {data.views === 0 ? (
             <p className="text-[13px] leading-relaxed text-mut">
               No enriched views in this range yet — audience data starts accruing from the
@@ -130,6 +151,17 @@ export default function Audience() {
           )}
         </>
       )}
+    </div>
+  )
+}
+
+function MiniStat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-xl border border-bd bg-bg px-3 py-2">
+      <div className="font-display text-lg font-extrabold tabular-nums">
+        {value.toLocaleString()}
+      </div>
+      <div className="text-[11.5px] text-mut">{label}</div>
     </div>
   )
 }
