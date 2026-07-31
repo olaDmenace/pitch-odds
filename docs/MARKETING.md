@@ -77,7 +77,62 @@ hype, never promises, never exclamation marks in body copy.
 
 ---
 
-## 3. App Store (iOS) listing — SEO-optimized
+## 3. Product facts & pricing — the source of truth for every design
+
+_Current as of 2026-07-31. Prices are **admin-set and can change** — before printing any
+number, confirm against the live pricing section at pitchodds.app (scroll to "Free for
+everyone. Pro for the obsessed.")._
+
+### The access model in one line
+Everything that proves we're honest is **free forever**; the analyst's desk on top is
+**Pro** — and every new account gets **3 free Pro passes** to taste it.
+
+### Free — ₦0, forever (the product's whole argument)
+- Calibrated 1X2 / Over-Under 2.5 / BTTS probabilities for every match, with the model's
+  written reasoning in plain language
+- The full public track record and calibration pages — every miss included
+- Live scores, the two most likely scorelines, The Mix, settled slip record (all tiers)
+- Telegram public channel, push digest, weekly email
+- **3 free Pro passes on signup** — each pass = one tap = **24 hours of the full Pro desk**,
+  no card required. This is the headline conversion hook: lead with it on signup-focused
+  designs ("Try everything Pro. Free. Three times.")
+
+### Pro — three ways to buy (Flutterwave, NGN)
+| Plan | Price | What it is |
+|---|---|---|
+| **PitchOdds Pro** | **₦20,000 / month** | The standard membership |
+| **Weekend Pass** | **₦5,000** | Everything in Pro for 3 days — built for a big match weekend |
+| **Season Pass** | **₦150,000** | Everything in Pro for the whole season (10 months for the price of 7.5, one payment, no renewals) |
+
+Pro unlocks: today's slips **before kickoff** (5/10/20 combined odds), **The Banker** (the
+short high-probability daily slip), live in-play win probabilities, the full scoreline
+board + heatmap, Model vs Market, bookmaker odds snapshots, kickoff alerts for followed
+teams, and the members-only Telegram channel.
+
+Also real: **promo codes** (admin-issued, redeemable on the account page) and the
+**referral program** — every member has a link; friends who go Pro earn the referrer a
+10% commission, for as long as they stay.
+
+### Sign-up flow (for any design that points at onboarding)
+Email → 6-digit one-time code — no password, no social logins. Same account works on the
+website and the iOS app. **The apps never sell anything** (memberships are website-only) —
+never design an in-app purchase button or price into an app-screen mockup.
+
+### Designer changelog — what's new since the last pack
+- **2026-07-31:** Slip notifications now push to phones (drops for members, results for
+  everyone) alongside Telegram.
+- **2026-07-30:** **3 free Pro passes on signup shipped** — biggest messaging change; put
+  it on anything conversion-oriented.
+- **2026-07-30:** iOS app submitted to the App Store (build 1.0.0, phone-only).
+- **2026-07-18:** Pending slips became **members-only across all tiers**; the settled
+  record stays public. Tagline in use: *"The next call is the mystery — the past calls
+  are the proof."*
+- **2026-07-17:** **The Banker** launched (two legs, each ≥72% model probability — never
+  describe it as "72% win chance" and never as a sure thing).
+
+---
+
+## 4. App Store (iOS) listing — SEO-optimized
 
 - **Name (30 chars):** `PitchOdds: Football Analytics`
 - **Subtitle (30 chars):** `Honest Soccer Predictions & xG`
@@ -128,7 +183,7 @@ PitchOdds provides statistics and information for education and entertainment. I
 betting advice, and we never sell tips. 18+.
 ```
 
-## 4. Play Store (Android) listing — SEO-optimized
+## 5. Play Store (Android) listing — SEO-optimized
 
 - **App name (30 chars):** `PitchOdds: Football Analytics`
 - **Short description (79/80 chars):**

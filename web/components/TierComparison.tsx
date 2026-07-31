@@ -63,6 +63,12 @@ export default async function TierComparison() {
               </li>
             ))}
           </ul>
+          <Link
+            href="/login"
+            className="mt-4 inline-block rounded-full border border-bd bg-bg px-4 py-2 text-[13px] font-semibold transition hover:border-home"
+          >
+            Create a free account — 3 Pro passes included
+          </Link>
         </div>
         <div className="rounded-2xl border border-home/50 bg-surface px-5 py-5">
           <div className="flex items-baseline justify-between">
@@ -83,6 +89,12 @@ export default async function TierComparison() {
           >
             Go Pro
           </Link>
+          <p className="mt-3 text-[12px] leading-relaxed text-mut">
+            Three ways in: monthly, a <b className="text-ink">Weekend Pass</b> (3 days of
+            everything, built for a big match weekend) or a{' '}
+            <b className="text-ink">Season Pass</b> (the whole season, one payment — 10 months
+            for the price of 7.5). Promo codes redeem on your account page.
+          </p>
         </div>
       </div>
       <p className="mt-3 text-xs text-mut">
