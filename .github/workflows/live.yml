@@ -63,3 +63,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           SITE_URL: https://pitchodds.app
         run: uv run python scripts/post_telegram.py slips_results || echo "slip results post failed; continuing"
+      - name: Slip results push (all devices)
+        env:
+          SITE_URL: https://pitchodds.app
+        run: uv run python scripts/send_push.py slips_results || echo "slip results push failed; continuing"

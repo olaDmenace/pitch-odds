@@ -146,10 +146,7 @@ async function kickoffAlerts(base: string, key: string, now: Date, log: string[]
   )
   if (matches.length === 0) return
   const token = await config(base, key, 'telegram_bot_token')
-  if (!token) {
-    log.push('kickoff: telegram_bot_token not in vault')
-    return
-  }
+  if (!token) log.push('kickoff: telegram_bot_token not in vault')
   const ids = matches.map((m) => m.id)
   const preds = await select<{ match_id: number; p_home: number; p_draw: number; p_away: number }>(
     base,
@@ -167,33 +164,116 @@ async function kickoffAlerts(base: string, key: string, now: Date, log: string[]
     `teams?select=id,name,short_name&id=in.(${teamIds.join(',')})`
   )
   const nm = new Map(teams.map((t) => [t.id, t.short_name ?? t.name]))
-  const pct = (x: number) => `${Math.round(x * 100)}%`
-  const lines = ['<b>Kicking off soon</b> ⏱']
-  for (const m of matches) {
-    const p = latest.get(m.id)
-    const when = new Date(m.utc_date)
-    const hhmm = `${String(when.getUTCHours()).padStart(2, '0')}:${String(when.getUTCMinutes()).padStart(2, '0')}`
-    const home = nm.get(m.home_team_id ?? -1) ?? '?'
-    const away = nm.get(m.away_team_id ?? -1) ?? '?'
-    lines.push(
-      `⚽ <b>${home}</b> vs <b>${away}</b> (${hhmm} UTC)` +
-        (p
-          ? `\n   ${pct(p.p_home)} / ${pct(p.p_draw)} / ${pct(p.p_away)} · <a href="${SITE}/match/${m.id}">the model's read</a>`
-          : '')
+  const hhmmOf = (iso: string) => {
+    const when = new Date(iso)
+    return `${String(when.getUTCHours()).padStart(2, '0')}:${String(when.getUTCMinutes()).padStart(2, '0')}`
+  }
+  if (token) {
+    const pct = (x: number) => `${Math.round(x * 100)}%`
+    const lines = ['<b>Kicking off soon</b> ⏱']
+    for (const m of matches) {
+      const p = latest.get(m.id)
+      const home = nm.get(m.home_team_id ?? -1) ?? '?'
+      const away = nm.get(m.away_team_id ?? -1) ?? '?'
+      lines.push(
+        `⚽ <b>${home}</b> vs <b>${away}</b> (${hhmmOf(m.utc_date)} UTC)` +
+          (p
+            ? `\n   ${pct(p.p_home)} / ${pct(p.p_draw)} / ${pct(p.p_away)} · <a href="${SITE}/match/${m.id}">the model's read</a>`
+            : '')
+      )
+    }
+    lines.push('\nCalibrated probabilities — never betting advice.')
+    const resp = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: CHANNEL,
+        text: lines.join('\n'),
+        parse_mode: 'HTML',
+        disable_web_page_preview: true,
+      }),
+    })
+    log.push(
+      resp.ok ? `kickoff alert: ${matches.length} match(es)` : `kickoff post failed ${resp.status}`
     )
   }
-  lines.push('\nCalibrated probabilities — never betting advice.')
-  const resp = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: CHANNEL,
-      text: lines.join('\n'),
-      parse_mode: 'HTML',
-      disable_web_page_preview: true,
-    }),
-  })
-  log.push(resp.ok ? `kickoff alert: ${matches.length} match(es)` : `kickoff post failed ${resp.status}`)
+
+  // Personal kickoff PUSH to entitled followers (Pro subs, admins, running passes) — the
+  // same 5-minute slice means each match pushes exactly once, minute-accurate. The python
+  // batch job remains as fallback only; this is the authoritative path.
+  try {
+    const follows = await select<{ profile_id: string; team_id: number }>(
+      base,
+      key,
+      `team_follows?select=profile_id,team_id&team_id=in.(${teamIds.join(',')})`
+    )
+    if (follows.length === 0) return
+    const pids = [...new Set(follows.map((f) => f.profile_id))]
+    const inList = pids.join(',')
+    const nowIso = now.toISOString()
+    const subs = await select<{ profile_id: string; current_period_end: string | null }>(
+      base,
+      key,
+      `subscriptions?select=profile_id,current_period_end&status=in.(active,trialing)&profile_id=in.(${inList})`
+    )
+    const entitled = new Set(
+      subs
+        .filter((s) => !s.current_period_end || s.current_period_end > nowIso)
+        .map((s) => s.profile_id)
+    )
+    const profs = await select<{ id: string; role: string; pro_pass_until: string | null }>(
+      base,
+      key,
+      `profiles?select=id,role,pro_pass_until&id=in.(${inList})`
+    )
+    for (const p of profs) {
+      if (p.role === 'admin' || (p.pro_pass_until && p.pro_pass_until > nowIso)) entitled.add(p.id)
+    }
+    const entitledPids = pids.filter((p) => entitled.has(p))
+    if (entitledPids.length === 0) return
+    const tokens = await select<{ token: string; profile_id: string }>(
+      base,
+      key,
+      `push_tokens?select=token,profile_id&profile_id=in.(${entitledPids.join(',')})`
+    )
+    const byProfile = new Map<string, string[]>()
+    for (const t of tokens) {
+      const l = byProfile.get(t.profile_id) ?? []
+      l.push(t.token)
+      byProfile.set(t.profile_id, l)
+    }
+    const messages: Record<string, unknown>[] = []
+    for (const m of matches) {
+      const title = `${nm.get(m.home_team_id ?? -1) ?? '?'} vs ${nm.get(m.away_team_id ?? -1) ?? '?'}`
+      for (const f of follows) {
+        if (f.team_id === m.home_team_id || f.team_id === m.away_team_id) {
+          for (const tok of byProfile.get(f.profile_id) ?? []) {
+            messages.push({
+              to: tok,
+              title,
+              body: `Kicks off ${hhmmOf(m.utc_date)} UTC — see the model's read first.`,
+              data: { url: `${SITE}/match/${m.id}` },
+              sound: 'default',
+            })
+          }
+        }
+      }
+    }
+    for (let i = 0; i < messages.length; i += 100) {
+      const pr = await fetch('https://exp.host/--/api/v2/push/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(messages.slice(i, i + 100)),
+      })
+      if (!pr.ok) {
+        log.push(`kickoff push failed ${pr.status}`)
+        return
+      }
+    }
+    if (messages.length > 0) log.push(`kickoff push: ${messages.length} notification(s)`)
+  } catch (e) {
+    log.push(`kickoff push error: ${String(e)}`) // push is best-effort; never break the tick
+  }
 }
 
 Deno.serve(async (req: Request) => {

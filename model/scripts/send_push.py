@@ -1,12 +1,15 @@
-"""Push notifications via Expo: daily digest ping + kickoff alerts for followed teams.
+"""Push notifications via Expo: digest ping, kickoff alerts, slip drops and slip results.
 
-Run from model/:  uv run python scripts/send_push.py [mode]   (mode: digest | kickoff | both)
+Run from model/:  uv run python scripts/send_push.py [mode]
+  mode: digest | kickoff | both | slips | slips_results
 
 Dormant until push_tokens has rows; always best-effort. Digest: one ping per device per day
 ("today's predictions are live"), sent by the daily pipeline after predictions. Kickoff: for
-matches starting 2-3 hours out whose home/away team is followed, notify the followers — sent by
-both the daily and 3-hourly jobs; the 1-hour window against the 3-hour cadence keeps duplicates
-rare and harmless.
+matches starting 2-3 hours out whose home/away team is followed, notify the followers (the
+minute-accurate kickoff push lives in the Supabase live-tick function; this is the batch
+fallback). Slips: members-only "today's slips are live" ping after the morning build —
+teaser only, never the legs (the mystery stays paid). Slips_results: settled-slip receipts
+to every device — the public record is the ad, same posture as the public Telegram channel.
 """
 
 from __future__ import annotations
@@ -70,6 +73,120 @@ def digest(db) -> int:
     )
 
 
+def _entitled_ids(db, now: datetime, profile_ids: list[str] | None = None) -> set[str]:
+    """Profiles currently entitled to Pro perks: active/trialing subs, admins, running passes."""
+
+    def _scope(q):
+        return q.in_("id", profile_ids) if profile_ids is not None else q
+
+    subs_q = (
+        db.table("subscriptions")
+        .select("profile_id, current_period_end")
+        .in_("status", ["active", "trialing"])
+    )
+    if profile_ids is not None:
+        subs_q = subs_q.in_("profile_id", profile_ids)
+    subs = subs_q.execute().data
+    entitled = {
+        s["profile_id"]
+        for s in subs
+        if s.get("current_period_end") is None or s["current_period_end"] > now.isoformat()
+    }
+    admins = _scope(db.table("profiles").select("id").eq("role", "admin")).execute().data
+    entitled |= {a["id"] for a in admins}
+    passes = (
+        _scope(db.table("profiles").select("id").gt("pro_pass_until", now.isoformat()))
+        .execute()
+        .data
+    )
+    entitled |= {p["id"] for p in passes}
+    return entitled
+
+
+def _slip_name(target: float) -> str:
+    if target == 2:
+        return "The Banker"
+    return f"{target:g}-odds slip" if target else "Best of the day"
+
+
+def slips(db) -> int:
+    """Members-only ping when today's slips are live. Teaser only — no legs, no picks."""
+    now = datetime.now(UTC)
+    rows = (
+        db.table("daily_slips")
+        .select("target_odds, combined_odds")
+        .eq("slip_date", now.date().isoformat())
+        .eq("status", "pending")
+        .execute()
+        .data
+    )
+    if not rows:
+        return 0
+    entitled = _entitled_ids(db, now)
+    if not entitled:
+        return 0
+    tokens = (
+        db.table("push_tokens")
+        .select("token, profile_id")
+        .in_("profile_id", sorted(entitled))
+        .execute()
+        .data
+    )
+    if not tokens:
+        return 0
+    names = [_slip_name(r["target_odds"]) for r in rows]
+    body = f"{', '.join(names)} — built from this morning's odds. " "See the legs before kickoff."
+    return _send(
+        [
+            {
+                "to": t["token"],
+                "title": f"Today's slip{'s are' if len(rows) > 1 else ' is'} live",
+                "body": body,
+                "data": {"url": f"{SITE}/slips"},
+                "sound": "default",
+            }
+            for t in tokens
+        ]
+    )
+
+
+def slips_results(db) -> int:
+    """Settled-slip receipts to every device — wins AND losses, the public record's voice."""
+    now = datetime.now(UTC)
+    window_min = int(os.getenv("RESULTS_WINDOW_MIN", "70"))
+    cutoff = (now - timedelta(minutes=window_min)).isoformat()
+    rows = (
+        db.table("daily_slips")
+        .select("target_odds, combined_odds, status, legs_won, legs")
+        .in_("status", ["won", "lost"])
+        .gte("settled_at", cutoff)
+        .execute()
+        .data
+    )
+    if not rows:
+        return 0
+    won = [r for r in rows if r["status"] == "won"]
+    parts = [
+        f"{_slip_name(r['target_odds'])} ({r['combined_odds']:.2f}x) "
+        f"{'WON' if r['status'] == 'won' else 'LOST'}"
+        for r in rows
+    ]
+    body = " · ".join(parts) + " — every result on the public record."
+    tokens = db.table("push_tokens").select("token").limit(5000).execute().data
+    return _send(
+        [
+            {
+                "to": t["token"],
+                "title": f"Slips settled: {len(won)} of {len(rows)} landed",
+                "body": body,
+                "data": {"url": f"{SITE}/slips"},
+                "sound": "default",
+            }
+            for t in tokens
+        ]
+    )
+
+
 def kickoff(db) -> int:
     now = datetime.now(UTC)
     matches = (
@@ -94,35 +211,9 @@ def kickoff(db) -> int:
     if not follows:
         return 0
     profile_ids = sorted({f["profile_id"] for f in follows})
-    # Pro perk: kickoff alerts go to members (active/trialing) and admins only. The daily
-    # digest stays free for everyone — growth stays ungated, personalisation is the perk.
-    subs = (
-        db.table("subscriptions")
-        .select("profile_id, status, current_period_end")
-        .in_("profile_id", profile_ids)
-        .in_("status", ["active", "trialing"])
-        .execute()
-        .data
-    )
-    entitled = {
-        s["profile_id"]
-        for s in subs
-        if s.get("current_period_end") is None or s["current_period_end"] > now.isoformat()
-    }
-    admins = (
-        db.table("profiles").select("id").in_("id", profile_ids).eq("role", "admin").execute().data
-    )
-    entitled |= {a["id"] for a in admins}
-    # Free Pro passes count too: a running pass IS Pro for its 24 hours, perks included.
-    passes = (
-        db.table("profiles")
-        .select("id")
-        .in_("id", profile_ids)
-        .gt("pro_pass_until", now.isoformat())
-        .execute()
-        .data
-    )
-    entitled |= {p["id"] for p in passes}
+    # Pro perk: kickoff alerts go to members, admins and running-pass holders only. The
+    # daily digest stays free for everyone — growth stays ungated, personalisation is the perk.
+    entitled = _entitled_ids(db, now, profile_ids)
     profile_ids = [p for p in profile_ids if p in entitled]
     if not profile_ids:
         return 0
@@ -169,6 +260,10 @@ def main() -> None:
         total += digest(db)
     if mode in ("kickoff", "both"):
         total += kickoff(db)
+    if mode == "slips":
+        total += slips(db)
+    if mode == "slips_results":
+        total += slips_results(db)
     logger.info("Push done (%s): %d notifications sent.", mode, total)
 
 
