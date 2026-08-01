@@ -135,8 +135,10 @@ jobs:
           SITE_URL: https://pitchodds.app
         run: uv run python scripts/post_telegram.py slips || echo "members slip drop failed; continuing"
 
-      # Members also get a push when the day's slips are live — teaser only, never the legs.
-      - name: Slips-are-live push to members
+      # Tiered morning push: members get the drop teaser, free accounts get the conversion
+      # tease (worded around their remaining passes). Never the legs; no-slip days ping
+      # members only.
+      - name: Morning slips push (tiered)
         env:
           SITE_URL: https://pitchodds.app
         run: uv run python scripts/send_push.py slips || echo "slips push failed; continuing"

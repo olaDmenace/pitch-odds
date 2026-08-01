@@ -151,9 +151,32 @@ def _no_slip_note(db, now: datetime) -> tuple[str, str]:
     )
 
 
+def _drop_message(names: list[str], entitled: bool, passes: int) -> tuple[str, str]:
+    """Per-tier wording for the morning drop. Members get the teaser; free accounts get the
+    honest tease — passes first, proof second. Never the legs, never a no-slip ping (the
+    'members got something, you didn't' framing is only truthful on days something exists)."""
+    if entitled:
+        title = f"Today's slip{'s are' if len(names) > 1 else ' is'} live"
+        return (
+            title,
+            f"{', '.join(names)} — built from this morning's odds. See the legs before kickoff.",
+        )
+    if passes > 0:
+        pass_txt = f"{passes} free Pro pass{'es' if passes != 1 else ''}"
+        return (
+            "Members just got today's slips",
+            f"You have {pass_txt} — one tap shows you the legs before kickoff.",
+        )
+    return (
+        "Members just got today's slips",
+        "The record shows how they land — every win and loss is public.",
+    )
+
+
 def slips(db) -> int:
-    """Members-only slip-day ping: the drop teaser when slips are live, an honest
-    explanation when they aren't. Never the legs — the mystery stays paid."""
+    """Morning slip-day push, tiered by account. Slip days: members get the drop teaser,
+    free accounts get the conversion tease (worded around their remaining passes). No-slip
+    days: an honest explanation to members only — free users are never pinged about nothing."""
     now = datetime.now(UTC)
     rows = (
         db.table("daily_slips")
@@ -163,6 +186,36 @@ def slips(db) -> int:
         .execute()
         .data
     )
+    if rows:
+        linked = (
+            db.table("push_tokens")
+            .select("token, profile_id")
+            .not_.is_("profile_id", "null")
+            .execute()
+            .data
+        )
+        if not linked:
+            return 0
+        pids = sorted({t["profile_id"] for t in linked})
+        entitled = _entitled_ids(db, now, pids)
+        passes_rows = db.table("profiles").select("id, pro_passes").in_("id", pids).execute().data
+        passes = {p["id"]: p.get("pro_passes") or 0 for p in passes_rows}
+        names = [_slip_name(r["target_odds"]) for r in rows]
+        messages = []
+        for t in linked:
+            pid = t["profile_id"]
+            title, body = _drop_message(names, pid in entitled, passes.get(pid, 0))
+            messages.append(
+                {
+                    "to": t["token"],
+                    "title": title,
+                    "body": body,
+                    "data": {"url": f"{SITE}/slips"},
+                    "sound": "default",
+                }
+            )
+        return _send(messages)
+
     entitled = _entitled_ids(db, now)
     if not entitled:
         return 0
@@ -175,12 +228,7 @@ def slips(db) -> int:
     )
     if not tokens:
         return 0
-    if rows:
-        names = [_slip_name(r["target_odds"]) for r in rows]
-        title = f"Today's slip{'s are' if len(rows) > 1 else ' is'} live"
-        body = f"{', '.join(names)} — built from this morning's odds. See the legs before kickoff."
-    else:
-        title, body = _no_slip_note(db, now)
+    title, body = _no_slip_note(db, now)
     return _send(
         [
             {
