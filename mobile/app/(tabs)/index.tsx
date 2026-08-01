@@ -4,13 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import { getFixtures, type Fixture } from '../../lib/api'
+import { getFixturesFeed, type Fixture, type NextFixture } from '../../lib/api'
 import { liveNow, type LiveNowItem } from '../../lib/live'
 import { T } from '../../lib/theme'
 
 // Native fixtures: league chips filter, staggered entrances, pull-to-refresh, tap -> detail.
 export default function Fixtures() {
   const [fixtures, setFixtures] = useState<Fixture[] | null>(null)
+  const [nextUp, setNextUp] = useState<NextFixture | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [league, setLeague] = useState<number | 'all'>('all')
   const [query, setQuery] = useState('')
@@ -19,7 +20,9 @@ export default function Fixtures() {
 
   const load = useCallback(async () => {
     try {
-      setFixtures(await getFixtures())
+      const feed = await getFixturesFeed()
+      setFixtures(feed.fixtures)
+      setNextUp(feed.next)
       setLoadFailed(false)
     } catch {
       // Keep whatever we already have; an unreachable server is NOT an empty slate.
@@ -135,7 +138,14 @@ export default function Fixtures() {
             </View>
           ) : (
             <Text style={styles.empty}>
-              {fixtures === null ? 'Loading fixtures…' : 'No upcoming fixtures right now.'}
+              {fixtures === null
+                ? 'Loading fixtures…'
+                : nextUp
+                  ? `Season break — next fixtures ${new Date(nextUp.utcDate).toLocaleDateString(
+                      'en-GB',
+                      { weekday: 'long', day: 'numeric', month: 'long' }
+                    )}${nextUp.competition ? ` (${nextUp.competition})` : ''}. The record stays open meanwhile.`
+                  : 'No upcoming fixtures right now.'}
             </Text>
           )
         }

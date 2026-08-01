@@ -109,8 +109,51 @@ def _slip_name(target: float) -> str:
     return f"{target:g}-odds slip" if target else "Best of the day"
 
 
+def _no_slip_note(db, now: datetime) -> tuple[str, str]:
+    """Title + body explaining an empty slip day: season break vs thin slate."""
+    fixtures24 = (
+        db.table("matches")
+        .select("id", count="exact")
+        .in_("status", ["SCHEDULED", "TIMED"])
+        .gte("utc_date", now.isoformat())
+        .lte("utc_date", (now + timedelta(hours=24)).isoformat())
+        .execute()
+        .count
+        or 0
+    )
+    if fixtures24 > 0:
+        return (
+            "No slips today",
+            f"{fixtures24} fixture(s) on the slate, but not enough confident legs for an "
+            "honest slip. We never pad a slip to fill a day.",
+        )
+    nxt = (
+        db.table("matches")
+        .select("utc_date, competition_id")
+        .in_("status", ["SCHEDULED", "TIMED"])
+        .gte("utc_date", now.isoformat())
+        .order("utc_date")
+        .limit(1)
+        .execute()
+        .data
+    )
+    if not nxt:
+        return ("No slips today", "No fixtures in our competitions right now — back soon.")
+    when = datetime.fromisoformat(nxt[0]["utc_date"].replace("Z", "+00:00"))
+    comp = db.table("competitions").select("name").eq("id", nxt[0]["competition_id"]).execute().data
+    comp_name = comp[0]["name"] if comp else None
+    day = when.strftime("%A %d %B")
+    return (
+        "Season break — no slips today",
+        f"No fixtures in our competitions today. Next slate: {day}"
+        + (f" ({comp_name})" if comp_name else "")
+        + " — slips return that morning.",
+    )
+
+
 def slips(db) -> int:
-    """Members-only ping when today's slips are live. Teaser only — no legs, no picks."""
+    """Members-only slip-day ping: the drop teaser when slips are live, an honest
+    explanation when they aren't. Never the legs — the mystery stays paid."""
     now = datetime.now(UTC)
     rows = (
         db.table("daily_slips")
@@ -120,8 +163,6 @@ def slips(db) -> int:
         .execute()
         .data
     )
-    if not rows:
-        return 0
     entitled = _entitled_ids(db, now)
     if not entitled:
         return 0
@@ -134,13 +175,17 @@ def slips(db) -> int:
     )
     if not tokens:
         return 0
-    names = [_slip_name(r["target_odds"]) for r in rows]
-    body = f"{', '.join(names)} — built from this morning's odds. " "See the legs before kickoff."
+    if rows:
+        names = [_slip_name(r["target_odds"]) for r in rows]
+        title = f"Today's slip{'s are' if len(rows) > 1 else ' is'} live"
+        body = f"{', '.join(names)} — built from this morning's odds. See the legs before kickoff."
+    else:
+        title, body = _no_slip_note(db, now)
     return _send(
         [
             {
                 "to": t["token"],
-                "title": f"Today's slip{'s are' if len(rows) > 1 else ' is'} live",
+                "title": title,
                 "body": body,
                 "data": {"url": f"{SITE}/slips"},
                 "sound": "default",

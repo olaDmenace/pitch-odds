@@ -1,5 +1,11 @@
 import { Suspense } from 'react'
-import { getCompetitions, getSimCompetitionIds, getTeams, getUpcomingFixtures } from '@/lib/queries'
+import {
+  getCompetitions,
+  getNextFixture,
+  getSimCompetitionIds,
+  getTeams,
+  getUpcomingFixtures,
+} from '@/lib/queries'
 import { toFixtureVM, type FixtureVM } from '@/lib/fixtures'
 import FixturesBoard, { type CompVM } from '@/components/FixturesBoard'
 import TrackRecordStrip from '@/components/TrackRecordStrip'
@@ -49,7 +55,7 @@ export default async function FixturesPage() {
       </Suspense>
 
       {items.length === 0 ? (
-        <p className="mt-8 text-mut">No upcoming fixtures with predictions right now. Check back soon.</p>
+        <SeasonBreakNote />
       ) : (
         <Suspense fallback={<p className="mt-8 text-mut">Loading fixtures…</p>}>
           <FixturesBoard items={items} comps={compVMs} />
@@ -58,5 +64,30 @@ export default async function FixturesPage() {
 
       <TierComparison />
     </div>
+  )
+}
+
+// An empty slate must explain itself: bare "no fixtures" reads as breakage, a dated
+// season-break note reads as honesty.
+async function SeasonBreakNote() {
+  const next = await getNextFixture()
+  if (!next) {
+    return (
+      <p className="mt-8 text-mut">No upcoming fixtures with predictions right now. Check back soon.</p>
+    )
+  }
+  const when = new Date(next.utc_date).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  })
+  return (
+    <p className="mt-8 max-w-[62ch] text-[15px] leading-relaxed text-mut">
+      Season break — no fixtures in our competitions right now. Next slate:{' '}
+      <b className="text-ink">{when}</b>
+      {next.competitionName ? ` (${next.competitionName})` : ''}. The track record and every
+      settled slip stay open below in the meantime.
+    </p>
   )
 }

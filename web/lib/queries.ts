@@ -81,6 +81,24 @@ export const getUpcomingFixtures = cache(async (): Promise<FixtureRow[]> => {
     .map((m) => ({ match: m as Match, pred: latest.get(m.id)! }))
 })
 
+export type NextFixture = { utc_date: string; competitionName: string | null }
+
+// The very next scheduled match in any covered competition — lets empty slates explain
+// themselves ("season break — next fixtures Friday 7 August") instead of looking broken.
+export const getNextFixture = cache(async (): Promise<NextFixture | null> => {
+  const { data } = await supabase()
+    .from('matches')
+    .select('utc_date, competition_id')
+    .in('status', ['SCHEDULED', 'TIMED'])
+    .gte('utc_date', new Date().toISOString())
+    .order('utc_date', { ascending: true })
+    .limit(1)
+  const m = data?.[0]
+  if (!m) return null
+  const comps = await getCompetitions()
+  return { utc_date: m.utc_date, competitionName: comps.get(m.competition_id)?.name ?? null }
+})
+
 export type FinishedMatch = {
   home_team_id: number | null
   away_team_id: number | null

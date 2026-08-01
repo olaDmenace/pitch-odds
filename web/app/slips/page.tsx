@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { supabaseAuth } from '@/lib/supabaseAuth'
 import { isPro } from '@/lib/entitlement'
-import { getTeams } from '@/lib/queries'
+import { getNextFixture, getTeams } from '@/lib/queries'
 import { pct } from '@/lib/format'
 import CopySlipButton from '@/components/CopySlipButton'
 import ProPassButton from '@/components/ProPassButton'
@@ -239,6 +239,32 @@ export default async function SlipsPage() {
 
 async function ThinSlateNote() {
   const { fixtures, withOdds } = await slateStats()
+  if (fixtures === 0) {
+    const next = await getNextFixture()
+    const when = next
+      ? new Date(next.utc_date).toLocaleDateString('en-GB', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          timeZone: 'UTC',
+        })
+      : null
+    return (
+      <p className="mt-3 text-[15px] leading-relaxed text-mut">
+        Season break — no fixtures in our competitions in the next 24 hours, so there is
+        nothing honest to build a slip from.
+        {when && (
+          <>
+            {' '}
+            Next slate: <b className="text-ink">{when}</b>
+            {next?.competitionName ? ` (${next.competitionName})` : ''} — slips return that
+            morning.
+          </>
+        )}{' '}
+        The record below stays open all the while.
+      </p>
+    )
+  }
   return (
     <p className="mt-3 text-[15px] leading-relaxed text-mut">
       No open slips right now. Today&apos;s 24-hour slate has{' '}

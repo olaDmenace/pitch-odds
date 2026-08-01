@@ -1,5 +1,5 @@
 import { apiJson, API_DISCLAIMER } from '@/lib/api'
-import { getCompetitions, getTeams, getUpcomingFixtures } from '@/lib/queries'
+import { getCompetitions, getNextFixture, getTeams, getUpcomingFixtures } from '@/lib/queries'
 
 export const revalidate = 1800
 
@@ -27,5 +27,13 @@ export async function GET() {
     updated: p.created_at,
   }))
 
-  return apiJson({ count: fixtures.length, fixtures, disclaimer: API_DISCLAIMER })
+  // Empty slate (season break): tell clients when football returns so their empty states
+  // can explain themselves instead of looking broken.
+  const next = fixtures.length === 0 ? await getNextFixture() : null
+  return apiJson({
+    count: fixtures.length,
+    fixtures,
+    next: next ? { utcDate: next.utc_date, competition: next.competitionName } : null,
+    disclaimer: API_DISCLAIMER,
+  })
 }
