@@ -27,6 +27,13 @@ async function pageAll<T>(
 // Latest prediction per match id, paging newest-first (id is insert-ordered) and stopping as soon
 // as every requested match is covered — page one in the common case, but correct even when a
 // match's latest prediction is older than 1000 fresher rows for other matches.
+// Egress diet (2026-08-07, the day the free-tier quota died): list views never render the
+// scoreline heatmap or the reasoning prose, yet select('*') shipped both — kilobytes per row,
+// hundreds of rows, every ISR regeneration. The match page fetches its own full row.
+const LIST_COLUMNS =
+  'id, match_id, model_run_id, created_at, lambda_home, lambda_away, ' +
+  'p_home, p_draw, p_away, p_over_25, p_under_25, p_btts_yes, p_btts_no, top_scores'
+
 async function latestPredictions(
   db: SupabaseClient,
   ids: number[]
@@ -36,12 +43,16 @@ async function latestPredictions(
   for (let start = 0; ; start += PAGE) {
     const { data } = await db
       .from('predictions')
-      .select('*')
+      .select(LIST_COLUMNS)
       .in('match_id', ids)
       .order('id', { ascending: false })
       .range(start, start + PAGE - 1)
-    const rows = data ?? []
-    for (const p of rows) if (!latest.has(p.match_id)) latest.set(p.match_id, p as Prediction)
+    const rows = (data ?? []) as unknown as Prediction[]
+    for (const p of rows) {
+      if (!latest.has(p.match_id)) {
+        latest.set(p.match_id, { ...p, score_matrix: null, reasoning: null })
+      }
+    }
     if (rows.length < PAGE || latest.size === ids.length) return latest
   }
 }
