@@ -115,6 +115,12 @@ function Detail({ m }: { m: MatchDetail }) {
         </View>
       </Animated.View>
 
+      {m.status === 'FINISHED' && m.score && (
+        <Animated.View entering={FadeInDown.springify()} style={styles.section}>
+          <FullTimeVerdict m={m} score={m.score} />
+        </Animated.View>
+      )}
+
       {isLive && live && (
         <Animated.View entering={FadeInDown.springify()} style={[styles.section, { borderColor: T.home }]}>
           <Text style={styles.liveTag}>
@@ -297,6 +303,84 @@ function ProbRow({
   )
 }
 
+// Post-match accountability, in place: the final score beside every call we published,
+// each marked with the probability we gave. Mirrors the web match page.
+function FullTimeVerdict({ m, score }: { m: MatchDetail; score: { home: number; away: number } }) {
+  const p = m.probabilities
+  const hg = score.home
+  const ag = score.away
+  const pctf = (x: number) => `${Math.round(x * 100)}%`
+  const actual = hg > ag ? 'home' : hg < ag ? 'away' : 'draw'
+  const called = p.home >= p.draw && p.home >= p.away ? 'home' : p.away >= p.draw ? 'away' : 'draw'
+  const label = (o: 'home' | 'draw' | 'away') =>
+    o === 'home' ? `${m.home} win` : o === 'away' ? `${m.away} win` : 'Draw'
+  const probOf = { home: p.home, draw: p.draw, away: p.away }
+  const total = hg + ag
+  const both = hg > 0 && ag > 0
+  const over = m.markets.over2_5 >= 0.5
+  const btts = m.markets.btts >= 0.5
+  const top = m.topScorelines?.[0] ?? null
+  const rows = [
+    {
+      k: 'Match result',
+      call: `${label(called)} (${pctf(probOf[called])})`,
+      res: label(actual),
+      hit: called === actual,
+    },
+    {
+      k: 'Over/Under 2.5',
+      call: over ? `Over (${pctf(m.markets.over2_5)})` : `Under (${pctf(m.markets.under2_5)})`,
+      res: `${total} goal${total === 1 ? '' : 's'}`,
+      hit: over ? total > 2.5 : total < 2.5,
+    },
+    {
+      k: 'BTTS',
+      call: btts ? `Yes (${pctf(m.markets.btts)})` : `No (${pctf(m.markets.bttsNo)})`,
+      res: both ? 'both scored' : 'not both',
+      hit: btts ? both : !both,
+    },
+    ...(top
+      ? [
+          {
+            k: 'Top scoreline',
+            call: `${top.home}–${top.away} (${pctf(top.prob)})`,
+            res: `${hg}–${ag}`,
+            hit: top.home === hg && top.away === ag,
+          },
+        ]
+      : []),
+  ]
+  const landed = rows.filter((r) => r.hit).length
+  return (
+    <>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <Text style={styles.ftTag}>FULL TIME</Text>
+        <Text style={styles.fine}>
+          PitchOdds called {landed} of {rows.length}
+        </Text>
+      </View>
+      <Text style={styles.ftScore}>
+        {m.home} <Text style={{ color: T.home }}>{hg}–{ag}</Text> {m.away}
+      </Text>
+      {rows.map((r) => (
+        <View key={r.k} style={styles.ftRow}>
+          <Text style={styles.ftRowText} numberOfLines={2}>
+            <Text style={{ color: r.hit ? T.home : T.away, fontWeight: '800' }}>
+              {r.hit ? '✓ ' : '✗ '}
+            </Text>
+            <Text style={{ color: T.mut }}>{r.k}: </Text>
+            we called {r.call}
+            <Text style={{ color: T.mut }}> · result: {r.res}</Text>
+          </Text>
+        </View>
+      ))}
+      <Text style={styles.fine}>
+        Pre-match numbers judged against the final score — misses included.
+      </Text>
+    </>
+  )
+}
+
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.stat}>
@@ -362,6 +446,10 @@ const styles = StyleSheet.create({
   },
   liveTag: { color: T.home, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   liveScore: { color: T.ink, fontSize: 22, fontWeight: '800' },
+  ftTag: { color: T.mut, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  ftScore: { color: T.ink, fontSize: 24, fontWeight: '800', marginVertical: 6 },
+  ftRow: { borderTopWidth: 1, borderTopColor: T.border, paddingVertical: 6 },
+  ftRowText: { color: T.ink, fontSize: 13, lineHeight: 18 },
   scoreText: { color: T.ink, fontSize: 16, fontWeight: '800' },
   scorePct: { color: T.mut, fontSize: 11, marginTop: 1 },
   oddsRow: { flexDirection: 'row', justifyContent: 'space-between' },

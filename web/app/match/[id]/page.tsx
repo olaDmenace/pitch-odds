@@ -178,6 +178,20 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
             )}
           </span>
         </h1>
+        {m.status === 'FINISHED' && m.home_goals != null && m.away_goals != null && (
+          <FullTimeVerdict
+            home={home}
+            away={away}
+            hg={m.home_goals}
+            ag={m.away_goals}
+            pHome={p.p_home}
+            pDraw={p.p_draw}
+            pAway={p.p_away}
+            pOver={p.p_over_25}
+            pBtts={p.p_btts_yes}
+            topScore={p.top_scores?.[0] ?? null}
+          />
+        )}
         <div className="mt-6"><ProbBar home={p.p_home} draw={p.p_draw} away={p.p_away} /></div>
         <LiveMatchPanel matchId={m.id} pro={pro} home={home} away={away} />
         <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-mut">
@@ -225,6 +239,113 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
         />
         <MatchTabs panels={panels} />
       </div>
+    </div>
+  )
+}
+
+// Post-match accountability, in place: the final score beside every call we published,
+// each marked ✓/✗ with the probability we gave the side that actually happened. The same
+// honesty the results page practices, brought to where readers land from search.
+function FullTimeVerdict({
+  home,
+  away,
+  hg,
+  ag,
+  pHome,
+  pDraw,
+  pAway,
+  pOver,
+  pBtts,
+  topScore,
+}: {
+  home: string
+  away: string
+  hg: number
+  ag: number
+  pHome: number
+  pDraw: number
+  pAway: number
+  pOver: number
+  pBtts: number
+  topScore: { home: number; away: number; prob: number } | null
+}) {
+  const actual1x2 = hg > ag ? 'home' : hg < ag ? 'away' : 'draw'
+  const called1x2 = lean1x2(pHome, pDraw, pAway).side
+  const label = (o: 'home' | 'draw' | 'away') =>
+    o === 'home' ? `${home} win` : o === 'away' ? `${away} win` : 'Draw'
+  const probOf = { home: pHome, draw: pDraw, away: pAway }
+  const total = hg + ag
+  const bothScored = hg > 0 && ag > 0
+  const rows = [
+    {
+      market: 'Match result',
+      call: `${label(called1x2)} (${pct(probOf[called1x2])})`,
+      result: label(actual1x2),
+      hit: called1x2 === actual1x2,
+      gave: probOf[actual1x2],
+    },
+    {
+      market: 'Over/Under 2.5',
+      call: pOver >= 0.5 ? `Over (${pct(pOver)})` : `Under (${pct(1 - pOver)})`,
+      result: `${total} goal${total === 1 ? '' : 's'}`,
+      hit: pOver >= 0.5 ? total > 2.5 : total < 2.5,
+      gave: total > 2.5 ? pOver : 1 - pOver,
+    },
+    {
+      market: 'Both teams to score',
+      call: pBtts >= 0.5 ? `Yes (${pct(pBtts)})` : `No (${pct(1 - pBtts)})`,
+      result: bothScored ? 'both scored' : 'they did not',
+      hit: pBtts >= 0.5 ? bothScored : !bothScored,
+      gave: bothScored ? pBtts : 1 - pBtts,
+    },
+    ...(topScore
+      ? [
+          {
+            market: 'Top scoreline',
+            call: `${topScore.home}–${topScore.away} (${pct(topScore.prob)})`,
+            result: `${hg}–${ag}`,
+            hit: topScore.home === hg && topScore.away === ag,
+            gave: null as number | null,
+          },
+        ]
+      : []),
+  ]
+  const landed = rows.filter((r) => r.hit).length
+  return (
+    <div className="mt-6 rounded-2xl border border-bd bg-surface px-5 py-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-[11px] uppercase tracking-wider text-mut">Full time</span>
+        <span className="text-[12px] text-mut">
+          PitchOdds called <b className="font-display text-ink">{landed} of {rows.length}</b>
+        </span>
+      </div>
+      <div className="mt-1.5 font-display text-[30px] font-extrabold tracking-tight">
+        {home} <span className="text-home">{hg}–{ag}</span> {away}
+      </div>
+      <div className="mt-3">
+        {rows.map((r) => (
+          <div
+            key={r.market}
+            className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-bd py-2 text-[14px] first:border-t-0"
+          >
+            <span className="min-w-0">
+              <b className={`mr-2 font-display ${r.hit ? 'text-home' : 'text-away'}`}>
+                {r.hit ? '✓' : '✗'}
+              </b>
+              <span className="text-mut">{r.market}:</span> we called{' '}
+              <b className="text-ink">{r.call}</b>
+            </span>
+            <span className="shrink-0 text-[13px] text-mut">
+              result: {r.result}
+              {r.gave != null && !r.hit && <> · we gave it {pct(r.gave)}</>}
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2.5 border-t border-bd pt-2.5 text-[12px] leading-relaxed text-mut">
+        Pre-match numbers, judged against the final score — misses included. Every scored call
+        joins the public record.
+      </p>
     </div>
   )
 }

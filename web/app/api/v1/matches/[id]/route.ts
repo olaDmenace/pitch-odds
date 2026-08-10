@@ -24,6 +24,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     competition: comps.get(m.competition_id)?.name ?? null,
     utcDate: m.utc_date,
     status: m.status,
+    score:
+      m.status === 'FINISHED' && m.home_goals != null && m.away_goals != null
+        ? { home: m.home_goals, away: m.away_goals }
+        : null,
     home: name(m.home_team_id),
     away: name(m.away_team_id),
     homeId: m.home_team_id,

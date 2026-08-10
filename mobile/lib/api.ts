@@ -17,6 +17,7 @@ export type Fixture = {
 
 export type MatchDetail = Fixture & {
   status: string
+  score: { home: number; away: number } | null
   homeId: number | null
   awayId: number | null
   markets: { over2_5: number; under2_5: number; btts: number; bttsNo: number }
