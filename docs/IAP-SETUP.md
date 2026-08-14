@@ -18,10 +18,13 @@ Applications** agreement → add bank account + tax forms. Apple approval can ta
 While there: apply to the **App Store Small Business Program** (developer.apple.com →
 Small Business Program) — drops Apple's commission from 30% to 15%.
 
-### 2b. Create the two passes (Non-Renewing Subscriptions)
+### 2b. Create the two passes (Consumables)
 Passes are one-time purchases with server-managed expiry — they live under
-**Monetization → In-App Purchases** (NOT the Subscriptions section):
-- **+ Create** → Type: **Non-Renewing Subscription**
+**Monetization → In-App Purchases** (NOT the Subscriptions section). Apple no longer
+offers the legacy "Non-Renewing Subscription" type to new apps; **Consumable** is the
+correct modern type for a re-purchasable time pass (RevenueCat still reports it as
+NON_RENEWING_PURCHASE, so the webhook is unchanged):
+- **+ Create** → Type: **Consumable**
   - Weekend: reference `Weekend Pass`, **Product ID `pro_weekend`**, price nearest ₦5,000,
     display name `Weekend Pass`, description `Everything in Pro for 3 days.`
   - Season: reference `Season Pass`, **Product ID `pro_season`**, price nearest ₦150,000,
