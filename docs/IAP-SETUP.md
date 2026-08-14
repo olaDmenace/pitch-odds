@@ -18,6 +18,22 @@ Applications** agreement → add bank account + tax forms. Apple approval can ta
 While there: apply to the **App Store Small Business Program** (developer.apple.com →
 Small Business Program) — drops Apple's commission from 30% to 15%.
 
+### 2b. Create the two passes (Non-Renewing Subscriptions)
+Passes are one-time purchases with server-managed expiry — they live under
+**Monetization → In-App Purchases** (NOT the Subscriptions section):
+- **+ Create** → Type: **Non-Renewing Subscription**
+  - Weekend: reference `Weekend Pass`, **Product ID `pro_weekend`**, price nearest ₦5,000,
+    display name `Weekend Pass`, description `Everything in Pro for 3 days.`
+  - Season: reference `Season Pass`, **Product ID `pro_season`**, price nearest ₦150,000,
+    display name `Season Pass`, description `Everything in Pro for the whole season — one
+    payment, no renewals.`
+- Same review screenshot/notes as the monthly. Product IDs are hard-wired in the webhook
+  (`pro_weekend` = 3 days, `pro_season` = 10 months) — type them exactly.
+- In RevenueCat (step 4): add both products, and add them to the `default` offering as
+  **custom packages** (any identifier — the app matches by product id). Do NOT attach the
+  passes to the `pro` entitlement (non-renewing purchases never expire in RevenueCat's
+  eyes; our webhook owns their expiry).
+
 ### 2. Create the subscription in App Store Connect
 My Apps → PitchOdds → **Monetization → Subscriptions**:
 - Subscription Group: create one, reference name `PitchOdds Pro`.

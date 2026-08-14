@@ -38,27 +38,47 @@ export async function configureIap(profileId: string | null): Promise<void> {
   }
 }
 
-export type ProOffer = { price: string; buy: () => Promise<'ok' | 'cancelled' | 'error'> }
+export type BuyResult = 'ok' | 'cancelled' | 'error'
+export type ProOffer = { price: string; buy: () => Promise<BuyResult> }
+export type ProOffers = {
+  monthly: ProOffer | null // auto-renewable
+  weekend: ProOffer | null // non-renewing, 3 days — server sets the expiry
+  season: ProOffer | null // non-renewing, 10 months — server sets the expiry
+}
 
-// The current monthly Pro package with its store-localized price string.
-export async function getProOffer(): Promise<ProOffer | null> {
+function toOffer(P: NonNullable<typeof Purchases>, pkg: { product: { priceString: string } }): ProOffer {
+  return {
+    price: pkg.product.priceString,
+    buy: async () => {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        await P.purchasePackage(pkg as any)
+        return 'ok'
+      } catch (e) {
+        const err = e as { userCancelled?: boolean }
+        return err?.userCancelled ? 'cancelled' : 'error'
+      }
+    },
+  }
+}
+
+// All three ways in, mirroring the web: monthly membership plus the two passes. Packages
+// are matched by their App Store product id so RevenueCat package naming can't break us.
+export async function getProOffers(): Promise<ProOffers | null> {
   if (!iapAvailable() || !Purchases) return null
   try {
-    const offerings = await Purchases.getOfferings()
-    const pkg = offerings.current?.monthly ?? offerings.current?.availablePackages?.[0]
-    if (!pkg) return null
     const P = Purchases
+    const offerings = await P.getOfferings()
+    const all = offerings.current?.availablePackages ?? []
+    const byProduct = (id: string) => all.find((p) => p.product.identifier === id) ?? null
+    const monthlyPkg = offerings.current?.monthly ?? byProduct('pro_monthly')
+    const weekendPkg = byProduct('pro_weekend')
+    const seasonPkg = byProduct('pro_season')
+    if (!monthlyPkg && !weekendPkg && !seasonPkg) return null
     return {
-      price: pkg.product.priceString,
-      buy: async () => {
-        try {
-          await P.purchasePackage(pkg)
-          return 'ok'
-        } catch (e) {
-          const err = e as { userCancelled?: boolean }
-          return err?.userCancelled ? 'cancelled' : 'error'
-        }
-      },
+      monthly: monthlyPkg ? toOffer(P, monthlyPkg) : null,
+      weekend: weekendPkg ? toOffer(P, weekendPkg) : null,
+      season: seasonPkg ? toOffer(P, seasonPkg) : null,
     }
   } catch {
     return null

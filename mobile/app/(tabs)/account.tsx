@@ -3,7 +3,7 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, Vie
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import type { Session } from '@supabase/supabase-js'
-import { configureIap, getProOffer, iapAvailable, restorePurchases, type ProOffer } from '../../lib/iap'
+import { configureIap, getProOffers, iapAvailable, restorePurchases, type ProOffer, type ProOffers } from '../../lib/iap'
 import { getPassState, redeemProPass, type PassState } from '../../lib/pro'
 import { pushEnabled, registerForPush, unregisterPush } from '../../lib/push'
 import { supabase } from '../../lib/supabaseMobile'
@@ -136,7 +136,7 @@ function SignIn() {
 // configured store key, sell Pro right here via StoreKit; otherwise show the neutral
 // membership line. Restore + legal links are App Review requirements for subscriptions.
 function GoPro({ onDone }: { onDone: () => void }) {
-  const [offer, setOffer] = useState<ProOffer | null>(null)
+  const [offers, setOffers] = useState<ProOffers | null>(null)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
 
@@ -148,8 +148,8 @@ function GoPro({ onDone }: { onDone: () => void }) {
         data: { user },
       } = await supabase.auth.getUser()
       await configureIap(user?.id ?? null)
-      const o = await getProOffer()
-      if (!stop) setOffer(o)
+      const o = await getProOffers()
+      if (!stop) setOffers(o)
     })()
     return () => {
       stop = true
@@ -167,7 +167,7 @@ function GoPro({ onDone }: { onDone: () => void }) {
     return false
   }
 
-  const buy = async () => {
+  const buy = async (offer: ProOffer | null) => {
     if (!offer) return
     setBusy(true)
     setNote(null)
@@ -199,22 +199,51 @@ function GoPro({ onDone }: { onDone: () => void }) {
     setBusy(false)
   }
 
-  if (!offer) {
+  if (!offers) {
     return (
       <Text style={styles.fine}>Membership can be managed from your account settings.</Text>
     )
   }
   return (
     <View style={{ marginTop: 8, gap: 6 }}>
-      <Pressable onPress={buy} disabled={busy} style={[styles.buyBtn, busy && { opacity: 0.6 }]}>
-        <Text style={styles.buyBtnText}>
-          {busy ? 'One moment…' : `Go Pro — ${offer.price}/month`}
-        </Text>
-      </Pressable>
+      {offers.monthly && (
+        <Pressable
+          onPress={() => buy(offers.monthly)}
+          disabled={busy}
+          style={[styles.buyBtn, busy && { opacity: 0.6 }]}
+        >
+          <Text style={styles.buyBtnText}>
+            {busy ? 'One moment…' : `Go Pro — ${offers.monthly.price}/month`}
+          </Text>
+        </Pressable>
+      )}
+      {(offers.weekend || offers.season) && (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {offers.season && (
+            <Pressable
+              onPress={() => buy(offers.season)}
+              disabled={busy}
+              style={[styles.passOptBtn, busy && { opacity: 0.6 }]}
+            >
+              <Text style={styles.passOptText}>Season · {offers.season.price}</Text>
+            </Pressable>
+          )}
+          {offers.weekend && (
+            <Pressable
+              onPress={() => buy(offers.weekend)}
+              disabled={busy}
+              style={[styles.passOptBtn, busy && { opacity: 0.6 }]}
+            >
+              <Text style={styles.passOptText}>Weekend · {offers.weekend.price}</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
       <Text style={styles.fine}>
-        Auto-renewing monthly subscription, billed to your Apple ID. Cancel anytime in
-        Settings. Today&apos;s slips, The Banker, live win probabilities, the full scoreline
-        board and kickoff alerts — the moment it activates.
+        Monthly auto-renews via your Apple ID (cancel anytime in Settings). Season Pass:
+        the whole season, one payment. Weekend Pass: 3 days of everything. Today&apos;s
+        slips, The Banker, live win probabilities, the full scoreline board and kickoff
+        alerts — the moment it activates.
       </Text>
       <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
         <Pressable onPress={restore} disabled={busy}>
@@ -422,6 +451,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   buyBtnText: { color: '#000', fontSize: 15, fontWeight: '800' },
+  passOptBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: T.border,
+    backgroundColor: T.surface,
+    borderRadius: 12,
+    paddingVertical: 9,
+    alignItems: 'center',
+  },
+  passOptText: { color: T.ink, fontSize: 12.5, fontWeight: '700' },
   linkText: { color: T.mut, fontSize: 12, textDecorationLine: 'underline' },
   legalRow: { flexDirection: 'row', marginTop: 4 },
   legalLink: {
