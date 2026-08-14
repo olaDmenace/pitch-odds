@@ -72,8 +72,8 @@ export async function getProOffers(): Promise<ProOffers | null> {
     const all = offerings.current?.availablePackages ?? []
     const byProduct = (id: string) => all.find((p) => p.product.identifier === id) ?? null
     const monthlyPkg = offerings.current?.monthly ?? byProduct('pro_monthly')
-    const weekendPkg = byProduct('pro_weekend')
-    const seasonPkg = byProduct('pro_season')
+    const weekendPkg = byProduct('weekend_pass_1') ?? byProduct('pro_weekend')
+    const seasonPkg = byProduct('season_pass_1') ?? byProduct('pro_season')
     if (!monthlyPkg && !weekendPkg && !seasonPkg) return null
     return {
       monthly: monthlyPkg ? toOffer(P, monthlyPkg) : null,

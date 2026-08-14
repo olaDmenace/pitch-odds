@@ -28,8 +28,12 @@ type RcEvent = {
 // Non-renewing passes: Apple doesn't track their expiry — we do, mirroring the web's
 // Flutterwave passes. Durations must stay in lockstep with the plans table copy.
 const PASS_DAYS: Record<string, number> = {
+  weekend_pass_1: 3,
+  season_pass_1: 304, // "the whole season" — 10 months, same as the web Season Pass
+  // The original ids were burned in ASC (created as subscriptions, deleted) — kept here in
+  // case any RevenueCat replay references them.
   pro_weekend: 3,
-  pro_season: 304, // "the whole season" — 10 months, same as the web Season Pass
+  pro_season: 304,
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
