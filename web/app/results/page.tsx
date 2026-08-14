@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { getCalibration, getLiveTrackRecord } from '@/lib/queries'
 import { lean1x2, leanText, pct } from '@/lib/format'
 
-export const revalidate = 1800
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: 'Results',

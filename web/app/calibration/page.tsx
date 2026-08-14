@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { getCalibration, getCalibrationHistory, type ReliabilityBin } from '@/lib/queries'
 import ReliabilityChart from '@/components/ReliabilityChart'
 
-export const revalidate = 1800
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: 'Calibration',

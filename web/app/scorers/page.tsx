@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { getCompetitions, getTeams, getTopScorers } from '@/lib/queries'
 import TeamLogo from '@/components/TeamLogo'
 
-export const revalidate = 1800
+export const revalidate = 3600
 
 const title = 'Top scorers — every competition we cover'
 const description =

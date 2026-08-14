@@ -4,7 +4,7 @@ import { pct } from '@/lib/format'
 import BracketView from '@/components/BracketView'
 import TeamLogo from '@/components/TeamLogo'
 
-export const revalidate = 1800
+export const revalidate = 3600
 
 export default async function CompetitionPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params

@@ -20,6 +20,12 @@ export async function middleware(request: NextRequest) {
     res.cookies.set('po_ref', ref, { maxAge: 30 * 24 * 3600, path: '/' })
     return res
   }
+  // No Supabase auth cookie -> nothing to refresh. The homepage is in the matcher (for the
+  // ?code= and ?ref= handling above), so without this gate every anonymous visitor cost an
+  // auth round-trip on the most-visited route — pure Fluid CPU waste.
+  if (!request.cookies.getAll().some((c) => c.name.startsWith('sb-'))) {
+    return NextResponse.next({ request })
+  }
   let response = NextResponse.next({ request })
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

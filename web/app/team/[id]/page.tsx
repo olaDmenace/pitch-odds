@@ -6,7 +6,7 @@ import { lean1x2, leanText, outcomeChar, pct } from '@/lib/format'
 import type { Match, Team } from '@/lib/types'
 import TeamLogo from '@/components/TeamLogo'
 
-export const revalidate = 1800
+export const revalidate = 3600
 
 const nm = (t: Team | undefined, id: number | null) => t?.short_name ?? t?.name ?? `#${id}`
 

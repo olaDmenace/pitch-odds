@@ -3,6 +3,7 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, Vie
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import type { Session } from '@supabase/supabase-js'
+import { configureIap, getProOffer, iapAvailable, restorePurchases, type ProOffer } from '../../lib/iap'
 import { getPassState, redeemProPass, type PassState } from '../../lib/pro'
 import { pushEnabled, registerForPush, unregisterPush } from '../../lib/push'
 import { supabase } from '../../lib/supabaseMobile'
@@ -131,6 +132,106 @@ function SignIn() {
   )
 }
 
+// Membership purchase, Apple-compliant (3.1.1): on binaries with the IAP module and a
+// configured store key, sell Pro right here via StoreKit; otherwise show the neutral
+// membership line. Restore + legal links are App Review requirements for subscriptions.
+function GoPro({ onDone }: { onDone: () => void }) {
+  const [offer, setOffer] = useState<ProOffer | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+
+  useEffect(() => {
+    let stop = false
+    ;(async () => {
+      if (!iapAvailable()) return
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      await configureIap(user?.id ?? null)
+      const o = await getProOffer()
+      if (!stop) setOffer(o)
+    })()
+    return () => {
+      stop = true
+    }
+  }, [])
+
+  // The webhook grants the subscription server-side moments after the purchase — poll
+  // is_pro briefly so the UI flips without a manual refresh.
+  const waitForPro = async () => {
+    for (let i = 0; i < 10; i++) {
+      await new Promise((r) => setTimeout(r, 2000))
+      const { data } = await supabase.rpc('is_pro')
+      if (data === true) return true
+    }
+    return false
+  }
+
+  const buy = async () => {
+    if (!offer) return
+    setBusy(true)
+    setNote(null)
+    const res = await offer.buy()
+    if (res === 'ok') {
+      setNote('Purchase received — activating…')
+      await waitForPro()
+      onDone()
+      setNote(null)
+    } else if (res === 'error') {
+      setNote('Purchase didn’t complete — you were not charged. Try again.')
+    }
+    setBusy(false)
+    Haptics.notificationAsync(
+      res === 'ok' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error
+    )
+  }
+
+  const restore = async () => {
+    setBusy(true)
+    const ok = await restorePurchases()
+    if (ok) {
+      await waitForPro()
+      onDone()
+      setNote('Membership restored ✓')
+    } else {
+      setNote('No previous purchase found for this Apple ID.')
+    }
+    setBusy(false)
+  }
+
+  if (!offer) {
+    return (
+      <Text style={styles.fine}>Membership can be managed from your account settings.</Text>
+    )
+  }
+  return (
+    <View style={{ marginTop: 8, gap: 6 }}>
+      <Pressable onPress={buy} disabled={busy} style={[styles.buyBtn, busy && { opacity: 0.6 }]}>
+        <Text style={styles.buyBtnText}>
+          {busy ? 'One moment…' : `Go Pro — ${offer.price}/month`}
+        </Text>
+      </Pressable>
+      <Text style={styles.fine}>
+        Auto-renewing monthly subscription, billed to your Apple ID. Cancel anytime in
+        Settings. Today&apos;s slips, The Banker, live win probabilities, the full scoreline
+        board and kickoff alerts — the moment it activates.
+      </Text>
+      <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
+        <Pressable onPress={restore} disabled={busy}>
+          <Text style={styles.linkText}>Restore purchases</Text>
+        </Pressable>
+        <Pressable onPress={() => Linking.openURL('https://pitchodds.app/terms')}>
+          <Text style={styles.linkText}>Terms of Use</Text>
+        </Pressable>
+        <Pressable onPress={() => Linking.openURL('https://pitchodds.app/privacy')}>
+          <Text style={styles.linkText}>Privacy Policy</Text>
+        </Pressable>
+      </View>
+      {note && <Text style={styles.fine}>{note}</Text>}
+    </View>
+  )
+}
+
 function passUntilActive(pass: PassState | null): boolean {
   return !!pass?.activeUntil && new Date(pass.activeUntil).getTime() > Date.now()
 }
@@ -215,9 +316,7 @@ function SignedIn({ email }: { email: string }) {
             </Text>
           </>
         )}
-        {pro === false && (
-          <Text style={styles.fine}>Membership is managed from your account on the website.</Text>
-        )}
+        {pro === false && <GoPro onDone={loadPro} />}
       </View>
       <Pressable
         style={[notif ? styles.signOut : styles.cta, notifBusy && { opacity: 0.6 }]}
@@ -316,6 +415,14 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   passBtnText: { color: '#000', fontSize: 13, fontWeight: '700' },
+  buyBtn: {
+    backgroundColor: T.home,
+    borderRadius: 12,
+    paddingVertical: 11,
+    alignItems: 'center',
+  },
+  buyBtnText: { color: '#000', fontSize: 15, fontWeight: '800' },
+  linkText: { color: T.mut, fontSize: 12, textDecorationLine: 'underline' },
   legalRow: { flexDirection: 'row', marginTop: 4 },
   legalLink: {
     color: T.mut,

@@ -23,7 +23,7 @@ import LiveMatchPanel from '@/components/LiveMatchPanel'
 import Kickoff from '@/components/Kickoff'
 import TeamLogo from '@/components/TeamLogo'
 
-export const revalidate = 1800
+export const revalidate = 3600
 
 const nm = (t: Team | undefined, id: number | null) => t?.short_name ?? t?.name ?? `#${id}`
 

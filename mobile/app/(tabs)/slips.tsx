@@ -92,8 +92,8 @@ export default function Slips() {
                   <Text style={{ fontWeight: '800' }}>Today&apos;s slips are for members.</Text>{' '}
                   The next call is the mystery — the past calls are the proof, and the proof is
                   free: every slip ever published settles below, wins and losses alike. Members
-                  get tomorrow&apos;s slips and The Banker before kickoff. Membership is managed
-                  from your account on the website.
+                  get tomorrow&apos;s slips and The Banker before kickoff. Unlock membership
+                  from the Account tab.
                 </Text>
                 {pass.signedIn && pass.passes > 0 && (
                   <Pressable onPress={usePass} disabled={redeeming} style={styles.passBtn}>

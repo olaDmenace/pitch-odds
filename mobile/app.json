@@ -35,7 +35,8 @@
     "extra": {
       "eas": {
         "projectId": "10ce6d05-efc4-4d1f-a732-bb6120dff369"
-      }
+      },
+      "rcIosKey": ""
     },
     "plugins": [
       "expo-router",

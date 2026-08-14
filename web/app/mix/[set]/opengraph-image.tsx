@@ -5,6 +5,10 @@ import { parseSet } from '@/lib/mix'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 export const runtime = 'nodejs'
+// A mix set is immutable (the ids ARE the URL), so its card never changes — cache it hard.
+// Satori PNG rendering is the most CPU-expensive thing this app does, and every WhatsApp/
+// Telegram unfurl and crawler hit was re-rendering it from scratch.
+export const revalidate = 604800
 export const alt = 'PitchOdds · The Mix'
 
 const BG = '#0f0f0e'

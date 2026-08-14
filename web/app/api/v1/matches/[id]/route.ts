@@ -1,7 +1,7 @@
 import { apiJson, API_DISCLAIMER } from '@/lib/api'
 import { getCompetitions, getMatchWithPrediction, getTeams } from '@/lib/queries'
 
-export const revalidate = 1800
+export const revalidate = 3600
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params

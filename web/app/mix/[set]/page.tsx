@@ -6,7 +6,7 @@ import MixCard from '@/components/MixCard'
 import ShareBar from '@/components/ShareBar'
 import SharedMixView from '@/components/SharedMixView'
 
-export const revalidate = 1800
+export const revalidate = 3600
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitchodds.app'
 

@@ -3,7 +3,7 @@ import { getSimCompetitionIds, getTeams, getUpcomingFixtures } from '@/lib/queri
 import { toFixtureVM, type MixFixtureVM } from '@/lib/fixtures'
 import MixBoard from '@/components/MixBoard'
 
-export const revalidate = 1800
+export const revalidate = 3600
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitchodds.app'
 
