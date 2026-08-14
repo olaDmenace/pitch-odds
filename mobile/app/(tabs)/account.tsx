@@ -135,7 +135,7 @@ function SignIn() {
 // Membership purchase, Apple-compliant (3.1.1): on binaries with the IAP module and a
 // configured store key, sell Pro right here via StoreKit; otherwise show the neutral
 // membership line. Restore + legal links are App Review requirements for subscriptions.
-function GoPro({ onDone }: { onDone: () => void }) {
+function GoPro({ onDone, passActive = false }: { onDone: () => void; passActive?: boolean }) {
   const [offers, setOffers] = useState<ProOffers | null>(null)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
@@ -206,6 +206,9 @@ function GoPro({ onDone }: { onDone: () => void }) {
   }
   return (
     <View style={{ marginTop: 8, gap: 6 }}>
+      {passActive && (
+        <Text style={styles.fine}>Enjoying the full desk? Keep it after your pass:</Text>
+      )}
       {offers.monthly && (
         <Pressable
           onPress={() => buy(offers.monthly)}
@@ -263,6 +266,11 @@ function GoPro({ onDone }: { onDone: () => void }) {
 
 function passUntilActive(pass: PassState | null): boolean {
   return !!pass?.activeUntil && new Date(pass.activeUntil).getTime() > Date.now()
+}
+
+// A real (paid) subscription with time left — pass-riders and expired subs return false.
+function subLive(until: string | null): boolean {
+  return !!until && new Date(until).getTime() > Date.now()
 }
 
 function fmtPassUntil(iso: string): string {
@@ -345,7 +353,11 @@ function SignedIn({ email }: { email: string }) {
             </Text>
           </>
         )}
-        {pro === false && <GoPro onDone={loadPro} />}
+        {/* Purchase options for free users AND pass-riders (a running pass is the trial —
+            the best moment to convert; web behaves the same). Real subscribers see none. */}
+        {(pro === false || (passUntilActive(pass) && !subLive(until))) && (
+          <GoPro onDone={loadPro} passActive={passUntilActive(pass)} />
+        )}
       </View>
       <Pressable
         style={[notif ? styles.signOut : styles.cta, notifBusy && { opacity: 0.6 }]}
