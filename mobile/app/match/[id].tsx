@@ -168,6 +168,16 @@ function Detail({ m }: { m: MatchDetail }) {
           value={`${m.expectedGoals.home.toFixed(1)} · ${m.expectedGoals.away.toFixed(1)}`}
         />
       </Animated.View>
+      {/* First rounds of a league season: last season's strengths carry while transfers and
+          promotions aren't priced — the model's widest-miss window. Say so. */}
+      {m.matchday != null && m.matchday <= 3 && (
+        <Text style={styles.fine}>
+          Early season — only a round or two of results exist, so last season&apos;s form
+          still carries these numbers. This is the model&apos;s widest-miss window;
+          calibration tightens as new results feed the daily refit. Statistics, never
+          betting advice.
+        </Text>
+      )}
       {/* Winner + BTTS + Under 2.5 can't all land at once (a winning both-score line is 2-1
           minimum = 3 goals) — say so when the trio collides, or the screen contradicts itself. */}
       {Math.max(p.home, p.away) > p.draw && m.markets.over2_5 < 0.5 && m.markets.btts >= 0.5 && (

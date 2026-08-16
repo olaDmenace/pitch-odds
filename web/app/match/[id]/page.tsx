@@ -70,6 +70,10 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
   ])
   const pro = await isPro()
   const lowConfidence = simIds.has(m.competition_id)
+  // First rounds of a league season: last season's strengths carry via time decay while
+  // transfers/promotions aren't priced yet — the model's known worst window (opening
+  // weekend 2026-27: RPS 0.22 vs 0.19 in-season). Say so instead of missing quietly.
+  const earlySeason = !lowConfidence && m.matchday != null && m.matchday <= 3
   const home = nm(teams.get(homeId), m.home_team_id)
   const away = nm(teams.get(awayId), m.away_team_id)
   const homeCrest = teams.get(homeId)?.crest_url ?? null
@@ -225,6 +229,15 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
             <b className="text-away-ink">Low confidence.</b> This is a tournament at a neutral venue
             with only a few matches per team — the model&apos;s least-certain regime. Treat these as
             rough, informational probabilities, <b className="text-ink">not tips or betting advice</b>.
+          </p>
+        )}
+        {earlySeason && (
+          <p className="mt-3 rounded-xl border border-draw/30 bg-draw/[0.06] px-3.5 py-2.5 text-[13px] leading-relaxed text-mut">
+            <b className="text-ink">Early season.</b> Only a round or two of results exist —
+            last season&apos;s form carries the numbers while transfers, promotions and tactical
+            resets aren&apos;t fully priced yet. This is the model&apos;s widest-miss window;
+            calibration tightens as new results feed the daily refit. As ever:{' '}
+            <b className="text-ink">statistics, not betting advice</b>.
           </p>
         )}
         {pro && <BookmakerOdds odds={bookOdds} />}
