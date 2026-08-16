@@ -166,6 +166,7 @@ class DixonColesModel:
         prior: dict[int, tuple[float, float]] | None = None,
         neutral: bool = False,
         baseline: float = 0.0,
+        newcomer_l2: float = 0.0,
     ) -> DixonColesModel:
         """Fit per-team attack/defense, home advantage, and rho by maximising the
         recency-weighted log-likelihood (§6.3) with L-BFGS-B.
@@ -190,7 +191,16 @@ class DixonColesModel:
         regardless of the real scoring rate — which is what made tournament Over/Under predictions
         systematically too low. The ``prior`` only carries *relative* strength (mean-zero), so the
         level must be supplied separately; pass ``log(mean goals per side)`` from the fit
-        matches."""
+        matches.
+
+        ``newcomer_l2`` adds a PER-TEAM ridge scaled by inverse effective sample size:
+        penalty_k = newcomer_l2 / (1 + eff_k), where eff_k is the decay-weighted number of
+        matches involving team k. A promoted club with one match (eff≈1) is shrunk hard toward
+        the league average; an established club (eff≈30+) is shrunk negligibly. This is the
+        league-newcomer guard: without it, MLE on one lost opener gives a team an attack rate
+        of exp(-3) and the model claims 99%+ certainty against the market (observed 2026-08-16,
+        ADO Den Haag / Marítimo — lambdas 0.007/0.063 from n=1). Shrinks toward the data's own
+        goal level (weighted log mean goals per side), independent of ``baseline``."""
         matches = list(matches)
         if not matches:
             raise ValueError("Cannot fit Dixon-Coles on an empty match set")
@@ -219,6 +229,20 @@ class DixonColesModel:
         age_days = np.array([(ref_date - m.utc_date).total_seconds() / 86400.0 for m in matches])
         weights = np.exp(-xi * age_days)
 
+        # League-newcomer guard: per-team ridge, strong where the data is thin, negligible
+        # where it isn't. eff_k = decay-weighted matches involving team k; the shrink target
+        # is the league-average team at the data's own scoring level.
+        if newcomer_l2 > 0.0:
+            eff = np.zeros(n)
+            np.add.at(eff, home_idx, weights)
+            np.add.at(eff, away_idx, weights)
+            per_team_pen = newcomer_l2 / (1.0 + eff)
+            goals_per_side = float((weights @ (xg + yg)) / (2.0 * weights.sum()))
+            nc_defense_target = float(np.log(max(goals_per_side, 0.2)))
+        else:
+            per_team_pen = None
+            nc_defense_target = 0.0
+
         def neg_log_likelihood(params: np.ndarray) -> float:
             attack = params[:n]
             attack = attack - attack.mean()  # enforce sum(attack) = 0 (identifiability)
@@ -237,6 +261,9 @@ class DixonColesModel:
                 penalty = l2 * float(da @ da + dd @ dd)
             else:
                 penalty = 0.0
+            if per_team_pen is not None:
+                dd_nc = defense - nc_defense_target
+                penalty += float(per_team_pen @ (attack * attack + dd_nc * dd_nc))
             return -float(ll.sum()) + penalty
 
         x0 = np.zeros(2 * n + 2)

@@ -11,6 +11,7 @@ from pitchodds.model.national_prior import NEUTRAL_VENUE_COMPETITIONS, PRIOR_L2,
 from pitchodds.model.shipconfig import (
     COLD_START_FINISHED,
     COLD_START_L2,
+    NEWCOMER_L2,
     competition_xi,
     fit_kwargs,
     load_xi_weights,
@@ -34,6 +35,9 @@ def test_league_full_data_is_plain_fit():
         "prior": None,
         "neutral": False,
         "baseline": 0.0,
+        # The league-newcomer guard ships for all domestic leagues (2026-08-16): per-team
+        # ridge that only bites thin-sample (promoted) teams.
+        "newcomer_l2": NEWCOMER_L2,
     }
 
 

@@ -140,7 +140,12 @@ def predict_competition(
     if blend_w > 0.0:
         n_xg = sum(1 for r in results if r.xg_home is not None)
         model = XgBlendModel.fit(
-            results, ref_date=ref_date, xi=kwargs["xi"], l2=kwargs["l2"], w=blend_w
+            results,
+            ref_date=ref_date,
+            xi=kwargs["xi"],
+            l2=kwargs["l2"],
+            w=blend_w,
+            newcomer_l2=kwargs.get("newcomer_l2", 0.0),
         )
         logger.info(
             "Competition %d: xG blend w=%.2f (%d/%d training matches have xG)",

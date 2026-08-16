@@ -30,6 +30,12 @@ from .national_prior import (
 COLD_START_FINISHED = 100
 COLD_START_L2 = 3.0
 
+# League-newcomer guard: per-team ridge scaled by 1/(1+effective matches). Kills the
+# promoted-team pathology (one lost opener -> attack exp(-3) -> "99% certain" markets,
+# observed 2026-08-16) while established teams feel ~nothing. Value chosen by the
+# early-season walk-forward in scripts/experiment_newcomer.py.
+NEWCOMER_L2 = 5.0
+
 # Per-competition recency decay, chosen by the pre-registered walk-forward experiment
 # (scripts/experiment_xi.py -> data/xi_weights.json). Competitions absent from the file keep
 # DEFAULT_XI. Loaded here — not in the scripts — so the predictor, the gate, and the guard can
@@ -77,6 +83,8 @@ def fit_kwargs(
         "prior": prior or None,
         "neutral": neutral,
         "baseline": goal_baseline(results) if neutral else 0.0,
+        # Domestic leagues only: rated national-team comps already carry an Elo prior ridge.
+        "newcomer_l2": 0.0 if prior else NEWCOMER_L2,
     }
 
 

@@ -77,11 +77,17 @@ class XgBlendModel:
         max_goals: int = DEFAULT_MAX_GOALS,
         l2: float = 0.0,
         w: float = 0.0,
+        newcomer_l2: float = 0.0,
     ) -> Any:
         matches = list(matches)
         if w <= 0.0:
             return DixonColesModel.fit(
-                matches, ref_date=ref_date, xi=xi, max_goals=max_goals, l2=l2
+                matches,
+                ref_date=ref_date,
+                xi=xi,
+                max_goals=max_goals,
+                l2=l2,
+                newcomer_l2=newcomer_l2,
             )
 
         team_ids = sorted({m.home_team_id for m in matches} | {m.away_team_id for m in matches})
@@ -95,6 +101,21 @@ class XgBlendModel:
         age = np.array([(ref_date - m.utc_date).total_seconds() / 86400.0 for m in matches])
         weights = np.exp(-xi * age)
 
+        # League-newcomer guard, mirroring DixonColesModel.fit: per-team ridge scaled by
+        # 1/(1+effective matches), shrinking thin-sample teams toward the league average at
+        # the blended targets' own goal level. This path is what ships for leagues, so the
+        # guard must live here too (2026-08-16: n=1 promoted clubs -> lambda 0.007).
+        if newcomer_l2 > 0.0:
+            eff = np.zeros(n)
+            np.add.at(eff, home_idx, weights)
+            np.add.at(eff, away_idx, weights)
+            per_team_pen = newcomer_l2 / (1.0 + eff)
+            goals_per_side = float((weights @ (th + ta)) / (2.0 * weights.sum()))
+            nc_defense_target = float(np.log(max(goals_per_side, 0.2)))
+        else:
+            per_team_pen = None
+            nc_defense_target = 0.0
+
         def neg_ll(params: np.ndarray) -> float:
             attack = params[:n] - params[:n].mean()
             defense = params[n : 2 * n]
@@ -104,6 +125,9 @@ class XgBlendModel:
             # Poisson log-lik on continuous blended targets (no tau here).
             ll = weights * (th * np.log(lam) - lam + ta * np.log(mu) - mu)
             penalty = l2 * float(attack @ attack + defense @ defense) if l2 else 0.0
+            if per_team_pen is not None:
+                dd_nc = defense - nc_defense_target
+                penalty += float(per_team_pen @ (attack * attack + dd_nc * dd_nc))
             return -float(ll.sum()) + penalty
 
         x0 = np.zeros(2 * n + 1)

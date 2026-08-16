@@ -140,3 +140,43 @@ def test_lambdas_clip_degenerate_params():
     # The matrix is a genuine (peaked) distribution, not the uniform 1/121 fallback.
     assert abs(pred.score_matrix.sum() - 1.0) < 1e-9
     assert pred.score_matrix.max() > 1.5 / pred.score_matrix.size
+
+
+def test_newcomer_ridge_tames_one_match_teams():
+    """A promoted club with a single lost opener must not get a degenerate attack rate.
+
+    Reproduces 2026-08-16 (ADO Den Haag, n=1, lambda 0.007 -> '99% certain' markets): with
+    newcomer_l2 the one-match team shrinks toward the league average, while established
+    teams' parameters barely move.
+    """
+    rng = np.random.default_rng(7)
+    ref = datetime(2026, 8, 16, tzinfo=UTC)
+    teams = list(range(10, 20))
+    matches = []
+    # Two seasons of round-robin-ish history for the established ten.
+    for rnd in range(18):
+        d = datetime(2025, 1, 1, tzinfo=UTC).replace(month=1 + rnd % 12)
+        for i in range(0, 10, 2):
+            h, a = teams[(i + rnd) % 10], teams[(i + rnd + 1) % 10]
+            matches.append(MatchResult(h, a, int(rng.poisson(1.4)), int(rng.poisson(1.1)), d))
+    # The newcomer: one match, lost 0-3.
+    NEWCOMER = 99
+    matches.append(MatchResult(NEWCOMER, teams[0], 0, 3, datetime(2026, 8, 9, tzinfo=UTC)))
+
+    plain = DixonColesModel.fit(matches, ref_date=ref)
+    guarded = DixonColesModel.fit(matches, ref_date=ref, newcomer_l2=5.0)
+
+    # Plain MLE drives the newcomer to an absurd extreme; the guard keeps it sane.
+    lam_plain, _ = plain.lambdas(NEWCOMER, teams[1])
+    lam_guarded, _ = guarded.lambdas(NEWCOMER, teams[1])
+    assert lam_plain < 0.25  # the pathology this guards against
+    assert lam_guarded > 0.5  # near league average, not zero
+    assert abs(guarded.attack[NEWCOMER]) < 1.0
+
+    # Established teams are essentially untouched by the guard. (Compare predictions, not
+    # raw coefficients: attack is sum-zero centred, so fixing the newcomer's extreme shifts
+    # everyone's absolute value by the recentring — relative strengths are what matter.)
+    lam_p, mu_p = plain.lambdas(teams[2], teams[3])
+    lam_g, mu_g = guarded.lambdas(teams[2], teams[3])
+    assert abs(lam_p - lam_g) < 0.2
+    assert abs(mu_p - mu_g) < 0.2
