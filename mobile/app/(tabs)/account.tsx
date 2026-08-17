@@ -200,8 +200,13 @@ function GoPro({ onDone, passActive = false }: { onDone: () => void; passActive?
   }
 
   if (!offers) {
+    // Never mention outside purchase paths here (3.1.1): if the store can't be reached,
+    // say so neutrally — a reviewer reading "manage membership elsewhere" with no buy
+    // button sees a steering violation (exactly what happened 2026-08-17).
     return (
-      <Text style={styles.fine}>Membership can be managed from your account settings.</Text>
+      <Text style={styles.fine}>
+        Membership options aren&apos;t loading right now — please check back shortly.
+      </Text>
     )
   }
   return (
