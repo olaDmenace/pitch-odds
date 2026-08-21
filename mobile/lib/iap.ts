@@ -8,9 +8,13 @@ import Constants from 'expo-constants'
 // updates reach them too. Everything degrades to "not available" (the Account tab then
 // shows the neutral membership line) instead of crashing on a missing native module.
 let Purchases: typeof import('react-native-purchases').default | null = null
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let ProductCategory: any = null
 try {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  Purchases = require('react-native-purchases').default
+  const RN = require('react-native-purchases')
+  Purchases = RN.default
+  ProductCategory = RN.PRODUCT_CATEGORY ?? null
 } catch {
   Purchases = null
 }
@@ -62,23 +66,65 @@ function toOffer(P: NonNullable<typeof Purchases>, pkg: { product: { priceString
   }
 }
 
-// All three ways in, mirroring the web: monthly membership plus the two passes. Packages
-// are matched by their App Store product id so RevenueCat package naming can't break us.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function storeProductToOffer(P: NonNullable<typeof Purchases>, product: any): ProOffer {
+  return {
+    price: product.priceString,
+    buy: async () => {
+      try {
+        await P.purchaseStoreProduct(product)
+        return 'ok'
+      } catch (e) {
+        const err = e as { userCancelled?: boolean }
+        return err?.userCancelled ? 'cancelled' : 'error'
+      }
+    },
+  }
+}
+
+// All three ways in, mirroring the web: monthly membership plus the two passes. Two paths:
+// the RevenueCat offering when it's configured, else StoreKit DIRECTLY by product id —
+// the offering dashboard being empty must never blank the purchase screen again
+// (2026-08-17/21: empty `default` offering hid every buy button and cost a rejection).
 export async function getProOffers(): Promise<ProOffers | null> {
   if (!iapAvailable() || !Purchases) return null
+  const P = Purchases
   try {
-    const P = Purchases
     const offerings = await P.getOfferings()
     const all = offerings.current?.availablePackages ?? []
     const byProduct = (id: string) => all.find((p) => p.product.identifier === id) ?? null
     const monthlyPkg = offerings.current?.monthly ?? byProduct('pro_monthly')
     const weekendPkg = byProduct('weekend_pass_1') ?? byProduct('pro_weekend')
     const seasonPkg = byProduct('season_pass_1') ?? byProduct('pro_season')
-    if (!monthlyPkg && !weekendPkg && !seasonPkg) return null
+    if (monthlyPkg || weekendPkg || seasonPkg) {
+      return {
+        monthly: monthlyPkg ? toOffer(P, monthlyPkg) : null,
+        weekend: weekendPkg ? toOffer(P, weekendPkg) : null,
+        season: seasonPkg ? toOffer(P, seasonPkg) : null,
+      }
+    }
+  } catch {
+    /* fall through to the direct StoreKit path */
+  }
+  try {
+    const subs = await P.getProducts(
+      ['pro_monthly'],
+      ProductCategory?.SUBSCRIPTION ?? undefined
+    )
+    const passes = await P.getProducts(
+      ['weekend_pass_1', 'season_pass_1'],
+      ProductCategory?.NON_SUBSCRIPTION ?? undefined
+    )
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const find = (list: any[], id: string) => list.find((p) => p.identifier === id) ?? null
+    const monthly = find(subs, 'pro_monthly')
+    const weekend = find(passes, 'weekend_pass_1')
+    const season = find(passes, 'season_pass_1')
+    if (!monthly && !weekend && !season) return null
     return {
-      monthly: monthlyPkg ? toOffer(P, monthlyPkg) : null,
-      weekend: weekendPkg ? toOffer(P, weekendPkg) : null,
-      season: seasonPkg ? toOffer(P, seasonPkg) : null,
+      monthly: monthly ? storeProductToOffer(P, monthly) : null,
+      weekend: weekend ? storeProductToOffer(P, weekend) : null,
+      season: season ? storeProductToOffer(P, season) : null,
     }
   } catch {
     return null
