@@ -151,6 +151,13 @@ class DixonColesModel:
         self.rho = rho
         self.xi = xi
         self.max_goals = max_goals
+        # Debut fallback: a team with NO history in this competition (promoted clubs before
+        # their first finished match) predicts as the league-average newcomer — attack 0 (the
+        # sum-zero league mean) and the mean defence (the league's scoring level). This is the
+        # newcomer ridge's zero-data limit, so debut predictions are consistent with n=1 ones.
+        # Without it such fixtures were skipped entirely and simply vanished from the product
+        # (2026-08-21: Arsenal vs Coventry unpredicted, invisible, unviewable).
+        self._debut_defense = float(np.mean(list(defense.values()))) if defense else 0.0
 
     # --- fitting -----------------------------------------------------------------
 
@@ -302,10 +309,12 @@ class DixonColesModel:
         # Clip the linear predictor exactly as fit() does: a degenerate fit sitting at the
         # coefficient bounds could otherwise produce exp(~8) ≈ 3000 expected goals, which
         # zeroes every score-matrix cell and silently degrades to the uniform fallback.
-        lam = np.exp(
-            np.clip(self.attack[home_team_id] + self.defense[away_team_id] + home_adv, *_LP_CLIP)
-        )
-        mu = np.exp(np.clip(self.attack[away_team_id] + self.defense[home_team_id], *_LP_CLIP))
+        ah = self.attack.get(home_team_id, 0.0)
+        aa = self.attack.get(away_team_id, 0.0)
+        dh = self.defense.get(home_team_id, self._debut_defense)
+        da = self.defense.get(away_team_id, self._debut_defense)
+        lam = np.exp(np.clip(ah + da + home_adv, *_LP_CLIP))
+        mu = np.exp(np.clip(aa + dh, *_LP_CLIP))
         return float(lam), float(mu)
 
     def predict(self, home_team_id: int, away_team_id: int, *, neutral: bool = False) -> Prediction:

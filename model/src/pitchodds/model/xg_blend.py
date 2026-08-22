@@ -66,6 +66,9 @@ class XgBlendModel:
         self.max_goals = max_goals
         self.w = w
         self.team_ids = sorted(attack)
+        # Debut fallback — league-average newcomer for teams with no history here (see
+        # DixonColesModel: the newcomer ridge's zero-data limit).
+        self._debut_defense = float(np.mean(list(defense.values()))) if defense else 0.0
 
     @classmethod
     def fit(
@@ -172,10 +175,12 @@ class XgBlendModel:
         # Neutral venue (World Cup / Euros): drop the home advantage — see DixonColesModel.lambdas.
         home_adv = 0.0 if neutral else self.home_adv
         # Clip like fit() so a degenerate fit can't silently produce a uniform score matrix.
-        lam = np.exp(
-            np.clip(self.attack[home_team_id] + self.defense[away_team_id] + home_adv, *_LP_CLIP)
-        )
-        mu = np.exp(np.clip(self.attack[away_team_id] + self.defense[home_team_id], *_LP_CLIP))
+        ah = self.attack.get(home_team_id, 0.0)
+        aa = self.attack.get(away_team_id, 0.0)
+        dh = self.defense.get(home_team_id, self._debut_defense)
+        da = self.defense.get(away_team_id, self._debut_defense)
+        lam = np.exp(np.clip(ah + da + home_adv, *_LP_CLIP))
+        mu = np.exp(np.clip(aa + dh, *_LP_CLIP))
         return float(lam), float(mu)
 
     def predict(self, home_team_id: int, away_team_id: int, *, neutral: bool = False) -> Prediction:

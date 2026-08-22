@@ -98,8 +98,13 @@ def main() -> None:
                     )
                     grand[label].append(rps(mk["p_home"], mk["p_draw"], outcome))
                     top = max(
-                        mk["p_home"], mk["p_draw"], mk["p_away"],
-                        mk["p_over_25"], mk["p_under_25"], mk["p_btts_yes"], mk["p_btts_no"],
+                        mk["p_home"],
+                        mk["p_draw"],
+                        mk["p_away"],
+                        mk["p_over_25"],
+                        mk["p_under_25"],
+                        mk["p_btts_yes"],
+                        mk["p_btts_no"],
                     )
                     if top >= 0.95:
                         degenerate[label] += 1

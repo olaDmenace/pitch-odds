@@ -181,22 +181,24 @@ def predict_competition(
     model_run_id = run["id"]
 
     upcoming = _fetch_matches(db, competition_id, UPCOMING_STATUSES)
-    rows, skipped = [], 0
+    rows, debuts = [], 0
     for m in upcoming:
+        # Unknown teams (promoted clubs before their first finished match here) predict via
+        # the league-average debut fallback rather than being skipped — a skipped match is
+        # an invisible match across the whole product (2026-08-22: Hull vs Man United).
         if not (model.knows_team(m["home_team_id"]) and model.knows_team(m["away_team_id"])):
-            skipped += 1  # a team with no fitted history yet (cold start)
-            continue
+            debuts += 1
         pred = model.predict(m["home_team_id"], m["away_team_id"], neutral=neutral)
         rows.append(_prediction_row(m["id"], model_run_id, pred))
 
     upsert(db, "predictions", rows, on_conflict="match_id,model_run_id")
     logger.info(
-        "Competition %d: fit %d matches (run %d); wrote %d predictions, skipped %d cold",
+        "Competition %d: fit %d matches (run %d); wrote %d predictions (%d with debut teams)",
         competition_id,
         len(results),
         model_run_id,
         len(rows),
-        skipped,
+        debuts,
     )
 
 

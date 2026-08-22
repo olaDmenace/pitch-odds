@@ -180,3 +180,28 @@ def test_newcomer_ridge_tames_one_match_teams():
     lam_g, mu_g = guarded.lambdas(teams[2], teams[3])
     assert abs(lam_p - lam_g) < 0.2
     assert abs(mu_p - mu_g) < 0.2
+
+
+def test_debut_team_predicts_as_league_average():
+    """A team with NO history in the competition must predict (league-average newcomer),
+    not be skippable-only. Reproduces 2026-08-22: Hull City (0 PL matches) vs Man United
+    had no prediction and was invisible across the product."""
+    rng = np.random.default_rng(3)
+    ref = datetime(2026, 8, 22, tzinfo=UTC)
+    teams = list(range(30, 40))
+    matches = []
+    for rnd in range(18):
+        d = datetime(2025, 2, 1, tzinfo=UTC).replace(month=1 + rnd % 12)
+        for i in range(0, 10, 2):
+            h, a = teams[(i + rnd) % 10], teams[(i + rnd + 1) % 10]
+            matches.append(MatchResult(h, a, int(rng.poisson(1.4)), int(rng.poisson(1.1)), d))
+    model = DixonColesModel.fit(matches, ref_date=ref, newcomer_l2=5.0)
+
+    DEBUT = 999
+    assert not model.knows_team(DEBUT)
+    lam, mu = model.lambdas(teams[0], DEBUT)
+    assert 0.4 < lam < 3.5 and 0.4 < mu < 3.5  # league-plausible, not degenerate
+    pred = model.predict(DEBUT, teams[0])
+    mk = pred.markets
+    top = max(mk["p_home"], mk["p_draw"], mk["p_away"])
+    assert top < 0.75  # a debut team never produces a near-certain call
