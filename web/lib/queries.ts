@@ -92,6 +92,13 @@ export const getUpcomingFixtures = cache(async (): Promise<FixtureRow[]> => {
     .map((m) => ({ match: m as Match, pred: latest.get(m.id)! }))
 })
 
+// Match row alone — for fixtures that never got a prediction (debut-team gap, closed
+// 2026-08-22). The page must still render: score, form, H2H, and an honest no-call note.
+export const getMatchOnly = cache(async (id: number): Promise<Match | null> => {
+  const { data } = await supabase().from('matches').select('*').eq('id', id).maybeSingle()
+  return (data as Match) ?? null
+})
+
 export type NextFixture = { utc_date: string; competitionName: string | null }
 
 // The very next scheduled match in any covered competition — lets empty slates explain

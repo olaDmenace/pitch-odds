@@ -5,6 +5,7 @@ import {
   getCompetitions,
   getH2H,
   getLatestOdds,
+  getMatchOnly,
   getMatchWithPrediction,
   getRecentForm,
   getSimCompetitionIds,
@@ -54,7 +55,14 @@ export async function generateMetadata({
 export default async function MatchPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const row = await getMatchWithPrediction(Number(id))
-  if (!row) notFound()
+  if (!row) {
+    // No prediction ever existed (debut-team gap before 2026-08-22). The match must still
+    // have a page — score, form, H2H — with an honest no-call note. What it must NEVER get
+    // is a retroactive "prediction": the record only contains calls made before kickoff.
+    const bare = await getMatchOnly(Number(id))
+    if (!bare) notFound()
+    return <NoCallMatchPage m={bare} />
+  }
   const { match: m, pred: p } = row
   const homeId = m.home_team_id ?? -1
   const awayId = m.away_team_id ?? -1
@@ -251,6 +259,75 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
           pro={pro}
         />
         <MatchTabs panels={panels} />
+      </div>
+    </div>
+  )
+}
+
+// A fixture we never called: full match context, zero pretend numbers. Rendered for the
+// handful of pre-2026-08-22 debut-team matches the model used to skip.
+async function NoCallMatchPage({ m }: { m: import('@/lib/types').Match }) {
+  const homeId = m.home_team_id ?? -1
+  const awayId = m.away_team_id ?? -1
+  const [teams, comps, homeForm, awayForm, h2h] = await Promise.all([
+    getTeams(),
+    getCompetitions(),
+    getRecentForm(m.competition_id, homeId, m.utc_date),
+    getRecentForm(m.competition_id, awayId, m.utc_date),
+    getH2H(homeId, awayId, m.utc_date),
+  ])
+  const home = nm(teams.get(homeId), m.home_team_id)
+  const away = nm(teams.get(awayId), m.away_team_id)
+  const comp = comps.get(m.competition_id)?.name ?? 'Competition'
+  const finished = m.status === 'FINISHED' && m.home_goals != null && m.away_goals != null
+  return (
+    <div className="mx-auto max-w-3xl px-4 pb-20 pt-9">
+      <div className="rounded-2xl border border-bd bg-bg px-5 py-7 sm:rounded-3xl sm:px-8 sm:py-9">
+        <span className="text-xs uppercase tracking-[0.18em] text-mut">{comp}</span>
+        <h1 className="mt-2.5 font-display text-[clamp(30px,8vw,46px)] font-extrabold leading-[1.02] tracking-tight sm:leading-[0.98]">
+          <TeamLogo src={teams.get(homeId)?.crest_url ?? null} name={home} size={38} /> {home}{' '}
+          <em className="not-italic text-mut">vs</em>{' '}
+          <span className="text-away">
+            <TeamLogo src={teams.get(awayId)?.crest_url ?? null} name={away} size={38} /> {away}
+          </span>
+        </h1>
+        {finished && (
+          <div className="mt-5 font-display text-[30px] font-extrabold tracking-tight">
+            Full time: {home} <span className="text-home">{m.home_goals}–{m.away_goals}</span> {away}
+          </div>
+        )}
+        <p className="mt-4 rounded-xl border border-bd bg-surface px-3.5 py-2.5 text-[13px] leading-relaxed text-mut">
+          <b className="text-ink">No pre-match call was published for this fixture.</b> One of
+          these teams was new to this competition in our data, and until 22 August 2026 our
+          model skipped debut-team fixtures rather than guess. We never add predictions after
+          kickoff — the public record only ever contains calls made before it. Debut teams
+          are covered going forward.
+        </p>
+        <h2 className="mt-8 font-display text-lg font-extrabold">Form</h2>
+        <div className="mt-3">
+          <FormRow name={home} teamId={homeId} matches={homeForm} />
+          <FormRow name={away} teamId={awayId} matches={awayForm} />
+          <p className="mt-2 text-xs text-mut">Last five in this competition, most recent first.</p>
+        </div>
+        <h2 className="mt-8 font-display text-lg font-extrabold">Head-to-head</h2>
+        {h2h.length === 0 ? (
+          <p className="mt-3 text-[15px] text-mut">No previous meetings on record in the data we hold.</p>
+        ) : (
+          <div className="mt-3">
+            {h2h.map((mm, i) => (
+              <div key={i} className="flex items-center justify-between border-t border-bd py-3 text-[15px] first:border-t-0">
+                <span>
+                  {nm(teams.get(mm.home_team_id ?? -1), mm.home_team_id)}{' '}
+                  <b className="font-display">{mm.home_goals}–{mm.away_goals}</b>{' '}
+                  {nm(teams.get(mm.away_team_id ?? -1), mm.away_team_id)}
+                </span>
+                <span className="text-xs text-mut">
+                  {new Date(mm.utc_date).toLocaleDateString(undefined, { year: 'numeric', month: 'short' })}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )
