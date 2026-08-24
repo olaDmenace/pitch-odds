@@ -11,11 +11,11 @@ import ProPassButton from '@/components/ProPassButton'
 export const metadata: Metadata = {
   title: 'Daily Slips',
   description:
-    'Daily accumulator slips at 5, 10 and 20 combined odds, plus The Banker — a short, high-probability slip built to land most days. Members see them before kickoff; the settled record is public for everyone.',
+    'Daily accumulator slips at 3 and 5 combined odds (up to two of each), plus The Banker — a short, high-probability slip built to land most days. Members see them before kickoff; the settled record is public for everyone.',
 }
 
 // Banker (2) first — the headline product — then the free targets, best-available last.
-const TIER_ORDER: Record<number, number> = { 2: 0, 5: 1, 10: 2, 20: 3, 0: 4 }
+const TIER_ORDER: Record<number, number> = { 2: 0, 3: 1, 5: 2, 10: 3, 20: 4, 0: 5 }
 
 function slipTitle(target: number): string {
   if (target === 2) return 'The Banker'
@@ -47,6 +47,7 @@ type Slip = {
   combined_odds: number
   model_prob: number
   status: 'pending' | 'won' | 'lost' | 'void'
+  variant?: number | null
   legs_won: number | null
   settled_at: string | null
 }
@@ -150,8 +151,8 @@ export default async function SlipsPage() {
       <div className="text-xs uppercase tracking-[0.18em] text-mut">Pro</div>
       <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">Daily Slips</h1>
       <p className="mt-1.5 max-w-[62ch] text-[15px] leading-relaxed text-mut">
-        Every morning: accumulators at <b className="text-ink">5, 10 and 20</b> combined odds
-        from our most confident calls, and <b className="text-ink">The Banker</b> — the short,
+        Every morning: accumulators at <b className="text-ink">3 and 5</b> combined odds
+        (up to two of each on a deep slate) from our most confident calls, and <b className="text-ink">The Banker</b> — the short,
         high-probability slip built to land most days. Members see them{' '}
         <b className="text-ink">before kickoff</b>; everyone sees how they ended, wins and
         losses alike, below. Statistics and information —{' '}
@@ -166,7 +167,7 @@ export default async function SlipsPage() {
           <div className="mt-4 grid gap-4">
             {pending.some((s) => s.target_odds === 0) && (
               <p className="text-[14px] leading-relaxed text-mut">
-                Thin slate today — the usual 5/10/20 targets weren&apos;t honestly reachable, so
+                Thin slate today — the usual 3x/5x targets weren&apos;t honestly reachable, so
                 this is the <b className="text-ink">best slip the day allows</b>, at its real
                 combined odds. No slip gets padded with longshots to hit a number.
               </p>
@@ -300,7 +301,10 @@ function SlipCard({ slip, labels }: { slip: Slip; labels: Map<number, MatchLabel
   return (
     <div className="rounded-2xl border border-bd bg-surface px-5 py-4">
       <div className="flex flex-wrap items-center gap-2">
-        <b className="font-display text-lg font-extrabold">{slipTitle(slip.target_odds)}</b>
+        <b className="font-display text-lg font-extrabold">
+          {slipTitle(slip.target_odds)}
+          {slip.variant === 2 ? ' · B' : ''}
+        </b>
         {slip.target_odds === 2 && (
           <span className="rounded-full border border-home/40 bg-home/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-home">
             members

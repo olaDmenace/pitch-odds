@@ -57,7 +57,7 @@ see the banned-words list in `MARKETING.md` §1.
 
 **Why timing matters:** the European season restarts mid-August — the single biggest
 attention spike in the football calendar, and the moment our slate goes from ~1 match/day
-to full 5/10/20 + near-daily Banker. The heavy push lands THERE, not in the July lull.
+to full 3x/5x slips + near-daily Banker. The heavy push lands THERE, not in the July lull.
 
 ### Phase 0 — Launch readiness (now → ~Jul 22)
 - Finish store submission (screenshots, listing, review). Owner.

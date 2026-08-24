@@ -2,7 +2,7 @@
 
 Run from model/:  uv run python scripts/build_slips.py [mode]   (mode: build | settle)
 
-build  — once per day (daily pipeline): assemble slips at 5/10/20 combined bookmaker odds from
+build  — once per day (daily pipeline): assemble 3x/5x slips (up to two per tier) from
          the model's most confident calls on the next 24h slate, with the model's probability of
          the whole slip landing. A slip already built for today is never rebuilt — the published
          slip is immutable (odds move; the record must reflect what was actually published).
@@ -29,7 +29,7 @@ from pitchodds.slips import (
     TARGETS,
     best_available,
     build_banker,
-    build_slip,
+    build_tier_slips,
     leg_candidates,
     settle_slip,
 )
@@ -71,6 +71,7 @@ def _build(db: Client) -> None:
         r["target_odds"]
         for r in db.table("daily_slips").select("target_odds").eq("slip_date", today).execute().data
     }
+    # A tier counts as built once its first variant exists (slips are immutable per day).
     missing = [t for t in TARGETS if t not in existing]
     want_banker = BANKER_TARGET not in existing
     if not missing and not want_banker:
@@ -123,11 +124,11 @@ def _build(db: Client) -> None:
 
     rows = []
     for target in missing:
-        slip = build_slip(candidates, target)
-        if slip is None:
+        slips = build_tier_slips(candidates, target)
+        if not slips:
             logger.info("Slate can't honestly reach %sx combined odds today — skipping.", target)
             continue
-        rows.append({"slip_date": today, **slip})
+        rows.extend({"slip_date": today, **slip} for slip in slips)
 
     # Thin-slate fallback: when NO free-tier target was reachable today (and none exists from
     # an earlier run), publish the best honest slip the slate allows at its real combined odds.
@@ -136,12 +137,16 @@ def _build(db: Client) -> None:
         best = best_available(candidates)
         if best is not None:
             logger.info("Thin slate — best-available slip at %.2fx.", best["combined_odds"])
+            best["variant"] = 1
             rows.append({"slip_date": today, **best})
 
     if rows:
         # ignore_duplicates: never overwrite a published slip.
         db.table("daily_slips").upsert(
-            rows, on_conflict="slip_date,target_odds", ignore_duplicates=True, returning="minimal"
+            rows,
+            on_conflict="slip_date,target_odds,variant",
+            ignore_duplicates=True,
+            returning="minimal",
         ).execute()
 
     # The Banker (Pro tier): two >=72% legs, above-coin-flip probability. Independent of the
@@ -156,7 +161,7 @@ def _build(db: Client) -> None:
             try:
                 db.table("daily_slips").upsert(
                     [{"slip_date": today, **banker}],
-                    on_conflict="slip_date,target_odds",
+                    on_conflict="slip_date,target_odds,variant",
                     ignore_duplicates=True,
                     returning="minimal",
                 ).execute()

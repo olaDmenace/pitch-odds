@@ -20,6 +20,7 @@ export type Slip = {
   combined_odds: number
   model_prob: number
   status: 'pending' | 'won' | 'lost' | 'void'
+  variant?: number | null
   legs_won: number | null
 }
 

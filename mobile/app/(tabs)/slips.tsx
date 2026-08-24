@@ -66,7 +66,8 @@ export default function Slips() {
           <View style={{ gap: 10 }}>
             <Text style={styles.h1}>Daily Slips</Text>
             <Text style={styles.sub}>
-              Daily accumulators at 5, 10 and 20 combined odds from our most confident calls —
+              Daily accumulators at 3 and 5 combined odds (up to two of each) from our most
+              confident calls —
               plus The Banker, the short, high-probability slip built to land most days.
               Members see them before kickoff; every slip settles publicly below. Never betting
               advice.
@@ -185,7 +186,10 @@ function SlipCard({ slip, labels }: { slip: Slip; labels: Map<number, MatchLabel
   return (
     <View style={styles.card}>
       <View style={styles.cardHead}>
-        <Text style={styles.cardTitle}>{slipTitle(slip.target_odds)}</Text>
+        <Text style={styles.cardTitle}>
+          {slipTitle(slip.target_odds)}
+          {slip.variant === 2 ? ' · B' : ''}
+        </Text>
         <Text style={styles.cardMeta}>
           {slip.combined_odds.toFixed(2)}x · {slip.slip_date}
         </Text>

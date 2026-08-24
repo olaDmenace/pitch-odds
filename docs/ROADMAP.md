@@ -68,6 +68,18 @@ DEFINER function; profiles columns have no user write path).
 - **Where:** migration 0032; /slips teaser + /account (web); Slips + Account tabs
   (mobile); signed-out teaser now says "Sign up free — get 3 Pro passes".
 
+### 1.3d Slip tiers rebalanced — shipped 2026-08-22
+
+10x and 20x slips retired; a 3x tier added; up to **two slips per tier per day** on deep
+slates (disjoint matches, identical thresholds — the second is honestly weaker or it
+isn't built). The Banker stays singular by design ("the" two strongest legs).
+- **Why:** the record read as "21% accurate" when it was landing exactly its own printed
+  probabilities (avg 30%) — the lottery tiers (all lost, on script) dragged perception.
+  Land-rate is set by odds, not cleverness: ~50% (2x) / ~33% (3x) / ~20% (5x). Shorter
+  tiers make the record visibly land ~2 days in 3 without touching calibration.
+- **Not done:** no value-bet leg selection to "beat" those rates (standing rejection).
+  Settled 10x/20x slips stay on the public record untouched (migration 0035).
+
 ### 1.4 Copy-friendly slips (action-friction reducer)
 One-tap "Copy slip" on Daily Slips and the Mix: clean text with legs, markets and odds, ready
 to rebuild at any bookmaker. The honest ceiling of "help users act": we never touch the

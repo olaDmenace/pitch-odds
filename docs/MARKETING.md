@@ -104,7 +104,7 @@ Everything that proves we're honest is **free forever**; the analyst's desk on t
 | **Weekend Pass** | **₦5,000** | Everything in Pro for 3 days — built for a big match weekend |
 | **Season Pass** | **₦150,000** | Everything in Pro for the whole season (10 months for the price of 7.5, one payment, no renewals) |
 
-Pro unlocks: today's slips **before kickoff** (5/10/20 combined odds), **The Banker** (the
+Pro unlocks: today's slips **before kickoff** (3x and 5x combined odds, up to two of each), **The Banker** (the
 short high-probability daily slip), live in-play win probabilities, the full scoreline
 board + heatmap, Model vs Market, bookmaker odds snapshots, kickoff alerts for followed
 teams, and the members-only Telegram channel.
@@ -162,7 +162,7 @@ WHAT YOU GET
 • A written explanation of every prediction — the model's reasoning, in plain language
 • A public track record: every prediction scored, with hit rates and calibration charts
 • Live scores with the estimated minute while matches are in play
-• Daily Slips: accumulators at 5, 10 and 20 combined odds built from the model's most
+• Daily Slips: accumulators at 3 and 5 combined odds built from the model's most
   confident calls — every slip settled publicly, wins AND losses
 • The Mix: build and share a random slip of fixtures with our calibrated read
 • Follow your teams and get kickoff alerts (Pro)

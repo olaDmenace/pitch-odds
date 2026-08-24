@@ -17,8 +17,9 @@ from __future__ import annotations
 
 from typing import Any
 
-TARGETS = (5, 10, 20)
+TARGETS = (3, 5)  # 10x/20x retired 2026-08-22: lottery odds dragged the record's read
 MAX_LEGS = 14
+MAX_VARIANTS = 2  # up to two slips per tier per day, disjoint matches, same thresholds
 MIN_LEG_PROB = 0.5
 MIN_LEG_ODDS = 1.1
 MAX_LEG_ODDS = 3.5
@@ -97,9 +98,30 @@ def build_slip(candidates: list[dict[str, Any]], target: int) -> dict[str, Any] 
     return None
 
 
+def build_tier_slips(
+    candidates: list[dict[str, Any]], target: int, max_variants: int = MAX_VARIANTS
+) -> list[dict[str, Any]]:
+    """Up to ``max_variants`` slips at ``target``, each on matches the earlier ones didn't use.
+
+    The second slip is built from what's left after the first took the strongest legs, so it
+    is honestly weaker — but it clears the same thresholds or it isn't built at all. Deep
+    Saturday slates fill both; thin days yield one (or none). Returned with ``variant`` set."""
+    out: list[dict[str, Any]] = []
+    remaining = list(candidates)
+    for variant in range(1, max_variants + 1):
+        slip = build_slip(remaining, target)
+        if slip is None:
+            break
+        slip["variant"] = variant
+        out.append(slip)
+        used = {leg["match_id"] for leg in slip["legs"]}
+        remaining = [c for c in remaining if c["match_id"] not in used]
+    return out
+
+
 def best_available(candidates: list[dict[str, Any]]) -> dict[str, Any] | None:
     """Thin-slate fallback: the best honest slip the day allows, published with its REAL
-    combined odds (target_odds = 0 marks it). Built only when no 5/10/20 target was reachable
+    combined odds (target_odds = 0 marks it). Built only when no 3x/5x target was reachable
     and only if the slate supports a real accumulator (>= 2 legs, one per match) — a padded
     slip would betray the whole point, and a single leg isn't a slip."""
     chosen: list[dict[str, Any]] = []

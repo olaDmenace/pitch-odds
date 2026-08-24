@@ -123,7 +123,7 @@ quadrantChart
 │             (Top of Funnel)          │  (₦20,000/mo · ₦5,000 weekend pass   │
 │                                      │        · ₦150,000 season pass)       │
 ├──────────────────────────────────────┼──────────────────────────────────────┤
-│ • 1X2, O/U, BTTS Probabilities +     │ • Pending Daily Slips (5/10/20) +    │
+│ • 1X2, O/U, BTTS Probabilities +     │ • Pending Daily Slips (3x/5x) +      │
 │   written reasoning, free forever    │   The Banker (2 legs, each ≥72%      │
 │ • Public Track Record & Calibration  │   model probability)                 │
 │ • Settled slip record, all tiers     │ • Model vs. Market Consensus         │

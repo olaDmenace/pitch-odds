@@ -74,7 +74,7 @@ def main() -> None:
                 by_date[r["utc_date"][:10]].append((i, r))
 
         n_scored = 0
-        for day, day_targets in sorted(by_date.items()):
+        for _day, day_targets in sorted(by_date.items()):
             first_idx = min(i for i, _ in day_targets)
             train = results[:first_idx]
             if len(train) < 200:
