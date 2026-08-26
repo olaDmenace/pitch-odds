@@ -129,6 +129,48 @@ function SignIn() {
         </>
       )}
       {msg && <Text style={styles.err}>{msg}</Text>}
+      <MembershipPreview />
+    </View>
+  )
+}
+
+// What Pro costs, visible before anyone makes an account: prices come straight from the
+// App Store. Purchases attach to an account, so this informs and points at sign-in rather
+// than starting a checkout that would have nowhere to land.
+function MembershipPreview() {
+  const [offers, setOffers] = useState<ProOffers | null>(null)
+  useEffect(() => {
+    let stop = false
+    ;(async () => {
+      if (!iapAvailable()) return
+      await configureIap(null)
+      const o = await getProOffers()
+      if (!stop) setOffers(o)
+    })()
+    return () => {
+      stop = true
+    }
+  }, [])
+  if (!offers) return null
+  const lines = [
+    offers.monthly && `PitchOdds Pro — ${offers.monthly.price} per month, auto-renewing`,
+    offers.season && `Season Pass — ${offers.season.price}, the whole season, one payment`,
+    offers.weekend && `Weekend Pass — ${offers.weekend.price}, 3 days of Pro`,
+  ].filter(Boolean) as string[]
+  return (
+    <View style={{ marginTop: 18, borderTopWidth: 1, borderTopColor: T.border, paddingTop: 14 }}>
+      <Text style={styles.label}>Membership</Text>
+      {lines.map((l) => (
+        <Text key={l} style={styles.fine}>
+          • {l}
+        </Text>
+      ))}
+      <Text style={styles.fine}>
+        Today&apos;s slips before kickoff, The Banker, live win probabilities, the full
+        scoreline board and kickoff alerts. Sign in above to subscribe — purchases are tied
+        to your PitchOdds account and work on the website too. New accounts include 3 free
+        Pro passes, no payment required.
+      </Text>
     </View>
   )
 }
