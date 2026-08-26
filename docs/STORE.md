@@ -34,3 +34,36 @@ linked from the app). Apple 3.1.1 / Play billing: compliant because the app sell
 ## Data-safety forms
 Collected: email (account), approximate usage analytics (anonymous). Not sold, not shared for
 ads, no tracking across apps. Deletion: by email request (in-app statement present on Account).
+
+---
+
+## Review history — what each rejection actually meant (iOS 1.0.0)
+
+Four submissions, three rejections. Every rule below is now a **standing requirement**: check
+it before any future submission, on either store.
+
+| Date | Cited | Real cause | Fix |
+|---|---|---|---|
+| 2026-08-13 | 3.1.1 | Pro membership accessible in-app but not purchasable in-app. The "Netflix model" (web-only sales) only covers reader apps — sports analytics doesn't qualify | Built Apple IAP via RevenueCat: `pro_monthly` (auto-renewable) + `weekend_pass_1` / `season_pass_1` (consumables) |
+| 2026-08-17 | 3.1.1 | The IAP shipped, but RevenueCat's `default` offering had **zero packages**, so the app rendered no purchase buttons — the reviewer saw the same emptiness we did | Products attached to packages; app now falls back to fetching products **directly from StoreKit by id** so a dashboard misconfiguration can never blank the purchase screen again |
+| 2026-08-25 | 2.1(b), 2.3.6, 5.1.1(v) | (a) IAPs were never *submitted* — an App Review screenshot is mandatory before they can be; (b) age rating said no gambling; (c) the app told users to email us to delete their account | (a) screenshots added + products attached to the version; (b) **Gambling = Yes**; (c) real in-app deletion |
+
+### Standing requirements
+1. **Age rating: "Gambling" = Yes.** Apple's rule covers apps carrying *"tips, tools,
+   predictions or other information related to real money gambling"* — that is us, even
+   though we facilitate no wagering. Keep the 18+ override.
+2. **In-app purchases must be submitted *with* the binary** — each needs an App Review
+   screenshot (`Desktop/pitchodds-screenshots/iap-review/`, 1242×2208) and must be attached
+   to the version, or review stops at 2.1(b).
+3. **Account deletion must be initiated in-app** (5.1.1(v)) — never "email us". Backed by
+   `delete_own_account()` (migration 0036), verified end-to-end 2026-08-27. Apple wants a
+   screen recording of the flow in App Review Information.
+4. **Subscription disclosures belong in the description** — title, length, price, renewal
+   terms, plus Terms of Use (EULA) and Privacy Policy links. Block lives in `MARKETING.md`.
+5. **A reviewer must be able to sign in.** Sign-in is email OTP, which reviewers cannot
+   receive — so the demo account uses a *publicly readable* inbox
+   (`pitchodds-review@yopmail.com`, code readable at yopmail.com) and the signed-out Account
+   tab shows membership prices without an account. Gating the only purchase surface behind
+   OTP sign-in is the most likely reason the first two 3.1.1 rejections happened at all.
+6. **Never write "managed on our website"** in app or store copy now that IAP exists — false,
+   and reads as steering.

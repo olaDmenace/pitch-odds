@@ -62,3 +62,24 @@ A `pg_cron` job (`refresh-app-events-rollups`, every 5 minutes) calls
 - The event allowlist is enforced in three places on purpose (client `trackEvents.ts`, the
   route, and the RLS policy + table CHECK). Adding a new event type means updating all three
   plus the `EVENT_LABEL` map in `web/app/stats/page.tsx`.
+
+---
+
+## Audience analytics (admin → Audience, shipped 2026-07-31)
+
+First-party only: no Google Analytics, no third-party SDK, no cookie added. `/api/track`
+enriches each `page_view` server-side from **Vercel's geo headers** (country/region/city —
+the IP itself is never stored) plus a coarse in-house user-agent bucket (`web/lib/ua.ts`),
+and writes a row to **`page_views`**. Referrer and UTM attach only to the **first view of a
+session**, so source counts read as visits rather than inflated page views.
+
+`page_views` has **RLS enabled with zero policies** — only the service role can read or write
+it, so no browser can read or forge audience data. The admin API aggregates it
+(`/api/admin/audience`) into country / city / device / OS / browser / referrer / campaign /
+top-page splits over 7, 30 or 90 days.
+
+**The native app is deliberately absent from this.** The Apple privacy label declares that
+the app collects **no Usage Data**, so the app runs no analytics at all. Its panel in the
+Audience tab is built from data we already hold under App Functionality — push device
+registrations by platform. Adding real in-app analytics is a *future release* that must ship
+the label update (Usage Data → Product Interaction) in the same version.

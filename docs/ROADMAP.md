@@ -8,7 +8,35 @@ Everything here is subordinate to the honesty contract in `PRD.md`: shown reason
 track record that includes every miss, and never tips. A feature that can't survive those
 constraints doesn't get built, however lucrative it looks.
 
-_Last updated: 2026-07-30._
+_Last updated: 2026-08-27._
+
+---
+
+## 0. Now — what's in flight (2026-08-27)
+
+**Blocked on Apple.** iOS **1.0.0 (5)** submitted 2026-08-27 after three rejections
+(3.1.1 twice, then 2.1(b)/2.3.6/5.1.1(v)). Everything they asked for is done — see
+`STORE.md` "Review history" for what each rejection actually meant and the standing rules
+that came out of it. Nothing else ships to the App Store until there's a verdict.
+
+**Owner's queue** (none of it blocks Claude):
+- **Anthropic top-up (~$5)** — restores automated reasoning and turns the GitHub alarms
+  green; until then Claude hand-writes explanations for near-kickoff slates only.
+- **Monday metrics ritual** — admin → Audience now has real data (`ANALYTICS.md`).
+- **Google Play developer account ($25)** — the moment iOS lands.
+
+**Claude's queue, in order:**
+1. **GTM Phase 1** (on the owner's word): shareable receipt cards, Beat-the-Model, 2–3
+   academy articles. Overdue — August went to firefighting.
+2. **Android build** once the Play account exists. RevenueCat already handles Play billing;
+   the app is cross-platform already. Biggest audience lever we have (Nigeria is
+   Android-first).
+3. **Model work: nothing until matchday 5** — the queue and the tripwire live in
+   `MODEL-CHANGELOG.md`.
+
+**Watching:** the RPS tripwire (>0.21 after matchday 5 → investigate); the Banker's cadence
+under the new 3x/5x tiers; the first Pro conversions; audience splits accruing since
+2026-07-31.
 
 ---
 
