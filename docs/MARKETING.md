@@ -115,8 +115,15 @@ Also real: **promo codes** (admin-issued, redeemable on the account page) and th
 
 ### Sign-up flow (for any design that points at onboarding)
 Email → 6-digit one-time code — no password, no social logins. Same account works on the
-website and the iOS app. **The apps never sell anything** (memberships are website-only) —
-never design an in-app purchase button or price into an app-screen mockup.
+website and the iOS app. **Membership is now purchasable in both places**: Flutterwave on
+the web, Apple In-App Purchase in the iOS app (shipped 2026-08-24 for App Review 3.1.1) —
+one account, one entitlement, whichever way it was bought. App-screen mockups may show the
+in-app purchase buttons; web mockups keep the Flutterwave checkout.
+
+### Account deletion (must appear wherever we describe the account)
+Users delete their account and data themselves — web account page or the app's Account tab,
+effective immediately. Never write "email us to delete" anywhere: Apple 5.1.1(v) requires
+in-app deletion, and that copy cost us a rejection on 2026-08-24.
 
 ### Store metadata compliance (added 2026-08-24 after a 2.3.6 rejection)
 Auto-renewable subscriptions require the description to state each product's title, length
@@ -127,6 +134,11 @@ Never write "managed on our website" in store copy: with IAP live it is both fal
 as steering (3.1.1).
 
 ### Designer changelog — what's new since the last pack
+- **2026-08-24:** **In-app purchase live on iOS** (monthly + Weekend/Season passes) and
+  **in-app account deletion** shipped; store description now carries the mandatory
+  subscription disclosures.
+- **2026-08-22:** Slip tiers rebalanced — **3x and 5x, up to two of each daily**; 10x/20x
+  retired. Copy anywhere quoting "5, 10 and 20" is stale.
 - **2026-07-31:** Slip notifications now push to phones (drops for members, results for
   everyone) alongside Telegram.
 - **2026-07-30:** **3 free Pro passes on signup shipped** — biggest messaging change; put
