@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         location, no contacts, no tracking across other sites or apps, no sale of data to anyone.</p>
         <p><b className="text-ink">Emails.</b> Sign-in links and membership receipts/notices only.
         No marketing without explicit opt-in.</p>
-        <p><b className="text-ink">Your choices.</b> Email us to delete your account and its data
+        <p><b className="text-ink">Your choices.</b> Delete your account and its data at any time from your account page (or the Account tab in the app) — it is removed immediately. You can also email us
         at any time; analytics are aggregate-only and cannot identify you. The mobile app wraps
         this website and follows this same policy.</p>
         <p><b className="text-ink">Contact.</b> oladmenace@gmail.com</p>

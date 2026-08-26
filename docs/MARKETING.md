@@ -118,6 +118,14 @@ Email → 6-digit one-time code — no password, no social logins. Same account 
 website and the iOS app. **The apps never sell anything** (memberships are website-only) —
 never design an in-app purchase button or price into an app-screen mockup.
 
+### Store metadata compliance (added 2026-08-24 after a 2.3.6 rejection)
+Auto-renewable subscriptions require the description to state each product's title, length
+and price, plus functional Terms of Use and Privacy Policy links — the SUBSCRIPTION DETAILS
+block above is mandatory, not decoration. App Store Connect's **App Information → License
+Agreement (EULA)** and the version's Support/Marketing URL fields must be filled too.
+Never write "managed on our website" in store copy: with IAP live it is both false and reads
+as steering (3.1.1).
+
 ### Designer changelog — what's new since the last pack
 - **2026-07-31:** Slip notifications now push to phones (drops for members, results for
   everyone) alongside Telegram.
@@ -177,7 +185,19 @@ Today's open Daily Slips, live win probabilities that re-adjust with the score w
 is being played, the full scoreline board (top eight scores + probability heatmap), Model vs
 Market (our numbers beside the de-vigged market consensus), bookmaker odds snapshots for
 context, and personal kickoff alerts. Every new account includes 3 free Pro passes — each
-unlocks everything above for 24 hours. Membership is managed on our website.
+unlocks everything above for 24 hours, no payment required.
+
+SUBSCRIPTION DETAILS
+• PitchOdds Pro — auto-renewing monthly subscription, NGN 20,000 per month
+• Weekend Pass — one-time purchase, 3 days of Pro, NGN 5,000
+• Season Pass — one-time purchase, the whole season, NGN 150,000
+Payment is charged to your Apple ID at confirmation of purchase. The monthly subscription
+renews automatically unless auto-renew is turned off at least 24 hours before the end of the
+current period; your account is charged for renewal within 24 hours of the end of the current
+period. You can manage or cancel your subscription in your device's Account Settings after
+purchase. Prices are shown in the app in your local currency.
+Terms of Use (EULA): https://pitchodds.app/terms
+Privacy Policy: https://pitchodds.app/privacy
 
 PitchOdds provides statistics and information for education and entertainment. It is not
 betting advice, and we never sell tips. 18+.

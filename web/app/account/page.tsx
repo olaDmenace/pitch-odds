@@ -6,6 +6,7 @@ import BillingActions from '@/components/BillingActions'
 import TierComparison from '@/components/TierComparison'
 import DigestToggle from '@/components/DigestToggle'
 import ProPassButton from '@/components/ProPassButton'
+import DeleteAccount from '@/components/DeleteAccount'
 
 export const metadata: Metadata = { title: 'Account', robots: { index: false, follow: false } }
 export const dynamic = 'force-dynamic'
@@ -134,6 +135,8 @@ export default async function AccountPage({
           <DigestToggle initial={profile?.email_digest ?? true} />
         </div>
       </div>
+
+      <DeleteAccount />
 
       {!active && <TierComparison />}
     </div>

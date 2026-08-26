@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import type { Session } from '@supabase/supabase-js'
@@ -10,8 +10,9 @@ import { supabase } from '../../lib/supabaseMobile'
 import { T } from '../../lib/theme'
 
 // Account: email OTP sign-in (one-time code — requires {{ .Token }} in the Supabase magic-link
-// email template), Pro status display, sign out. NETFLIX MODEL: no purchase surface, no
-// external purchase links — membership is managed on the website, and we don't say where.
+// email template), Pro status, IN-APP PURCHASE of membership (App Review 3.1.1 — StoreKit via
+// RevenueCat), free Pro passes, notification toggle, sign out, and account deletion (5.1.1(v):
+// an app with sign-up must let the user delete the account from inside the app).
 export default function Account() {
   const [session, setSession] = useState<Session | null>(null)
   const [ready, setReady] = useState(false)
@@ -317,6 +318,30 @@ function SignedIn({ email }: { email: string }) {
     )
   }
 
+  // In-app account deletion is mandatory for apps with sign-up (App Review 5.1.1(v)).
+  // Two-step native confirm; the DB function does the work and we sign out after.
+  const deleteAccount = () => {
+    Alert.alert(
+      'Delete account?',
+      'This permanently deletes your account and personal data — email, membership record, followed teams and notification devices. It cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete permanently',
+          style: 'destructive',
+          onPress: async () => {
+            const { error } = await supabase.rpc('delete_own_account')
+            if (error) {
+              Alert.alert('Could not delete', 'Please try again in a moment.')
+              return
+            }
+            await supabase.auth.signOut()
+          },
+        },
+      ]
+    )
+  }
+
   const toggleNotifications = async () => {
     setNotifBusy(true)
     const ok = notif ? await unregisterPush() : await registerForPush()
@@ -393,9 +418,13 @@ function SignedIn({ email }: { email: string }) {
       >
         <Text style={styles.signOutText}>Sign out</Text>
       </Pressable>
+      <Pressable style={styles.deleteBtn} onPress={deleteAccount}>
+        <Text style={styles.deleteText}>Delete account</Text>
+      </Pressable>
       <Text style={styles.fine}>
-        Questions or account deletion: contact@pitchodds.app. Statistics &amp; information —
-        never betting advice. 18+.
+        Deleting removes your account and personal data permanently — email, membership
+        record, followed teams and notification devices. Questions: contact@pitchodds.app.
+        Statistics &amp; information — never betting advice. 18+.
       </Text>
       <View style={styles.legalRow}>
         <Text style={styles.legalLink} onPress={() => Linking.openURL('https://pitchodds.app/terms')}>
@@ -450,6 +479,15 @@ const styles = StyleSheet.create({
     backgroundColor: T.surface,
   },
   signOutText: { color: T.mut, fontSize: 14, fontWeight: '700' },
+  deleteBtn: {
+    borderWidth: 1,
+    borderColor: T.away,
+    borderRadius: 12,
+    paddingVertical: 10,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  deleteText: { color: T.away, fontSize: 13, fontWeight: '700' },
   fine: { color: T.mut, fontSize: 11.5, lineHeight: 17 },
   passBtn: {
     alignSelf: 'flex-start',
