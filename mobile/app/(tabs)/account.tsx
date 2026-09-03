@@ -3,8 +3,8 @@ import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, TextInp
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import type { Session } from '@supabase/supabase-js'
-import { configureIap, getProOffers, iapAvailable, restorePurchases, type ProOffer, type ProOffers } from '../../lib/iap'
-import { getPassState, redeemProPass, type PassState } from '../../lib/pro'
+import { configureIap, getProOffers, iapAvailable, localProActive, restorePurchases, type ProOffer, type ProOffers } from '../../lib/iap'
+import { getPassState, isProUser, redeemProPass, type PassState } from '../../lib/pro'
 import { pushEnabled, registerForPush, unregisterPush } from '../../lib/push'
 import { supabase } from '../../lib/supabaseMobile'
 import { T } from '../../lib/theme'
@@ -16,6 +16,12 @@ import { T } from '../../lib/theme'
 export default function Account() {
   const [session, setSession] = useState<Session | null>(null)
   const [ready, setReady] = useState(false)
+  // Entitlement held by the StoreKit receipt on this device, with no account behind it —
+  // the 5.1.1(v) path. Refreshed after a guest purchase so the screen flips immediately.
+  const [guestPro, setGuestPro] = useState(false)
+  const refreshGuestPro = useCallback(() => {
+    localProActive().then(setGuestPro)
+  }, [])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -23,8 +29,9 @@ export default function Account() {
       setReady(true)
     })
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    refreshGuestPro()
     return () => sub.subscription.unsubscribe()
-  }, [])
+  }, [refreshGuestPro])
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
@@ -34,29 +41,65 @@ export default function Account() {
       ) : session ? (
         <SignedIn email={session.user.email ?? ''} />
       ) : (
-        <SignIn />
+        <SignIn guestPro={guestPro} onPurchased={refreshGuestPro} />
       )}
     </SafeAreaView>
   )
 }
 
-function SignIn() {
+// Supabase enforces a per-address cooldown on OTP sends (60s by default) and answers 429
+// `over_email_send_rate_limit`. App Review 2.1(a) (2026-09-03) failed on exactly this: the
+// reviewer tested on an iPad and an iPhone with the same demo address, the second device was
+// inside the cooldown, and the old catch-all copy told them to "check the address" — so a
+// working sign-in read as a broken one. Return the wait in seconds so the UI can say the
+// truth and count down; null means it was some other failure.
+function rateLimitSeconds(error: unknown): number | null {
+  const e = (error ?? {}) as { status?: number; code?: string; message?: string }
+  const msg = e.message ?? ''
+  const isRateLimit =
+    e.status === 429 || e.code === 'over_email_send_rate_limit' || /only request this after/i.test(msg)
+  if (!isRateLimit) return null
+  const m = msg.match(/after (\d+)\s*second/i)
+  return m ? Number(m[1]) : 60
+}
+
+function SignIn({ guestPro, onPurchased }: { guestPro: boolean; onPurchased: () => void }) {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [stage, setStage] = useState<'email' | 'code'>('email')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
+  const [cooldown, setCooldown] = useState(0)
+
+  // Tick the resend cooldown down to zero, one second at a time.
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const t = setTimeout(() => setCooldown((c) => Math.max(0, c - 1)), 1000)
+    return () => clearTimeout(t)
+  }, [cooldown])
 
   const sendCode = async () => {
+    if (cooldown > 0 || busy) return
     setBusy(true)
     setMsg(null)
     const { error } = await supabase.auth.signInWithOtp({ email: email.trim() })
     setBusy(false)
-    if (error) setMsg('Could not send the code — check the address and try again.')
-    else {
+    if (!error) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       setStage('code')
+      // Start the clock on OUR side too, so the resend button is disabled through the
+      // window rather than letting the user walk into a 429.
+      setCooldown(60)
+      return
     }
+    const wait = rateLimitSeconds(error)
+    if (wait !== null) {
+      setCooldown(wait)
+      setMsg(`Too many code requests. You can ask for another in ${wait} seconds.`)
+    } else {
+      setMsg('Could not send the code just now — check your connection and try again.')
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
   }
   const verify = async () => {
     setBusy(true)
@@ -67,8 +110,22 @@ function SignIn() {
       type: 'email',
     })
     setBusy(false)
-    if (error) setMsg('That code did not match — try again or resend.')
-    else Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    if (error) {
+      setMsg('That code did not match — try again or resend.')
+      return
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    // Alias any anonymous StoreKit purchase onto the account that just signed in, so the
+    // RevenueCat webhook re-fires and grants the membership server-side (which is what
+    // makes it work on their other devices and the website).
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      if (user) await configureIap(user.id)
+    } catch {
+      /* aliasing is best-effort; the on-device receipt still grants Pro here */
+    }
   }
 
   return (
@@ -76,6 +133,11 @@ function SignIn() {
       {stage === 'email' ? (
         <>
           <Text style={styles.label}>Sign in with your email</Text>
+          {/* 5.1.1(v): registration must be optional and must READ as optional. */}
+          <Text style={styles.fine}>
+            Optional — predictions, the track record and membership all work without an
+            account. Sign in to carry your membership to your other devices.
+          </Text>
           <TextInput
             value={email}
             onChangeText={setEmail}
@@ -85,8 +147,14 @@ function SignIn() {
             autoCapitalize="none"
             style={styles.input}
           />
-          <Pressable style={styles.cta} disabled={busy || !email.includes('@')} onPress={sendCode}>
-            <Text style={styles.ctaText}>{busy ? 'Sending…' : 'Email me a code'}</Text>
+          <Pressable
+            style={[styles.cta, (busy || cooldown > 0) && { opacity: 0.6 }]}
+            disabled={busy || cooldown > 0 || !email.includes('@')}
+            onPress={sendCode}
+          >
+            <Text style={styles.ctaText}>
+              {busy ? 'Sending…' : cooldown > 0 ? `Try again in ${cooldown}s` : 'Email me a code'}
+            </Text>
           </Pressable>
         </>
       ) : (
@@ -123,54 +191,59 @@ function SignIn() {
           <Pressable style={styles.cta} disabled={busy || code.trim().length < 6} onPress={verify}>
             <Text style={styles.ctaText}>{busy ? 'Checking…' : 'Sign in'}</Text>
           </Pressable>
-          <Pressable disabled={busy} onPress={sendCode}>
-            <Text style={styles.dimLink}>Resend the code</Text>
+          <Pressable disabled={busy || cooldown > 0} onPress={sendCode}>
+            <Text style={styles.dimLink}>
+              {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Resend the code'}
+            </Text>
           </Pressable>
         </>
       )}
       {msg && <Text style={styles.err}>{msg}</Text>}
-      <MembershipPreview />
+      <MembershipForGuests guestPro={guestPro} onPurchased={onPurchased} />
     </View>
   )
 }
 
-// What Pro costs, visible before anyone makes an account: prices come straight from the
-// App Store. Purchases attach to an account, so this informs and points at sign-in rather
-// than starting a checkout that would have nowhere to land.
-function MembershipPreview() {
-  const [offers, setOffers] = useState<ProOffers | null>(null)
-  useEffect(() => {
-    let stop = false
-    ;(async () => {
-      if (!iapAvailable()) return
-      await configureIap(null)
-      const o = await getProOffers()
-      if (!stop) setOffers(o)
-    })()
-    return () => {
-      stop = true
-    }
-  }, [])
-  if (!offers) return null
-  const lines = [
-    offers.monthly && `PitchOdds Pro — ${offers.monthly.price} per month, auto-renewing`,
-    offers.season && `Season Pass — ${offers.season.price}, the whole season, one payment`,
-    offers.weekend && `Weekend Pass — ${offers.weekend.price}, 3 days of Pro`,
-  ].filter(Boolean) as string[]
+// Membership for people WITHOUT an account — buyable right here.
+//
+// App Review 5.1.1(v) (2026-09-03): an app may not require registration to purchase products
+// that aren't account-specific. So the buy buttons live on the signed-out screen too, and
+// registration is offered for what it genuinely adds (the same membership on your other
+// devices and the website) rather than as a toll gate. GoPro carries the price, the length,
+// the renewal terms and the Terms/Privacy links, so this flow satisfies 3.1.2(c) as well.
+function MembershipForGuests({
+  guestPro,
+  onPurchased,
+}: {
+  guestPro: boolean
+  onPurchased: () => void
+}) {
+  if (!iapAvailable()) return null
   return (
     <View style={{ marginTop: 18, borderTopWidth: 1, borderTopColor: T.border, paddingTop: 14 }}>
       <Text style={styles.label}>Membership</Text>
-      {lines.map((l) => (
-        <Text key={l} style={styles.fine}>
-          • {l}
-        </Text>
-      ))}
-      <Text style={styles.fine}>
-        Today&apos;s slips before kickoff, The Banker, live win probabilities, the full
-        scoreline board and kickoff alerts. Sign in above to subscribe — purchases are tied
-        to your PitchOdds account and work on the website too. New accounts include 3 free
-        Pro passes, no payment required.
-      </Text>
+      {guestPro ? (
+        <>
+          <Text style={[styles.status, { color: T.home }]}>Pro active on this device ✓</Text>
+          <Text style={styles.fine}>
+            Your membership is running here. Sign in above to use it on your other devices
+            and on pitchodds.app — your purchase moves across with you.
+          </Text>
+        </>
+      ) : (
+        <>
+          <Text style={styles.fine}>
+            Today&apos;s slips before kickoff, The Banker, live win probabilities, the full
+            scoreline board and kickoff alerts.
+          </Text>
+          <GoPro onDone={onPurchased} />
+          <Text style={styles.fine}>
+            No account required to buy. Signing in is optional — it lets you use the same
+            membership on your other devices and on pitchodds.app, and new accounts include
+            3 free Pro passes, no payment needed.
+          </Text>
+        </>
+      )}
     </View>
   )
 }
@@ -199,13 +272,13 @@ function GoPro({ onDone, passActive = false }: { onDone: () => void; passActive?
     }
   }, [])
 
-  // The webhook grants the subscription server-side moments after the purchase — poll
-  // is_pro briefly so the UI flips without a manual refresh.
+  // Poll entitlement briefly so the UI flips without a manual refresh. isProUser() answers
+  // for both shapes of buyer: signed in (the webhook grants server-side moments after the
+  // purchase) and signed out (the StoreKit receipt on this device is the entitlement).
   const waitForPro = async () => {
     for (let i = 0; i < 10; i++) {
       await new Promise((r) => setTimeout(r, 2000))
-      const { data } = await supabase.rpc('is_pro')
-      if (data === true) return true
+      if (await isProUser()) return true
     }
     return false
   }
@@ -290,11 +363,16 @@ function GoPro({ onDone, passActive = false }: { onDone: () => void; passActive?
           )}
         </View>
       )}
+      {/* Title, length and price for every product, spelled out in the purchase flow —
+          App Review 3.1.2(c) requires all three in the app itself, not only on the buttons. */}
       <Text style={styles.fine}>
-        Monthly auto-renews via your Apple ID (cancel anytime in Settings). Season Pass:
-        the whole season, one payment. Weekend Pass: 3 days of everything. Today&apos;s
-        slips, The Banker, live win probabilities, the full scoreline board and kickoff
-        alerts — the moment it activates.
+        {offers.monthly
+          ? `PitchOdds Pro — ${offers.monthly.price} per month, auto-renewing. Payment is charged to your Apple ID at confirmation of purchase and renews automatically unless auto-renew is turned off at least 24 hours before the period ends; manage or cancel it any time in your Apple ID Settings.\n`
+          : ''}
+        {offers.season ? `Season Pass — ${offers.season.price}, one payment, the whole season (about 10 months). Does not renew.\n` : ''}
+        {offers.weekend ? `Weekend Pass — ${offers.weekend.price}, one payment, 3 days of Pro. Does not renew.\n` : ''}
+        All three unlock today&apos;s slips, The Banker, live win probabilities, the full
+        scoreline board and kickoff alerts.
       </Text>
       <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
         <Pressable onPress={restore} disabled={busy}>

@@ -140,3 +140,24 @@ export async function restorePurchases(): Promise<boolean> {
     return false
   }
 }
+
+// The StoreKit receipt on THIS device, independent of any PitchOdds account.
+//
+// App Review 5.1.1(v) (2026-09-03): membership must be purchasable without registering, so
+// entitlement can no longer be read from the profile row alone — an anonymous buyer has no
+// profile. RevenueCat holds the receipt against an anonymous app_user_id; when the buyer
+// later signs in, `configureIap(profileId)` aliases that id to their account and the webhook
+// grants server-side, at which point the DB agrees and this becomes belt-and-braces.
+//
+// Returns false (never throws) when the native module is absent, the store is unreachable or
+// the platform isn't iOS — Pro then falls back to the server's answer alone.
+export async function localProActive(): Promise<boolean> {
+  if (!iapAvailable() || !Purchases) return false
+  try {
+    await configureIap(null) // no-op when already configured; never clobbers a logged-in id
+    const info = await Purchases.getCustomerInfo()
+    return Object.keys(info.entitlements.active).length > 0
+  } catch {
+    return false
+  }
+}

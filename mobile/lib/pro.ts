@@ -1,18 +1,31 @@
+import { localProActive } from './iap'
 import { supabase } from './supabaseMobile'
 
-// Pro entitlement + Pro-only data. The DB function is the single source of truth; signed-out
-// users are simply not Pro. Odds stay UI-gated (context-not-advice content, not a secret).
+// Pro entitlement + Pro-only data. Two sources, either of which grants access:
+//
+//  1. the DB function `is_pro` — the source of truth for account-based membership (a paid
+//     subscription the webhook granted, or a running free Pro pass);
+//  2. the StoreKit receipt on this device — an ANONYMOUS purchase made without an account.
+//
+// (2) exists because App Review 5.1.1(v) requires membership to be purchasable without
+// registering. A signed-out buyer is Pro on the device that holds the receipt; signing in
+// aliases the purchase to their account (see `configureIap`) and (1) takes over, which is
+// what makes the membership work on their other devices and the website.
+//
+// Odds stay UI-gated (context-not-advice content, not a secret).
 export async function isProUser(): Promise<boolean> {
   try {
     const {
       data: { user },
     } = await supabase.auth.getUser()
-    if (!user) return false
-    const { data } = await supabase.rpc('is_pro')
-    return data === true
+    if (user) {
+      const { data } = await supabase.rpc('is_pro')
+      if (data === true) return true
+    }
   } catch {
-    return false
+    /* fall through to the on-device receipt */
   }
+  return localProActive()
 }
 
 export type PassState = { signedIn: boolean; passes: number; activeUntil: string | null }
