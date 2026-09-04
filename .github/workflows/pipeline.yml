@@ -276,8 +276,12 @@ jobs:
         run: |
           [ "$(date -u +%H)" -ge 8 ] || { echo "Before 08:00 UTC — daily may still fire."; exit 0; }
           ran=$(uv run python scripts/check_daily_ran.py | tail -1)
-          if [ "$ran" = "0" ]; then
-            echo "No predictions written today — the daily cron skipped. Dispatching the full pipeline."
+          # Fail CLOSED: only an explicit "1" counts as "the daily run happened". An empty
+          # string (the script crashed and its traceback went to stderr) previously landed in
+          # the else branch and silently skipped the heal — 2026-09-04 lost a day of slips
+          # that way. A redundant dispatch is idempotent; a missed one is not.
+          if [ "$ran" != "1" ]; then
+            echo "Daily predict has NOT run today (check returned '${ran:-<empty>}') — dispatching the full pipeline."
             gh workflow run pipeline.yml --ref main --repo "$GITHUB_REPOSITORY"
           else
             echo "Daily run already happened today."
