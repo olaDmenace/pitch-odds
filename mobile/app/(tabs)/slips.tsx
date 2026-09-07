@@ -20,6 +20,10 @@ export default function Slips() {
   const [labels, setLabels] = useState<Map<number, MatchLabel>>(new Map())
   const [refreshing, setRefreshing] = useState(false)
 
+  // Free for everyone before kickoff; the rest of the desk stays behind Pro (migration 0039).
+  const call = pending.find((s) => s.target_odds === 1) ?? null
+  const rest = pending.filter((s) => s.target_odds !== 1)
+
   const load = useCallback(async () => {
     const [ok, ps, slips] = await Promise.all([isProUser(), getPassState(), getSlips()])
     setPro(ok)
@@ -75,15 +79,30 @@ export default function Slips() {
             </Text>
 
             <Text style={styles.h2}>Today</Text>
-            {pro ? (
-              pending.length === 0 ? (
+            {/* The Call of the Day is free before kickoff for everyone (migration 0039) — the
+                only pending slip RLS returns to a signed-out reader, so members and guests
+                render the same row here. */}
+            {call && (
+              <View style={{ gap: 8 }}>
                 <Text style={styles.dim}>
-                  No open slips right now — they build each morning when the slate has both
-                  predictions and bookmaker odds.
+                  <Text style={{ fontWeight: '800' }}>Free for everyone.</Text> Our single
+                  strongest call today — one match, no accumulator. It lands about 7 days in
+                  10, and every one is scored below, wins and losses alike.
                 </Text>
+                <SlipCard slip={call} labels={labels} />
+              </View>
+            )}
+            {pro ? (
+              rest.length === 0 ? (
+                call ? null : (
+                  <Text style={styles.dim}>
+                    No open slips right now — they build each morning when the slate has both
+                    predictions and bookmaker odds.
+                  </Text>
+                )
               ) : (
                 <View style={{ gap: 10 }}>
-                  {pending.map((s) => (
+                  {rest.map((s) => (
                     <SlipCard key={s.id} slip={s} labels={labels} />
                   ))}
                 </View>
@@ -91,7 +110,11 @@ export default function Slips() {
             ) : (
               <View style={styles.teaser}>
                 <Text style={styles.body}>
-                  <Text style={{ fontWeight: '800' }}>Today&apos;s slips are for members.</Text>{' '}
+                  <Text style={{ fontWeight: '800' }}>
+                    {call
+                      ? 'The rest of today’s desk is for members.'
+                      : 'Today’s slips are for members.'}
+                  </Text>{' '}
                   The next call is the mystery — the past calls are the proof, and the proof is
                   free: every slip ever published settles below, wins and losses alike. Members
                   get tomorrow&apos;s slips and The Banker before kickoff. Unlock membership

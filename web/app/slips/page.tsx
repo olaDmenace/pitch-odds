@@ -142,6 +142,9 @@ export default async function SlipsPage() {
   const pending = ((pendingRows ?? []) as Slip[]).sort(
     (a, b) => (TIER_ORDER[a.target_odds] ?? 9) - (TIER_ORDER[b.target_odds] ?? 9)
   )
+  // Free for everyone before kickoff; the rest of the desk stays behind Pro (migration 0039).
+  const call = pending.find((s) => s.target_odds === 1) ?? null
+  const rest = pending.filter((s) => s.target_odds !== 1)
   const settled = (settledRows ?? []) as Slip[]
   const labels = await matchLabels([...pending, ...settled])
 
@@ -168,19 +171,34 @@ export default async function SlipsPage() {
       </p>
 
       <h2 className="mt-9 font-display text-xl font-extrabold">Today&apos;s slips</h2>
+
+      {/* The Call of the Day is free before kickoff for everyone (migration 0039). It is the
+          only pending slip RLS returns to a signed-out visitor, so this block renders the
+          same row for members and guests alike — no branch, no duplication. */}
+      {call && (
+        <div className="mt-4 grid gap-3">
+          <p className="text-[14px] leading-relaxed text-mut">
+            <b className="text-ink">Free for everyone.</b> Our single strongest call today —
+            one match, no accumulator. It lands about 7 days in 10, and every one of them is
+            scored below, wins and losses alike.
+          </p>
+          <SlipCard slip={call} labels={labels} />
+        </div>
+      )}
+
       {pro ? (
-        pending.length === 0 ? (
-          <ThinSlateNote />
+        rest.length === 0 ? (
+          call ? null : <ThinSlateNote />
         ) : (
           <div className="mt-4 grid gap-4">
-            {pending.some((s) => s.target_odds === 0) && (
+            {rest.some((s) => s.target_odds === 0) && (
               <p className="text-[14px] leading-relaxed text-mut">
                 Thin slate today — the usual 3x/5x targets weren&apos;t honestly reachable, so
                 this is the <b className="text-ink">best slip the day allows</b>, at its real
                 combined odds. No slip gets padded with longshots to hit a number.
               </p>
             )}
-            {pending.map((s) => (
+            {rest.map((s) => (
               <SlipCard key={s.id} slip={s} labels={labels} />
             ))}
           </div>
@@ -188,11 +206,13 @@ export default async function SlipsPage() {
       ) : (
         <div className="mt-4 rounded-2xl border border-home/30 bg-home/[0.05] px-5 py-5">
           <p className="text-[15px] leading-relaxed">
-            <b className="font-display">Today&apos;s slips are for members.</b> The next call is
-            the mystery — the past calls are the proof, and the proof is free: every slip we
-            have ever published settles below, wins and losses alike. When the record earns
-            your trust, <b>Pro</b> puts tomorrow&apos;s slips — and The Banker, built to land
-            most days — in your hands before kickoff.
+            <b className="font-display">
+              {call ? 'The rest of today’s desk is for members.' : 'Today’s slips are for members.'}
+            </b>{' '}
+            The next call is the mystery — the past calls are the proof, and the proof is free:
+            every slip we have ever published settles below, wins and losses alike. When the
+            record earns your trust, <b>Pro</b> puts tomorrow&apos;s slips — and The Banker,
+            built to land most days — in your hands before kickoff.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {user && passes > 0 ? (
