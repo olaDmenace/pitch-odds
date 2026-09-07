@@ -6,7 +6,7 @@ next. `model/src/pitchodds/model/shipconfig.py` is the executable source of trut
 `run_predict` (what users see) and the backtest gate derive their fit from it, so the public
 calibration page always describes the model we ship.
 
-_Last updated: 2026-08-27._
+_Last updated: 2026-09-08._
 
 ## What ships today
 
@@ -46,25 +46,67 @@ cold-start ridge — each adopted from its own pre-registered experiment under `
 ## Improvement queue — one at a time, evidence first
 
 **Standing rule:** no model change ships without a leak-free walk-forward showing it wins,
-and no two changes ship together (simultaneous changes destroy attribution). Early season is
-the noisiest measurement window of the year, so the queue is deliberately paused.
+and no two changes ship together (simultaneous changes destroy attribution).
 
-**Paused until matchday 5 (~mid-September 2026).** The 2026-27 openers scored RPS ~0.22
-against an in-season ~0.19; theory says this recovers as rounds feed the refit.
-**Tripwire:** if RPS is still above **0.21** once the big leagues pass matchday 5, the
-early-season explanation has expired and it becomes an investigation.
+**Tripwire cleared 2026-09-07.** The early-season RPS spike recovered as predicted: openers
+scored ~0.22, the 14-day average is now **0.2060** against a 0.2360 base rate, below the
+0.21 tripwire. The queue is open.
 
-Then, in order:
-1. **Market-anchored shrinkage** — shrink probabilities toward the de-vigged market
-   consensus. Largest expected gain (the market is the strongest single predictor known).
-   Must be disclosed on the calibration page: this is using the market as a prior, *not*
-   value-betting against it.
-2. **Rest days / fixture congestion** — cheap, testable, matters once midweek Europe starts.
-3. **Per-team home advantage** (shrunk), instead of one league-wide constant.
-4. **Confirmed lineups** ~1h before kickoff — a pre-kickoff re-prediction. Needs a new data
-   source; medium effort.
-5. **Monthly Platt recalibration** — the calibrator exists in `eval/platt.py`; applying it
-   periodically keeps published probabilities honest as a season drifts.
+### Status board
+
+| # | Item | Status |
+|---|---|---|
+| 1 | Market-anchored shrinkage | **Tested, proven — awaiting an owner decision** (below) |
+| 2 | BTTS prices for slip legs | **Shipped 2026-09-07** (migration 0038) |
+| 3 | Rest days / fixture congestion | **Shelved — next up.** Computable from data we already hold (fixture dates per team); no new source. Not started so that shrinkage lands first. |
+| 4 | Per-team home advantage (shrunk) | **Shelved.** Cheap; do it after rest days so attribution stays clean. |
+| 5 | Confirmed lineups ~1h pre-kickoff | **Shelved — blocked on data.** Needs a lineup source we don't have; medium effort. Revisit if a free feed appears. |
+| 6 | Monthly Platt recalibration | **Shelved — TESTED AND REJECTED 2026-09-07.** See below. |
+
+### 1. Market-anchored shrinkage — proven, decision pending
+
+`scripts/experiment_market_shrinkage.py`. Blend `p = (1-w)·model + w·market_devigged`.
+With a **fixed pre-registered weight** (nothing fitted, so all 339 matches are
+out-of-sample) every weight tested improves RPS significantly:
+
+| w | RPS | vs pure model | z |
+|---|---|---|---|
+| 0.10 | 0.2031 | −0.0012 | −2.83 |
+| 0.20 | 0.2021 | −0.0022 | −2.69 |
+| 0.30 | 0.2012 | −0.0031 | −2.54 |
+| 0.40 | 0.2004 | −0.0038 | −2.39 |
+
+But a free walk-forward optimiser chooses **w ≈ 0.90** — at which point the published
+numbers are essentially the bookmaker's, under our name, with the reasoning layer explaining
+someone else's opinion. That is a product-identity decision, not a merge.
+
+**Where the model actually loses** (339 matches, split by how far it sat from the market):
+
+| disagreement | n | model RPS | market RPS | winner |
+|---|---|---|---|---|
+| smallest 25% | 84 | 0.2087 | 0.2071 | market |
+| 25–50% | 85 | 0.1975 | 0.1970 | tied |
+| 50–75% | 85 | **0.1824** | 0.1851 | **model** |
+| largest 25% | 85 | 0.2286 | **0.2061** | market, badly |
+
+The damage is concentrated in the wildest disagreements — the model beat the market on only
+33 of those 85. Mild disagreements are where it earns its keep. So **disagreement-gated
+shrinkage** (shrink hard only when far from the market, leave moderate disagreements alone)
+is likely better than a flat weight, and preserves the calls that make the product
+interesting. Worth testing before shipping either.
+
+If adopted, two conditions: **disclose it on the calibration page** (honesty contract), and
+**blend at the λ level, not post-hoc on 1X2** — CLAUDE.md's hard rule is that all three
+markets are summed from one scoreline matrix, and patching 1X2 afterwards silently breaks it.
+
+### 6. Platt recalibration — tested and rejected 2026-09-07
+
+`scripts/evaluate_platt.py` on the current record: six of eight competitions were skipped for
+too little test data, and of the two that fitted, recalibration **still failed to beat the
+base rate**. Champions League got far worse (Brier 0.225 → 0.408); only Brazil improved, and
+only marginally. Shipping it would have been adopting a change on expectation rather than
+evidence. **Revisit when each competition has a few hundred more finished matches** — the
+mechanism is sound, the sample is not.
 
 **Rejected, permanently:** selecting legs or predictions to "beat" the market's implied
 rates (value betting) — see `ROADMAP.md` §3.1. Accuracy is improved by better information,
