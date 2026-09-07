@@ -62,3 +62,6 @@ __pycache__/
 # visual companion (brainstorming mockups)
 .superpowers/
 .playwright-mcp/
+
+# Expo web export output
+mobile/dist/
