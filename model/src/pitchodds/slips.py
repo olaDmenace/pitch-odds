@@ -57,11 +57,20 @@ def leg_candidates(
     probs_ou = {"over": pred["p_over_25"], "under": 1.0 - pred["p_over_25"]}
     pick_ou = max(probs_ou, key=lambda k: probs_ou[k])
 
-    out = []
-    for market, pick, prob in (
+    markets = [
         ("1x2", pick_1x2, probs_1x2[pick_1x2]),
         ("ou25", pick_ou, probs_ou[pick_ou]),
-    ):
+    ]
+    # BTTS joins only where the model published a probability AND the book priced it
+    # (migration 0038 / capture_odds "Both Teams To Score"). Before that the app published
+    # BTTS numbers the slip builder could never use — two markets to pick from, not three.
+    if pred.get("p_btts_yes") is not None:
+        probs_btts = {"yes": pred["p_btts_yes"], "no": 1.0 - pred["p_btts_yes"]}
+        pick_btts = max(probs_btts, key=lambda k: probs_btts[k])
+        markets.append(("btts", pick_btts, probs_btts[pick_btts]))
+
+    out = []
+    for market, pick, prob in markets:
         price = odds.get(pick)
         if price is None or prob < MIN_LEG_PROB or not MIN_LEG_ODDS <= price <= MAX_LEG_ODDS:
             continue
@@ -262,6 +271,10 @@ def leg_result(leg: dict[str, Any], home_goals: int, away_goals: int) -> str:
             "home" if home_goals > away_goals else "away" if away_goals > home_goals else "draw"
         )
         return "won" if leg["pick"] == outcome else "lost"
+    if leg["market"] == "btts":
+        both = home_goals > 0 and away_goals > 0
+        hit = both if leg["pick"] == "yes" else not both
+        return "won" if hit else "lost"
     total = home_goals + away_goals
     hit = total >= 3 if leg["pick"] == "over" else total <= 2
     return "won" if hit else "lost"

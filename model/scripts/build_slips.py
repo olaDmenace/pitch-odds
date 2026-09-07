@@ -48,7 +48,9 @@ def _consensus_odds(db: Client, match_ids: list[int]) -> dict[int, dict[str, flo
         chunk = match_ids[i : i + 50]
         rows = (
             db.table("odds")
-            .select("match_id, bookmaker, market, captured_at, home, draw, away, over, under")
+            .select(
+                "match_id, bookmaker, market, captured_at, home, draw, away, over, under, yes, no"
+            )
             .in_("match_id", chunk)
             .order("captured_at", desc=True)
             .limit(2000)
@@ -60,7 +62,7 @@ def _consensus_odds(db: Client, match_ids: list[int]) -> dict[int, dict[str, flo
             latest.setdefault((r["match_id"], r["bookmaker"], r["market"]), r)
         for r in latest.values():
             slot = out.setdefault(r["match_id"], {})
-            for key in ("home", "draw", "away", "over", "under"):
+            for key in ("home", "draw", "away", "over", "under", "yes", "no"):
                 if r.get(key):
                     slot.setdefault(key, []).append(float(r[key]))
     return {
@@ -102,7 +104,7 @@ def _build(db: Client) -> None:
 
     preds = (
         db.table("predictions")
-        .select("match_id, created_at, p_home, p_draw, p_away, p_over_25")
+        .select("match_id, created_at, p_home, p_draw, p_away, p_over_25, p_btts_yes")
         .in_("match_id", ids)
         .order("created_at", desc=True)
         .limit(2000)

@@ -97,6 +97,14 @@ def parse_event_odds(payload: dict, bookmakers: tuple[str, ...]) -> dict[str, di
                             "under": _fnum(row.get("under")),
                         }
                         break
+            elif name == "both teams to score" and rows:
+                # Verified live 2026-09-07: one row, {'yes': '1.77', 'no': '2.06'}. Without
+                # this branch the slip builder had only two markets to pick legs from while
+                # the app was publishing BTTS probabilities it could never price.
+                parsed["btts"] = {
+                    "yes": _fnum(rows[0].get("yes")),
+                    "no": _fnum(rows[0].get("no")),
+                }
         if parsed:
             out[key] = parsed
     return out

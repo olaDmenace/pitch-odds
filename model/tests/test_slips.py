@@ -253,3 +253,50 @@ class TestCallOfTheDay:
         call = build_call_of_the_day([_leg(1, 0.77, 1.3)])
         assert call is not None
         assert call["model_prob"] == 0.77
+
+
+class TestBtts:
+    """BTTS became a usable leg on 2026-09-07 (migration 0038 + the capture_odds branch)."""
+
+    MATCH = {"id": 1, "utc_date": "2026-07-15T18:00:00Z"}
+
+    def test_btts_becomes_a_candidate_when_priced(self):
+        pred = {
+            "p_home": 0.40,
+            "p_draw": 0.30,
+            "p_away": 0.30,
+            "p_over_25": 0.52,
+            "p_btts_yes": 0.66,
+        }
+        odds = {"home": 2.4, "over": 1.9, "under": 1.9, "yes": 1.7, "no": 2.1}
+        legs = leg_candidates(self.MATCH, pred, odds)
+        assert ("btts", "yes") in [(g["market"], g["pick"]) for g in legs]
+        btts = next(g for g in legs if g["market"] == "btts")
+        assert btts["model_p"] == 0.66
+        assert btts["book_odds"] == 1.7
+
+    def test_btts_absent_when_the_book_does_not_price_it(self):
+        pred = {
+            "p_home": 0.40,
+            "p_draw": 0.30,
+            "p_away": 0.30,
+            "p_over_25": 0.52,
+            "p_btts_yes": 0.66,
+        }
+        legs = leg_candidates(self.MATCH, pred, {"over": 1.9, "under": 1.9})
+        assert all(g["market"] != "btts" for g in legs)
+
+    def test_predictions_without_btts_still_work(self):
+        """Older prediction rows have no p_btts_yes — they must not crash the builder."""
+        pred = {"p_home": 0.62, "p_draw": 0.22, "p_away": 0.16, "p_over_25": 0.58}
+        legs = leg_candidates(self.MATCH, pred, {"home": 1.55, "over": 1.7, "yes": 1.8})
+        assert all(g["market"] != "btts" for g in legs)
+
+    def test_btts_settles_correctly(self):
+        yes = _leg(1, 0.66, 1.7, market="btts", pick="yes")
+        no = _leg(1, 0.55, 2.1, market="btts", pick="no")
+        assert leg_result(yes, 2, 1) == "won"
+        assert leg_result(yes, 2, 0) == "lost"
+        assert leg_result(yes, 0, 0) == "lost"
+        assert leg_result(no, 2, 0) == "won"
+        assert leg_result(no, 1, 1) == "lost"
