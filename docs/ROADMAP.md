@@ -108,6 +108,25 @@ isn't built). The Banker stays singular by design ("the" two strongest legs).
 - **Not done:** no value-bet leg selection to "beat" those rates (standing rejection).
   Settled 10x/20x slips stay on the public record untouched (migration 0035).
 
+### 1.3e Call of the Day + tier tightening — shipped 2026-09-07
+
+Owner decision: *"we shouldn't design to lose most days — optimise for people winning."*
+Land rate is set by the odds (a 3x accumulator lands ~1 in 3 as arithmetic), so the only
+honest lever is a **shorter ticket**. Added the **Call of the Day** (`target_odds = 1`):
+one leg, the model's strongest call, >= 70% model probability or it isn't published.
+- **Evidence** (`scripts/backtest_call_of_the_day.py`, 31 slate-days): offered on 19 days,
+  settled 18, **landed 13 — 72%** (claimed 81%). The Banker 60% (claimed 66%), 3x 29%
+  (claimed 35%), 5x 12% (claimed 26%).
+- **Nothing was retired.** The 5x stays exactly as it is — owner call: "people might need
+  them, let people decide." Tiers are ordered by how often they land, with the trade stated
+  ("short slips win often and pay little") rather than made for the reader.
+- **Tier tightening** shipped alongside: the closing leg now lands nearest the target
+  instead of blowing past it. Replay over 21 days: mean overshoot 1.37x -> 1.08x, worst
+  2.27x -> 1.48x, duplicate tier-pairs 2 -> 0.
+- **Watch:** every tier landed BELOW its own claim (72/81, 60/66, 29/35, 12/26). Small
+  samples, but the direction is consistent — evidence for monthly Platt recalibration
+  (improvement queue, `MODEL-CHANGELOG.md`).
+
 ### 1.4 Copy-friendly slips (action-friction reducer)
 One-tap "Copy slip" on Daily Slips and the Mix: clean text with legs, markets and odds, ready
 to rebuild at any bookmaker. The honest ceiling of "help users act": we never touch the

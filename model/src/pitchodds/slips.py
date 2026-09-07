@@ -31,6 +31,17 @@ BANKER_LEGS = 2
 BANKER_MIN_LEG_PROB = 0.72
 BANKER_MAX_LEG_ODDS = 1.6
 
+# Call of the Day (target_odds = 1): ONE leg — the model's strongest call on the slate.
+#
+# Land rate is decided by the odds, not by how good the model is: a 3x accumulator lands
+# about 1 in 3 as arithmetic, before the model has any say. So the only honest way to build
+# something that wins most days is to make the ticket shorter. A single leg at >= 70% lands
+# roughly 7 days in 10. It pays little, and the pitch must say so — the promise here is
+# "we are right most days", never "you will get rich".
+CALL_TARGET = 1
+CALL_MIN_PROB = 0.70
+CALL_MAX_LEG_ODDS = 1.75
+
 
 def leg_candidates(
     match: dict[str, Any], pred: dict[str, Any], odds: dict[str, float]
@@ -170,6 +181,31 @@ def best_available(candidates: list[dict[str, Any]]) -> dict[str, Any] | None:
         "legs": chosen,
         "combined_odds": round(combined, 2),
         "model_prob": round(prob, 4),
+    }
+
+
+def build_call_of_the_day(candidates: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The single strongest call on the slate — one leg, >= CALL_MIN_PROB, sanely priced.
+
+    Not an accumulator and not pretending to be one. It exists so the product has a tier
+    that genuinely lands most days; everything longer is a trade of frequency for return,
+    which the tier cards say out loud. None when nothing on the slate is strong enough —
+    a "Call of the Day" at 58% would be the same dishonesty as a diluted Banker.
+    """
+    eligible = [
+        c
+        for c in candidates
+        if c["model_p"] >= CALL_MIN_PROB and c["book_odds"] <= CALL_MAX_LEG_ODDS
+    ]
+    if not eligible:
+        return None
+    best = max(eligible, key=lambda c: (c["model_p"], -c["book_odds"]))
+    return {
+        "target_odds": CALL_TARGET,
+        "legs": [best],
+        "combined_odds": round(float(best["book_odds"]), 2),
+        "model_prob": round(float(best["model_p"]), 4),
+        "variant": 1,
     }
 
 

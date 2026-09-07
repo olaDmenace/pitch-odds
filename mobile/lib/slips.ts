@@ -34,7 +34,7 @@ export async function getSlips(): Promise<{ pending: Slip[]; settled: Slip[] }> 
       .eq('status', 'pending')
       .order('slip_date', { ascending: false })
       .order('target_odds')
-      .limit(6),
+      .limit(10),
     supabase
       .from('daily_slips')
       .select('*')

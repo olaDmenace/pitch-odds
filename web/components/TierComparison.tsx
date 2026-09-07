@@ -14,8 +14,10 @@ const FREE = [
 ]
 
 const PRO = [
-  'Today’s slips before kickoff — 3x and 5x combined odds, honestly priced',
-  'The Banker — the short, high-probability daily slip built to land most days',
+  'Today’s slips before kickoff — every tier, honestly priced',
+  'The Call of the Day — our single strongest call, the tier that lands most days',
+  'The Banker — two strong legs, still above a coin flip',
+  '3x and 5x accumulators — fewer wins, bigger returns, your choice',
   'Live win probabilities that re-adjust with the score, in play',
   'The full scoreline board — top eight scores + probability heatmap',
   'Model vs Market — our numbers beside the de-vigged market consensus',

@@ -11,13 +11,17 @@ import ProPassButton from '@/components/ProPassButton'
 export const metadata: Metadata = {
   title: 'Daily Slips',
   description:
-    'Daily accumulator slips at 3 and 5 combined odds (up to two of each), plus The Banker — a short, high-probability slip built to land most days. Members see them before kickoff; the settled record is public for everyone.',
+    'The Call of the Day — our single strongest call, which lands most days — plus The Banker and accumulators at 3 and 5 combined odds. Short slips win often and pay little; long ones the other way round. Every slip settles publicly, wins and losses alike.',
 }
 
-// Banker (2) first — the headline product — then the free targets, best-available last.
-const TIER_ORDER: Record<number, number> = { 2: 0, 3: 1, 5: 2, 10: 3, 20: 4, 0: 5 }
+// Ordered by how often each tier lands, most-frequent first: the Call of the Day (1 leg)
+// and The Banker (2 legs) are the tiers built to win most days, then the accumulators for
+// people who want the bigger return. Nothing is retired — the trade is shown, not made for
+// the reader (owner decision 2026-09-07).
+const TIER_ORDER: Record<number, number> = { 1: 0, 2: 1, 3: 2, 5: 3, 10: 4, 20: 5, 0: 6 }
 
 function slipTitle(target: number): string {
+  if (target === 1) return 'Call of the Day'
   if (target === 2) return 'The Banker'
   return target ? `${target}-odds slip` : 'Best of the day'
 }
@@ -124,7 +128,7 @@ export default async function SlipsPage() {
     .eq('status', 'pending')
     .order('slip_date', { ascending: false })
     .order('target_odds')
-    .limit(6)
+    .limit(10)
 
   // The settled record is public — the honesty contract in table form.
   const { data: settledRows } = await supabase()
@@ -151,9 +155,13 @@ export default async function SlipsPage() {
       <div className="text-xs uppercase tracking-[0.18em] text-mut">Pro</div>
       <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">Daily Slips</h1>
       <p className="mt-1.5 max-w-[62ch] text-[15px] leading-relaxed text-mut">
-        Every morning: accumulators at <b className="text-ink">3 and 5</b> combined odds
-        (up to two of each on a deep slate) from our most confident calls, and <b className="text-ink">The Banker</b> — the short,
-        high-probability slip built to land most days. Members see them{' '}
+        Every morning, from the same model: the{' '}
+        <b className="text-ink">Call of the Day</b> — our single strongest call, which lands
+        most days — then <b className="text-ink">The Banker</b>, and accumulators at{' '}
+        <b className="text-ink">3 and 5</b> combined odds (up to two of each on a deep slate).
+        How often a slip lands is decided by its odds, not by how clever we are: the short
+        ones win often and pay little, the long ones the other way round. We show you the
+        trade and let you pick. Members see them{' '}
         <b className="text-ink">before kickoff</b>; everyone sees how they ended, wins and
         losses alike, below. Statistics and information —{' '}
         <b className="text-ink">not betting advice</b>.

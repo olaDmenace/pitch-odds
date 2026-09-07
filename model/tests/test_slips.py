@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
-from pitchodds.slips import build_slip, leg_candidates, leg_result, settle_slip, slip_key
+from pitchodds.slips import (
+    build_call_of_the_day,
+    build_slip,
+    leg_candidates,
+    leg_result,
+    settle_slip,
+    slip_key,
+)
 
 
 def _leg(match_id: int, p: float, odds: float, market: str = "1x2", pick: str = "home") -> dict:
@@ -220,3 +227,29 @@ class TestLandsText:
         assert lands_text(0.5) == "lands about every other day"
         assert lands_text(0.336) == "lands about 1 day in 3"
         assert lands_text(0.12) == "lands about 1 day in 8"
+
+
+class TestCallOfTheDay:
+    """One leg, the model's strongest call — the tier built to land most days."""
+
+    def test_picks_the_single_most_confident_leg(self):
+        legs = [_leg(1, 0.74, 1.35), _leg(2, 0.81, 1.25), _leg(3, 0.71, 1.45)]
+        call = build_call_of_the_day(legs)
+        assert call is not None
+        assert len(call["legs"]) == 1
+        assert call["legs"][0]["match_id"] == 2
+        assert call["model_prob"] == 0.81
+        assert call["combined_odds"] == 1.25
+        assert call["target_odds"] == 1
+
+    def test_none_when_nothing_is_strong_enough(self):
+        """A 58% 'Call of the Day' would be the same lie as a diluted Banker."""
+        assert build_call_of_the_day([_leg(1, 0.58, 1.9), _leg(2, 0.66, 1.7)]) is None
+
+    def test_ignores_legs_priced_beyond_the_cap(self):
+        assert build_call_of_the_day([_leg(1, 0.72, 3.4)]) is None
+
+    def test_model_prob_equals_the_leg_probability(self):
+        call = build_call_of_the_day([_leg(1, 0.77, 1.3)])
+        assert call is not None
+        assert call["model_prob"] == 0.77

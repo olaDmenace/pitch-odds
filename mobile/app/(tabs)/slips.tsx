@@ -24,7 +24,7 @@ export default function Slips() {
     const [ok, ps, slips] = await Promise.all([isProUser(), getPassState(), getSlips()])
     setPro(ok)
     setPass(ps)
-    setPending(slips.pending)
+    setPending([...slips.pending].sort(byTier))
     setSettled(slips.settled)
     setLabels(await slipLabels([...slips.pending, ...slips.settled]))
   }, [])
@@ -66,11 +66,12 @@ export default function Slips() {
           <View style={{ gap: 10 }}>
             <Text style={styles.h1}>Daily Slips</Text>
             <Text style={styles.sub}>
-              Daily accumulators at 3 and 5 combined odds (up to two of each) from our most
-              confident calls —
-              plus The Banker, the short, high-probability slip built to land most days.
-              Members see them before kickoff; every slip settles publicly below. Never betting
-              advice.
+              Every morning, from the same model: the Call of the Day — our single strongest
+              call, which lands most days — then The Banker, and accumulators at 3 and 5
+              combined odds. How often a slip lands is decided by its odds, not by how clever
+              we are: short slips win often and pay little, long ones the other way round. We
+              show the trade and you pick. Members see them before kickoff; every slip settles
+              publicly below. Never betting advice.
             </Text>
 
             <Text style={styles.h2}>Today</Text>
@@ -142,7 +143,17 @@ export default function Slips() {
   )
 }
 
+// Ordered by how often each tier lands, most-frequent first — the Call of the Day and The
+// Banker are the tiers built to win most days, then the accumulators for people who want the
+// bigger return. Nothing is retired: the trade is shown, not made for the reader.
+const TIER_ORDER: Record<number, number> = { 1: 0, 2: 1, 3: 2, 5: 3, 10: 4, 20: 5, 0: 6 }
+
+function byTier(a: Slip, b: Slip): number {
+  return (TIER_ORDER[a.target_odds] ?? 9) - (TIER_ORDER[b.target_odds] ?? 9)
+}
+
 function slipTitle(target: number): string {
+  if (target === 1) return 'Call of the Day'
   if (target === 2) return 'The Banker'
   return target ? `${target}-odds slip` : 'Best of the day'
 }

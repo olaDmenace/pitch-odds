@@ -26,9 +26,12 @@ from pitchodds.config import Settings
 from pitchodds.db import make_client
 from pitchodds.slips import (
     BANKER_TARGET,
+    CALL_MIN_PROB,
+    CALL_TARGET,
     TARGETS,
     best_available,
     build_banker,
+    build_call_of_the_day,
     build_tier_slips,
     leg_candidates,
     settle_slip,
@@ -75,7 +78,8 @@ def _build(db: Client) -> None:
     # A tier counts as built once its first variant exists (slips are immutable per day).
     missing = [t for t in TARGETS if t not in existing]
     want_banker = BANKER_TARGET not in existing
-    if not missing and not want_banker:
+    want_call = CALL_TARGET not in existing
+    if not missing and not want_banker and not want_call:
         logger.info("Slips for %s already built — leaving them untouched.", today)
         return
 
@@ -188,6 +192,34 @@ def _build(db: Client) -> None:
                 )
             except Exception as exc:  # noqa: BLE001 — free slips must survive a Banker failure
                 logger.error("Banker write failed (migration 0026 applied?): %s", exc)
+
+    # Call of the Day: one leg, the model's strongest call. Free and public while pending —
+    # it is the daily habit and the proof that the model is right most days. Its own upsert
+    # for the same reason as the Banker's: no tier may take another down with it.
+    if want_call:
+        call = build_call_of_the_day(candidates)
+        if call is None:
+            logger.info(
+                "No leg at >=%.0f%% today — no Call of the Day, rather than a weak one.",
+                CALL_MIN_PROB * 100,
+            )
+        else:
+            try:
+                db.table("daily_slips").upsert(
+                    [{"slip_date": today, **call}],
+                    on_conflict="slip_date,target_odds,variant",
+                    ignore_duplicates=True,
+                    returning="minimal",
+                ).execute()
+                rows.append({"slip_date": today, **call})
+                logger.info(
+                    "Call of the Day: %.2fx, model %.0f%%.",
+                    call["combined_odds"],
+                    call["model_prob"] * 100,
+                )
+            except Exception as exc:  # noqa: BLE001 — other tiers must survive this failing
+                logger.error("Call of the Day write failed (migration 0037 applied?): %s", exc)
+
     logger.info("Built %d slip(s) for %s: %s", len(rows), today, [r["target_odds"] for r in rows])
 
 
