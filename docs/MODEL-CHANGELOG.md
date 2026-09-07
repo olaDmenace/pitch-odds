@@ -56,7 +56,7 @@ scored ~0.22, the 14-day average is now **0.2060** against a 0.2360 base rate, b
 
 | # | Item | Status |
 |---|---|---|
-| 1 | Market-anchored shrinkage | **Tested, proven — awaiting an owner decision** (below) |
+| 1 | Market-anchored shrinkage | **Tested; NOT adopted 2026-09-08.** Flat w=0.2 is real but imperceptible; gated is unproven. Model stays our own. |
 | 2 | BTTS prices for slip legs | **Shipped 2026-09-07** (migration 0038) |
 | 3 | Rest days / fixture congestion | **Shelved — next up.** Computable from data we already hold (fixture dates per team); no new source. Not started so that shrinkage lands first. |
 | 4 | Per-team home advantage (shrunk) | **Shelved.** Cheap; do it after rest days so attribution stays clean. |
@@ -98,6 +98,41 @@ interesting. Worth testing before shipping either.
 If adopted, two conditions: **disclose it on the calibration page** (honesty contract), and
 **blend at the λ level, not post-hoc on 1X2** — CLAUDE.md's hard rule is that all three
 markets are summed from one scoreline matrix, and patching 1X2 afterwards silently breaks it.
+
+### 1b. Disagreement-gated shrinkage — TESTED AND REJECTED 2026-09-08
+
+`scripts/experiment_gated_shrinkage.py`. The hypothesis, from the bucket table above: shrink
+only when far from the market, leave moderate disagreements alone. It was a good story and
+the data does not support it.
+
+Eight pre-registered gates, all 339 matches out-of-sample:
+
+| variant | RPS | vs pure | z |
+|---|---|---|---|
+| pure model | 0.2043 | — | — |
+| **flat w=0.20** | **0.2021** | −0.0022 | **−2.69** |
+| gated (best of 8: lo=0.30 hi=0.50 w=1.0) | 0.2027 | −0.0016 | −0.89 |
+| market only | 0.1988 | | |
+
+**No gate came close.** Best z is −0.89 against a bar of ~2.7 for a grid of eight — it does
+not even clear 1.96. Gating is also no better than the flat weight (z +0.44 to +1.66, i.e.
+mildly worse). The reason is arithmetic: a gate only touches the ~25% of matches that
+disagree wildly, so a real per-match gain there is diluted to nothing in the aggregate, while
+a flat weight's small nudge on all 339 accumulates into significance.
+
+The calibration side looked encouraging — among picks rated >=70%, the realised-minus-claimed
+gap was −0.2% gated vs −2.7% pure and +3.7% flat — but that rests on **32–34 picks**, where
+one match moves the number by 3 points. It is not evidence.
+
+**Conclusion: neither variant ships.** Flat shrinkage is statistically real but worth 0.0022
+RPS, which no user can perceive, in exchange for every published probability being one-fifth
+bookmaker, a permanent odds dependency, and a disclosure that cannot be un-said. Gated
+shrinkage is unproven. The model stays entirely our own.
+
+**Still open:** every slip tier lands below its own claim (Call of the Day 72% vs 81%,
+Banker 60/66, 3x 29/35, 5x 12/26). Market shrinkage is not the fix — the 1X2 calibration gap
+is only −2.7% on 34 picks. The cause is more likely mild per-leg overconfidence compounding
+across legs. Revisit with a larger settled record before acting.
 
 ### 6. Platt recalibration — tested and rejected 2026-09-07
 
