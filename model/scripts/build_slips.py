@@ -32,6 +32,7 @@ from pitchodds.slips import (
     build_tier_slips,
     leg_candidates,
     settle_slip,
+    slip_key,
 )
 
 logger = logging.getLogger("pitchodds.slips")
@@ -123,12 +124,26 @@ def _build(db: Client) -> None:
     )
 
     rows = []
+    # A thin slate can make two tiers resolve to the same legs — the 3x and the 5x were
+    # byte-identical on 2026-09-02 and 2026-09-06, so the same slip went out twice under two
+    # badges. Publish each distinct slip once, under the tier it actually is.
+    published: set[tuple[tuple[int, str, str], ...]] = set()
     for target in missing:
         slips = build_tier_slips(candidates, target)
         if not slips:
             logger.info("Slate can't honestly reach %sx combined odds today — skipping.", target)
             continue
-        rows.extend({"slip_date": today, **slip} for slip in slips)
+        for slip in slips:
+            key = slip_key(slip)
+            if key in published:
+                logger.info(
+                    "%sx slip duplicates one already built today (%.2fx odds) — skipping.",
+                    target,
+                    slip["combined_odds"],
+                )
+                continue
+            published.add(key)
+            rows.append({"slip_date": today, **slip})
 
     # Thin-slate fallback: when NO free-tier target was reachable today (and none exists from
     # an earlier run), publish the best honest slip the slate allows at its real combined odds.

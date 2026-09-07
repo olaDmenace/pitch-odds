@@ -68,31 +68,59 @@ def leg_candidates(
     return out
 
 
-def build_slip(candidates: list[dict[str, Any]], target: int) -> dict[str, Any] | None:
-    """Greedily assemble a slip reaching ``target`` combined odds from the most confident legs.
+def slip_key(slip: dict[str, Any]) -> tuple[tuple[int, str, str], ...]:
+    """Identity of a slip by its legs — used to stop two tiers publishing the same slip."""
+    return tuple(sorted((leg["match_id"], leg["market"], leg["pick"]) for leg in slip["legs"]))
 
-    Most-probable-first ordering keeps the slip honest: it is the model's best read of the
-    day, not a longshot lottery ticket. One leg per match. Returns None when the day's
-    slate can't reach the target within MAX_LEGS.
+
+def build_slip(candidates: list[dict[str, Any]], target: int) -> dict[str, Any] | None:
+    """Assemble a slip landing as close as possible to ``target`` combined odds, from the
+    model's most confident legs.
+
+    Legs are taken most-probable-first, which is what keeps a slip honest: it is the model's
+    best read of the day, not a longshot juiced to hit a number. One leg per match.
+
+    The CLOSING leg is chosen differently, and deliberately. Taking the first leg that pushes
+    the running total past the target used to overshoot badly — audited 2026-09-07, 18 slips
+    had cleared their tier by 40%+, including a "3x" published at 6.56 and two days where the
+    3x and 5x slips were byte-identical. A 3x slip at 6.5 odds lands like a 6x (~15%) while
+    wearing a badge that promises ~33%, which makes the public record read as failure when
+    the model was behaving exactly as advertised. So once the slip is big enough to be a slip,
+    we close it with whichever remaining leg finishes NEAREST the target (ties to the more
+    probable leg). Every closing leg is still one of the model's confident calls — the
+    candidate pool is unchanged — so this tightens the tier without touching calibration.
+
+    Returns None when the day's slate can't reach the target within MAX_LEGS.
     """
+    pool = sorted(candidates, key=lambda c: -c["model_p"])
     chosen: list[dict[str, Any]] = []
     used: set[int] = set()
     combined = 1.0
     prob = 1.0
-    for c in sorted(candidates, key=lambda c: -c["model_p"]):
+
+    def finish(leg: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "target_odds": target,
+            "legs": [*chosen, leg],
+            "combined_odds": round(combined * leg["book_odds"], 2),
+            "model_prob": round(prob * leg["model_p"], 4),
+        }
+
+    for c in pool:
         if c["match_id"] in used:
             continue
+        # With at least one leg banked, any unused leg that reaches the target could close
+        # the slip — take the one that lands closest to it rather than the first one found.
+        if chosen:
+            finishers = [
+                x for x in pool if x["match_id"] not in used and combined * x["book_odds"] >= target
+            ]
+            if finishers:
+                return finish(min(finishers, key=lambda x: (x["book_odds"], -x["model_p"])))
         chosen.append(c)
         used.add(c["match_id"])
         combined *= c["book_odds"]
         prob *= c["model_p"]
-        if combined >= target:
-            return {
-                "target_odds": target,
-                "legs": chosen,
-                "combined_odds": round(combined, 2),
-                "model_prob": round(prob, 4),
-            }
         if len(chosen) >= MAX_LEGS:
             return None
     return None

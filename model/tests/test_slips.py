@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pitchodds.slips import build_slip, leg_candidates, leg_result, settle_slip
+from pitchodds.slips import build_slip, leg_candidates, leg_result, settle_slip, slip_key
 
 
 def _leg(match_id: int, p: float, odds: float, market: str = "1x2", pick: str = "home") -> dict:
@@ -66,6 +66,46 @@ class TestBuildSlip:
         slip = build_slip(legs, 5)
         assert slip is not None
         assert slip["model_prob"] == round(0.8 * 0.5, 4)
+
+    def test_closes_near_the_target_instead_of_overshooting(self):
+        """A 3x slip must not be published at 6x odds (regression, 2026-09-07).
+
+        The old builder took legs strongest-first and stopped at the FIRST one that cleared
+        the target, so a long closing leg blew straight past it — a "3x" landing at 6.56 has
+        a 6x's land rate while promising a 3x's. The closing leg is now whichever available
+        leg finishes nearest the target.
+        """
+        legs = [
+            _leg(1, 0.80, 1.60),  # strongest, taken first
+            _leg(2, 0.75, 3.40),  # would overshoot: 1.60 * 3.40 = 5.44
+            _leg(3, 0.70, 1.90),  # closes nearest: 1.60 * 1.90 = 3.04
+        ]
+        slip = build_slip(legs, 3)
+        assert slip is not None
+        assert slip["combined_odds"] == 3.04
+        assert slip["combined_odds"] < 3 * 1.4
+        assert [g["match_id"] for g in slip["legs"]] == [1, 3]
+
+    def test_still_takes_the_most_confident_legs_on_the_way(self):
+        """Tightening the close must not turn the slip into an odds-shopping exercise:
+        every leg before the closer is still the most probable one available."""
+        legs = [
+            _leg(1, 0.90, 1.30),
+            _leg(2, 0.85, 1.30),
+            _leg(3, 0.55, 1.80),
+            _leg(4, 0.80, 1.90),
+        ]
+        slip = build_slip(legs, 5)
+        assert slip is not None
+        # 1.30 * 1.30 * 1.90 = 3.21, then the last leg closes it above 5.
+        assert [g["match_id"] for g in slip["legs"][:2]] == [1, 2]
+        assert slip["combined_odds"] >= 5
+
+    def test_slip_key_identifies_duplicate_leg_sets(self):
+        a = build_slip([_leg(1, 0.8, 2.0), _leg(2, 0.7, 2.0)], 4)
+        b = build_slip([_leg(2, 0.7, 2.0), _leg(1, 0.8, 2.0)], 4)
+        assert a is not None and b is not None
+        assert slip_key(a) == slip_key(b)
 
 
 class TestSettlement:
