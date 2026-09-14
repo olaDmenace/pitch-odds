@@ -315,3 +315,30 @@ def settle_slip(
     if pending == 0:
         return "won", settled, won
     return "pending", settled, won
+
+
+def resettle_patch(
+    slip: dict[str, Any], results: dict[int, tuple[int, int]]
+) -> dict[str, Any] | None:
+    """The update a slip needs against ``results``, or None when nothing changed.
+
+    Covers two cases. A pending slip reaching its verdict is the ordinary one. The second:
+    a slip dies on its FIRST lost leg, so until 2026-09-14 its remaining legs stayed frozen
+    at "pending" forever — the settle pass only ever looked at pending slips, and a lost slip
+    was never read again. That left 132 legs across 52 of 102 settled slips showing "pending"
+    on matches that had long finished, and `legs_won` undercounting the legs that did land.
+    The public record is the product here, so those legs get resolved too.
+
+    A published verdict is never rewritten. For a slip that has already settled, only the leg
+    detail and ``legs_won`` are backfilled — status and settled_at stay exactly as published.
+    (A settled slip can only be 'lost': 'won' requires every leg resolved, so it has no
+    pending legs to backfill.)
+    """
+    status, legs, won = settle_slip(slip["legs"], results)
+    was = slip.get("status", "pending")
+    if legs == slip["legs"] and (status == was or was != "pending"):
+        return None
+    patch: dict[str, Any] = {"legs": legs, "legs_won": won}
+    if was == "pending" and status != "pending":
+        patch["status"] = status
+    return patch

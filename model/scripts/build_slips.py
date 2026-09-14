@@ -34,7 +34,7 @@ from pitchodds.slips import (
     build_call_of_the_day,
     build_tier_slips,
     leg_candidates,
-    settle_slip,
+    resettle_patch,
     slip_key,
 )
 
@@ -226,14 +226,26 @@ def _build(db: Client) -> None:
 
 
 def _settle(db: Client) -> None:
-    pending = (
+    cols = "id, slip_date, target_odds, status, legs"
+    pending = db.table("daily_slips").select(cols).eq("status", "pending").limit(100).execute().data
+    # A slip dies on its first lost leg, so its remaining legs were left frozen at "pending"
+    # even once those matches finished — this pass used to read pending slips only, so a lost
+    # slip was never looked at again. Pick those up too and resolve the legs behind the
+    # verdict. The verdict itself is never rewritten (see resettle_patch).
+    stale = (
         db.table("daily_slips")
-        .select("id, slip_date, target_odds, legs")
-        .eq("status", "pending")
+        .select(cols)
+        .neq("status", "pending")
+        # jsonb containment, passed raw: postgrest-py's .contains() stringifies a list of
+        # dicts as a Postgres array and blows up on the dict.
+        .filter("legs", "cs", '[{"result":"pending"}]')
         .limit(100)
         .execute()
         .data
     )
+    if stale:
+        logger.info("%d settled slip(s) still carrying unresolved legs.", len(stale))
+    pending = pending + stale
     if not pending:
         logger.info("No pending slips.")
         return
@@ -252,22 +264,29 @@ def _settle(db: Client) -> None:
         if m["home_goals"] is not None and m["away_goals"] is not None
     }
     for s in pending:
-        status, legs, won = settle_slip(s["legs"], results)
-        changed = status != "pending" or legs != s["legs"]
-        if not changed:
+        patch = resettle_patch(s, results)
+        if patch is None:
             continue
-        patch: dict = {"legs": legs, "legs_won": won}
-        if status != "pending":
-            patch["status"] = status
+        if "status" in patch:
             patch["settled_at"] = datetime.now(UTC).isoformat()
             logger.info(
                 "Slip %s (%sx, %s) settled: %s — %d/%d legs won.",
                 s["id"],
                 s["target_odds"],
                 s["slip_date"],
-                status.upper(),
-                won,
-                len(legs),
+                patch["status"].upper(),
+                patch["legs_won"],
+                len(patch["legs"]),
+            )
+        else:
+            logger.info(
+                "Slip %s (%sx, %s) stayed %s; backfilled its unresolved legs — %d/%d won.",
+                s["id"],
+                s["target_odds"],
+                s["slip_date"],
+                s["status"].upper(),
+                patch["legs_won"],
+                len(patch["legs"]),
             )
         db.table("daily_slips").update(patch).eq("id", s["id"]).execute()
 

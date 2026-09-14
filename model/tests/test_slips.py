@@ -7,6 +7,7 @@ from pitchodds.slips import (
     build_slip,
     leg_candidates,
     leg_result,
+    resettle_patch,
     settle_slip,
     slip_key,
 )
@@ -142,6 +143,51 @@ class TestSettlement:
         status, _, won = settle_slip(legs, {1: (2, 0)})
         assert status == "pending"
         assert won == 1
+
+
+class TestResettle:
+    """A lost slip's remaining legs used to stay 'pending' forever: the settle pass read
+    pending slips only, so a slip that died on its first leg was never looked at again.
+    51% of the settled record carried legs like that on 2026-09-11."""
+
+    def test_pending_slip_reaching_a_verdict_gets_its_status(self):
+        slip = {"status": "pending", "legs": [_leg(1, 0.7, 1.5), _leg(2, 0.7, 1.5)]}
+        patch = resettle_patch(slip, {1: (0, 1)})
+        assert patch is not None
+        assert patch["status"] == "lost"
+        assert patch["legs_won"] == 0
+
+    def test_backfills_legs_left_pending_on_an_already_lost_slip(self):
+        # Leg 1 already lost and the slip is settled; leg 2's match has since finished 2-0,
+        # so that leg won. Before the fix nothing ever resolved it.
+        legs = [
+            {**_leg(1, 0.7, 1.5, pick="home"), "result": "lost"},
+            {**_leg(2, 0.7, 1.5, pick="home"), "result": "pending"},
+        ]
+        slip = {"status": "lost", "legs": legs}
+        patch = resettle_patch(slip, {2: (2, 0)})
+        assert patch is not None, "a settled slip with an unresolved leg must be picked up"
+        assert patch["legs"][1]["result"] == "won"
+        assert patch["legs_won"] == 1
+
+    def test_never_rewrites_a_published_verdict(self):
+        legs = [
+            {**_leg(1, 0.7, 1.5, pick="home"), "result": "lost"},
+            {**_leg(2, 0.7, 1.5, pick="home"), "result": "pending"},
+        ]
+        patch = resettle_patch({"status": "lost", "legs": legs}, {2: (2, 0)})
+        assert patch is not None
+        assert "status" not in patch, "the verdict is published and immutable"
+        assert "settled_at" not in patch
+
+    def test_no_patch_when_nothing_changed(self):
+        legs = [_leg(1, 0.7, 1.5), _leg(2, 0.7, 1.5)]
+        assert resettle_patch({"status": "pending", "legs": legs}, {}) is None
+        done = [
+            {**_leg(1, 0.7, 1.5), "result": "lost"},
+            {**_leg(2, 0.7, 1.5), "result": "won"},
+        ]
+        assert resettle_patch({"status": "lost", "legs": done}, {}) is None
 
 
 class TestBestAvailable:
