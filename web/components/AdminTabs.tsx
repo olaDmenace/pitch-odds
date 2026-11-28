@@ -23,7 +23,7 @@ export default function AdminTabs({
               aria-pressed={active === i}
               onClick={() => setActive(i)}
               className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-semibold transition ${
-                active === i ? 'bg-home text-on-home' : 'text-mut hover:text-ink'
+                active === i ? 'bg-inv text-on-inv' : 'text-mut hover:text-ink'
               }`}
             >
               {label}

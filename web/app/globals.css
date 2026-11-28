@@ -30,9 +30,6 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --tabbar-h: 64px;
-  /* Temporary aliases for the pre-redesign role names; removed in the cleanup phase. */
-  --home: var(--signal); --on-home: var(--on-signal);
-  --draw: var(--mut); --away: var(--ink-2); --away-ink: var(--signal-ink);
 }
 
 @theme inline {
@@ -59,11 +56,6 @@
   --color-on-hit: var(--on-hit);
   --color-miss: var(--miss);
   --color-on-miss: var(--on-miss);
-  --color-home: var(--home);
-  --color-on-home: var(--on-home);
-  --color-draw: var(--draw);
-  --color-away: var(--away);
-  --color-away-ink: var(--away-ink);
   --font-display: var(--font-teko), "Arial Narrow", sans-serif;
   --font-sans: var(--font-archivo), system-ui, sans-serif;
   --radius-xs: 6px;

@@ -5,7 +5,7 @@ import { useState } from 'react'
 type VisitRow = { day: string; visits: number; page_views: number }
 const PAGE_SIZE = 14
 
-// Paginated daily-visits bars (client) — the server passes the full history it fetched and
+// Paginated daily-visits bars (client) - the server passes the full history it fetched and
 // this pages through it two weeks at a time.
 export default function VisitsTable({ rows, maxVisits }: { rows: VisitRow[]; maxVisits: number }) {
   const [page, setPage] = useState(1)
@@ -19,7 +19,7 @@ export default function VisitsTable({ rows, maxVisits }: { rows: VisitRow[]; max
             <span className="w-24 shrink-0 tabular-nums text-mut">{r.day}</span>
             <div className="h-3 flex-1 overflow-hidden rounded-full bg-surface">
               <div
-                className="h-full rounded-full bg-home"
+                className="h-full rounded-full bg-ink"
                 style={{ width: `${Math.round(((r.visits ?? 0) / maxVisits) * 100)}%` }}
               />
             </div>

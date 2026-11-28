@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Label from '@/components/ui/Label'
 
 export const revalidate = 86400
 export const metadata: Metadata = {
@@ -10,22 +11,27 @@ export const metadata: Metadata = {
 // honest thing to have anyway. Plain language over legalese; update alongside any data change.
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-20 pt-11">
-      <h1 className="font-display text-[34px] font-extrabold tracking-tight">Privacy</h1>
-      <div className="mt-4 max-w-[65ch] space-y-4 text-[15px] leading-relaxed text-mut">
-        <p><b className="text-ink">What we collect.</b> Anonymous, cookieless usage counts
+    <div className="wrap pb-16 pt-8 lg:pt-12">
+      <Label>Legal</Label>
+      <h1 className="t-display-lg anim-lines mt-2">
+        <span>
+          <span>Privacy</span>
+        </span>
+      </h1>
+      <div className="anim-stagger-rows mt-6 max-w-[70ch] divide-y divide-bd border-y border-bd leading-relaxed text-mut">
+        <p className="py-4" style={{ '--i': 0 } as React.CSSProperties}><b className="text-ink">What we collect.</b> Anonymous, cookieless usage counts
         (pages viewed, features used) with an ephemeral per-tab identifier that dies when the tab
         closes. If you create an account: your email address, your subscription status, and who
-        referred you. If you subscribe: payments are processed by Flutterwave — card details never
+        referred you. If you subscribe: payments are processed by Flutterwave - card details never
         touch our servers.</p>
-        <p><b className="text-ink">What we never collect.</b> No advertising identifiers, no
+        <p className="py-4" style={{ '--i': 1 } as React.CSSProperties}><b className="text-ink">What we never collect.</b> No advertising identifiers, no
         location, no contacts, no tracking across other sites or apps, no sale of data to anyone.</p>
-        <p><b className="text-ink">Emails.</b> Sign-in links and membership receipts/notices only.
+        <p className="py-4" style={{ '--i': 2 } as React.CSSProperties}><b className="text-ink">Emails.</b> Sign-in links and membership receipts/notices only.
         No marketing without explicit opt-in.</p>
-        <p><b className="text-ink">Your choices.</b> Delete your account and its data at any time from your account page (or the Account tab in the app) — it is removed immediately. You can also email us
+        <p className="py-4" style={{ '--i': 3 } as React.CSSProperties}><b className="text-ink">Your choices.</b> Delete your account and its data at any time from your account page (or the Account tab in the app) - it is removed immediately. You can also email us
         at any time; analytics are aggregate-only and cannot identify you. The mobile app wraps
         this website and follows this same policy.</p>
-        <p><b className="text-ink">Contact.</b> oladmenace@gmail.com</p>
+        <p className="py-4" style={{ '--i': 4 } as React.CSSProperties}><b className="text-ink">Contact.</b> oladmenace@gmail.com</p>
       </div>
     </div>
   )

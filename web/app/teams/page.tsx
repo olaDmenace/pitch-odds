@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getTeams } from '@/lib/queries'
 import TeamSearch, { type TeamItem } from '@/components/TeamSearch'
+import Label from '@/components/ui/Label'
 
 export const revalidate = 86400
 
@@ -17,12 +18,16 @@ export default async function TeamsPage() {
     .sort((a, b) => a.name.localeCompare(b.name))
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-20 pt-11">
-      <div className="text-xs uppercase tracking-[0.18em] text-mut">Directory</div>
-      <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">Teams</h1>
-      <p className="mt-1.5 max-w-[60ch] text-[15px] leading-relaxed text-mut">
-        Find any team to see its upcoming fixtures with our calibrated probabilities, and how our
-        calls for them have actually done.
+    <div className="wrap pb-16 pt-8 lg:pt-12">
+      <Label>Directory · {list.length} teams</Label>
+      <h1 className="t-display-lg anim-lines mt-2">
+        <span>
+          <span>Teams</span>
+        </span>
+      </h1>
+      <p className="t-body-lg mt-3 max-w-[58ch] text-mut">
+        Find any team to see its upcoming fixtures with our numbers, and how our picks for them
+        have actually done.
       </p>
       <TeamSearch teams={list} />
     </div>

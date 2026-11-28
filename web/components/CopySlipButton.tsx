@@ -1,13 +1,15 @@
 'use client'
 
 import { useState } from 'react'
+import { buttonClass } from './ui/Button'
 
 // One-tap copy of a slip as clean text — the honest ceiling of "help users act": the thinking
 // travels, the transaction stays wherever the user books (see ROADMAP §3.4).
-export default function CopySlipButton({ text }: { text: string }) {
+export default function CopySlipButton({ text, tone = 'default' }: { text: string; tone?: 'default' | 'hero' }) {
   const [done, setDone] = useState(false)
   return (
     <button
+      type="button"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text)
@@ -17,9 +19,12 @@ export default function CopySlipButton({ text }: { text: string }) {
           /* clipboard unavailable (http/permissions) — quietly do nothing */
         }
       }}
-      className="rounded-full border border-bd bg-bg px-3 py-1 text-[12px] font-semibold text-mut transition hover:border-home hover:text-ink"
+      // 44px tall: a small label inside a full touch target.
+      className={`${buttonClass('ghost', 'sm')} h-11! ${
+        tone === 'hero' ? 'border-on-hero/40! text-on-hero! hover:border-on-hero!' : ''
+      }`}
     >
-      {done ? 'Copied ✓' : 'Copy slip'}
+      <span aria-live="polite">{done ? 'Copied' : 'Copy slip'}</span>
     </button>
   )
 }

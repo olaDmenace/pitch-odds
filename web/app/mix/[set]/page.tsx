@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getFixturesByIds } from '@/lib/queries'
@@ -5,6 +6,8 @@ import { parseSet } from '@/lib/mix'
 import MixCard from '@/components/MixCard'
 import ShareBar from '@/components/ShareBar'
 import SharedMixView from '@/components/SharedMixView'
+import Button from '@/components/ui/Button'
+import Label from '@/components/ui/Label'
 
 export const revalidate = 3600
 
@@ -28,35 +31,41 @@ export default async function SharedMixPage({ params }: { params: Promise<{ set:
   const fixtures = await getFixturesByIds(parseSet(set))
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-20 pt-11">
-      <div className="text-xs uppercase tracking-[0.18em] text-mut">The Mix</div>
-      <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">A shared Mix</h1>
-      <p className="mt-1.5 max-w-[60ch] text-[15px] leading-relaxed text-mut">
-        Our calibrated read on these fixtures — not betting advice.{' '}
-        <Link href="/about" className="text-home">How it works →</Link>
+    <div className="wrap pb-16 pt-8 lg:pt-12">
+      <Label>The Mix</Label>
+      <h1 className="t-display-lg anim-lines mt-2">
+        <span>
+          <span>A shared Mix</span>
+        </span>
+      </h1>
+      <p className="t-body-lg anim-rise mt-3 max-w-[60ch] text-mut" style={{ '--delay': '60ms' } as CSSProperties}>
+        Our calibrated read on these fixtures - not betting advice.{' '}
+        <Link href="/about" className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">
+          How it works <span aria-hidden="true">&nbsp;&rarr;</span>
+        </Link>
       </p>
 
       {fixtures.length === 0 ? (
-        <div className="mt-8">
-          <p className="text-mut">This Mix has kicked off — make a new one.</p>
-          <Link
-            href="/mix"
-            className="mt-3 inline-block rounded-full border border-home bg-home px-4 py-1.5 text-[13px] font-semibold text-on-home"
-          >
-            🎲 Make your own Mix
-          </Link>
+        <div className="mt-8 rounded-md bg-bg p-6">
+          <div className="t-display-md text-faint" aria-hidden="true">
+            00
+          </div>
+          <p className="mt-2 text-mut">This Mix has kicked off - make a new one.</p>
+          <Button href="/mix" variant="signal" arrow className="mt-4">
+            Make your own Mix
+          </Button>
         </div>
       ) : (
         <>
-          <div className="mt-6 grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))]">
-            {fixtures.map((f) => (
-              <MixCard key={f.id} f={f} />
+          <div className="anim-stagger mt-6 grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]">
+            {fixtures.map((f, i) => (
+              <MixCard key={f.id} f={f} index={i} />
             ))}
           </div>
           <ShareBar url={`${SITE_URL}/mix/${set}`} count={fixtures.length} />
-          <Link href="/mix" className="mt-4 inline-block text-[13px] font-semibold text-home">
-            🎲 Make your own Mix →
-          </Link>
+          <Button href="/mix" variant="signal" arrow className="mt-5">
+            Make your own Mix
+          </Button>
           <SharedMixView count={fixtures.length} />
         </>
       )}

@@ -61,7 +61,7 @@ export default function Segmented<T extends string>({
             aria-pressed={v === value}
             onClick={() => onChange(v)}
             style={{ transition: 'color var(--dur-fast) linear' }}
-            className={`relative h-9 whitespace-nowrap px-3 pt-[0.14em] font-display text-[16px] font-semibold uppercase leading-none tracking-[0.04em] ${
+            className={`relative h-11 whitespace-nowrap px-3 lg:h-9 pt-[0.14em] font-display text-[16px] font-semibold uppercase leading-none tracking-[0.04em] ${
               v === value ? 'text-on-inv' : 'text-mut hover:text-ink'
             }`}
           >

@@ -16,17 +16,30 @@ export default function DigestToggle({ initial }: { initial: boolean }) {
     if (res.ok) setOn(next)
     setBusy(false)
   }
+  // A switch with its state written beside it, so colour is never the only signal.
   return (
     <button
+      type="button"
       onClick={toggle}
       disabled={busy}
       role="switch"
       aria-checked={on}
-      className={`rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition disabled:opacity-50 ${
-        on ? 'border-home bg-home/10 text-home' : 'border-bd bg-bg text-mut'
-      }`}
+      aria-label="Weekly digest"
+      className="press inline-flex min-h-11 shrink-0 items-center gap-2.5 disabled:opacity-60"
     >
-      {on ? 'Weekly digest: on' : 'Weekly digest: off'}
+      <span
+        aria-hidden="true"
+        className={`relative block h-7 w-12 rounded-full ${on ? 'bg-inv' : 'bg-sunken'}`}
+        style={{ transition: 'background-color var(--dur-fast) linear' }}
+      >
+        <i
+          className={`absolute left-[3px] top-[3px] block h-[22px] w-[22px] rounded-full ${
+            on ? 'translate-x-5 bg-on-inv' : 'bg-surface'
+          }`}
+          style={{ transition: 'transform var(--dur-base) var(--ease-standard)' }}
+        />
+      </span>
+      <span className="t-btn w-8 text-left text-[16px]">{on ? 'On' : 'Off'}</span>
     </button>
   )
 }

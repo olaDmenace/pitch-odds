@@ -38,7 +38,7 @@ export default function AdminMembers() {
     setFinance(j.finance)
   }, [])
   useEffect(() => {
-    // setState fires after the fetch resolves, not synchronously — the rule can't see
+    // setState fires after the fetch resolves, not synchronously - the rule can't see
     // through the async boundary.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load()
@@ -59,7 +59,7 @@ export default function AdminMembers() {
   return (
     <div className="mx-auto max-w-3xl px-4 pt-8">
       <div className="rounded-2xl border border-bd bg-surface px-5 py-5">
-        <h2 className="font-display text-lg font-extrabold">Members &amp; finances</h2>
+        <h2 className="t-display-sm">Members &amp; finances</h2>
         {finance && (
           <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <Stat label="Members" value={String(finance.members)} />
@@ -76,7 +76,7 @@ export default function AdminMembers() {
               setPage(1)
             }}
             placeholder="Search email or id…"
-            className="min-w-[200px] flex-1 rounded-lg border border-bd bg-bg px-3 py-1.5 text-[13px] outline-none transition focus:border-home"
+            className="min-w-[200px] flex-1 rounded-lg border border-bd bg-bg px-3 py-1.5 text-[13px] outline-none transition focus:border-ink"
           />
           <div className="inline-flex overflow-hidden rounded-lg border border-bd">
             {(['all', 'pro', 'free', 'admin'] as Tier[]).map((t, i) => (
@@ -88,7 +88,7 @@ export default function AdminMembers() {
                   setPage(1)
                 }}
                 className={`whitespace-nowrap px-2.5 py-1 text-[12px] capitalize transition ${i > 0 ? 'border-l border-bd' : ''} ${
-                  tier === t ? 'bg-home font-semibold text-on-home' : 'bg-surface text-mut hover:text-ink'
+                  tier === t ? 'bg-inv font-semibold text-on-inv' : 'bg-surface text-mut hover:text-ink'
                 }`}
               >
                 {t}
@@ -116,22 +116,22 @@ export default function AdminMembers() {
                     <tr key={m.id} className="border-t border-bd">
                       <td className="max-w-[220px] truncate py-2 pr-3">
                         {m.email ?? m.id.slice(0, 8)}
-                        {m.role === 'admin' && <span className="ml-1.5 text-[10px] uppercase text-home">admin</span>}
+                        {m.role === 'admin' && <span className="ml-1.5 text-[10px] font-semibold uppercase text-signal-ink">admin</span>}
                       </td>
                       <td className="py-2 pr-3">
                         {live && m.plan ? (
-                          <span className="text-home">{m.plan}</span>
+                          <span className="font-semibold text-hit">{m.plan}</span>
                         ) : (
                           <span className="text-mut">{m.status ?? 'free'}</span>
                         )}
                       </td>
-                      <td className="py-2 pr-3 text-mut">{live ? (m.until ?? '—') : '—'}</td>
+                      <td className="py-2 pr-3 text-mut">{live ? (m.until ?? '-') : '-'}</td>
                       <td className="py-2">
                         <span className="flex gap-2">
                           <button
                             onClick={() => act(m.id, 'grant')}
                             disabled={busy === m.id}
-                            className="rounded-full border border-home px-2.5 py-1 text-[11px] font-semibold text-home transition hover:bg-home hover:text-black disabled:opacity-50"
+                            className="rounded-full border border-ink px-2.5 py-1 text-[11px] font-semibold text-ink transition hover:bg-inv hover:text-on-inv disabled:opacity-50"
                           >
                             {live ? '+32d' : 'Grant Pro'}
                           </button>
@@ -139,7 +139,7 @@ export default function AdminMembers() {
                             <button
                               onClick={() => act(m.id, 'revoke')}
                               disabled={busy === m.id}
-                              className="rounded-full border border-away/60 px-2.5 py-1 text-[11px] font-semibold text-away-ink transition hover:bg-away/10 disabled:opacity-50"
+                              className="rounded-full border border-signal px-2.5 py-1 text-[11px] font-semibold text-signal-ink transition hover:bg-signal/10 disabled:opacity-50"
                             >
                               Revoke
                             </button>
@@ -217,7 +217,7 @@ function Pager({ total, page, onGo }: { total: number; page: number; onGo: (p: n
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-bd bg-bg px-3 py-2.5">
-      <div className="font-display text-lg font-extrabold">{value}</div>
+      <div className="t-display-sm">{value}</div>
       <div className="text-[10px] uppercase tracking-wider text-mut">{label}</div>
     </div>
   )

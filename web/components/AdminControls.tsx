@@ -22,7 +22,7 @@ export default function AdminControls({ currentPrice }: { currentPrice: number }
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-6">
-      <h2 className="font-display text-lg font-bold">Billing controls</h2>
+      <h2 className="t-display-sm">Billing controls</h2>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <form
           onSubmit={(e) => { e.preventDefault(); post('/api/admin/plan', { price_ngn: Number(price) }) }}
@@ -31,8 +31,8 @@ export default function AdminControls({ currentPrice }: { currentPrice: number }
           <div className="text-[11px] uppercase tracking-wider text-mut">Pro price (NGN/month)</div>
           <div className="mt-2 flex gap-2">
             <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="numeric"
-              className="w-full rounded-lg border border-bd bg-bg px-3 py-1.5 text-[14px] outline-none focus:border-home/60" />
-            <button className="rounded-lg border border-home bg-home px-3 py-1.5 text-[13px] font-semibold text-on-home">Save</button>
+              className="w-full rounded-lg border border-bd bg-bg px-3 py-1.5 text-[14px] outline-none focus:border-ink" />
+            <button className="rounded-lg border border-signal bg-signal px-3 py-1.5 text-[13px] font-semibold text-on-signal">Save</button>
           </div>
           <p className="mt-1.5 text-[11px] text-mut">Next checkout uses the new price; current subscribers keep their plan.</p>
         </form>
@@ -43,12 +43,12 @@ export default function AdminControls({ currentPrice }: { currentPrice: number }
           <div className="text-[11px] uppercase tracking-wider text-mut">Mint promo code</div>
           <div className="mt-2 flex flex-wrap gap-2">
             <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="LAUNCH30"
-              className="w-32 flex-1 rounded-lg border border-bd bg-bg px-3 py-1.5 text-[14px] outline-none focus:border-home/60" />
+              className="w-32 flex-1 rounded-lg border border-bd bg-bg px-3 py-1.5 text-[14px] outline-none focus:border-ink" />
             <input value={days} onChange={(e) => setDays(e.target.value)} inputMode="numeric" title="free days"
-              className="w-16 rounded-lg border border-bd bg-bg px-3 py-1.5 text-[14px] outline-none focus:border-home/60" />
+              className="w-16 rounded-lg border border-bd bg-bg px-3 py-1.5 text-[14px] outline-none focus:border-ink" />
             <input value={cap} onChange={(e) => setCap(e.target.value)} inputMode="numeric" placeholder="cap"
-              className="w-16 rounded-lg border border-bd bg-bg px-3 py-1.5 text-[14px] outline-none focus:border-home/60" />
-            <button className="rounded-lg border border-home bg-home px-3 py-1.5 text-[13px] font-semibold text-on-home">Mint</button>
+              className="w-16 rounded-lg border border-bd bg-bg px-3 py-1.5 text-[14px] outline-none focus:border-ink" />
+            <button className="rounded-lg border border-signal bg-signal px-3 py-1.5 text-[13px] font-semibold text-on-signal">Mint</button>
           </div>
           <p className="mt-1.5 text-[11px] text-mut">code · free days · optional redemption cap.</p>
         </form>

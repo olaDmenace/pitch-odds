@@ -2,7 +2,7 @@ import { supabase } from '@/lib/supabase'
 import VisitsTable from '@/components/VisitsTable'
 
 // First-party usage dashboard. Reads only the aggregate rollup views (never raw rows) via the
-// anon key. Unlinked from the nav for now — it's aggregate-only and on-thesis, so it can be made
+// anon key. Unlinked from the nav for now - it's aggregate-only and on-thesis, so it can be made
 // public later if we want a usage counter alongside the track record.
 
 type VisitRow = { day: string; visits: number; page_views: number }
@@ -26,7 +26,7 @@ async function load(): Promise<{
     const [v, e, hb] = await Promise.all([
       sb.from('app_events_visits_daily').select('*').order('day', { ascending: false }).limit(45),
       sb.from('app_events_daily').select('*').order('day', { ascending: false }).limit(180),
-      // Heartbeat stamped by every successful cron refresh; absent pre-0011 — degrade quietly.
+      // Heartbeat stamped by every successful cron refresh; absent pre-0011 - degrade quietly.
       sb.from('app_events_rollup_meta').select('refreshed_at').limit(1),
     ])
     if (v.error || e.error) return { visits: [], events: [], ok: false, refreshedAt: null }
@@ -63,23 +63,23 @@ export default async function UsageStats() {
   return (
     <div className="mx-auto max-w-3xl px-4 pb-20 pt-11">
       <div className="text-xs uppercase tracking-[0.18em] text-mut">First-party, cookieless</div>
-      <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">Usage</h1>
+      <h1 className="mt-2 t-display-md">Usage</h1>
       <p className="mt-1.5 max-w-[62ch] text-[15px] leading-relaxed text-mut">
-        Anonymous, aggregate usage — daily visits and the interactions people take. No accounts, no
+        Anonymous, aggregate usage - daily visits and the interactions people take. No accounts, no
         cookies, no personal data; just counts we own, next to the predictions.
       </p>
 
       {!ok ? (
         <p className="mt-10 rounded-xl border border-bd bg-surface px-4 py-3 text-[14px] text-mut">
-          No usage data yet — the <code>app_events</code> table isn&apos;t available. Apply migration{' '}
+          No usage data yet - the <code>app_events</code> table isn’t available. Apply migration{' '}
           <code>0010_app_events.sql</code> and traffic will start showing here.
         </p>
       ) : (
         <>
           {stale && (
-            <p className="mt-6 rounded-xl border border-away/30 bg-away/[0.06] px-3.5 py-2.5 text-[13px] text-mut">
-              <b className="text-away-ink">Rollup stalled.</b> The aggregate refresh hasn&apos;t run
-              in over 30 minutes — counts below may be behind. Check the{' '}
+            <p className="mt-6 rounded-xl border border-signal/40 bg-signal/10 px-3.5 py-2.5 text-[13px] text-mut">
+              <b className="text-signal-ink">Rollup stalled.</b> The aggregate refresh hasn’t run
+              in over 30 minutes - counts below may be behind. Check the{' '}
               <code>refresh-app-events-rollups</code> pg_cron job.
             </p>
           )}
@@ -91,7 +91,7 @@ export default async function UsageStats() {
           </div>
 
           <section className="mt-10">
-            <h2 className="font-display text-lg font-bold">Daily visits</h2>
+            <h2 className="t-display-sm">Daily visits</h2>
             {visits.length === 0 ? (
               <p className="mt-2 text-[14px] text-mut">No visits recorded yet.</p>
             ) : (
@@ -105,7 +105,7 @@ export default async function UsageStats() {
           </section>
 
           <section className="mt-10">
-            <h2 className="font-display text-lg font-bold">Interactions</h2>
+            <h2 className="t-display-sm">Interactions</h2>
             <div className="mt-3 space-y-1.5">
               {(['page_view', 'match_opened', 'follow_toggled', 'filter_changed'] as const).map((ev) => (
                 <div key={ev} className="flex items-baseline justify-between border-b border-bd py-1.5 text-[14px]">
@@ -122,7 +122,7 @@ export default async function UsageStats() {
   )
 }
 
-// Deterministic thousands separator — avoids toLocaleString, which the purity lint flags in render.
+// Deterministic thousands separator - avoids toLocaleString, which the purity lint flags in render.
 function thousands(n: number): string {
   return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 }
@@ -130,7 +130,7 @@ function thousands(n: number): string {
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-xl border border-bd bg-surface px-4 py-3">
-      <div className="font-display text-2xl font-extrabold tabular-nums">{thousands(value)}</div>
+      <div className="t-num-md">{thousands(value)}</div>
       <div className="mt-0.5 text-[11px] uppercase tracking-wider text-mut">{label}</div>
     </div>
   )

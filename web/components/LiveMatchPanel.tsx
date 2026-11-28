@@ -1,7 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import ProbBar from './ProbBar'
+import { lean1x2, pct } from '@/lib/format'
+import { pctInt } from '@/lib/ticks'
+import Label from './ui/Label'
+import { TickRuns } from './ui/TickBar'
+import MatchProLock from './MatchProLock'
 
 type LiveState = {
   status: string
@@ -38,7 +42,7 @@ export default function LiveMatchPanel({
           setProbs(j.probs)
         }
       } catch {
-        /* transient — next tick retries */
+        /* transient - next tick retries */
       }
     }
     tick()
@@ -58,36 +62,78 @@ export default function LiveMatchPanel({
         ? `· ~${state.minute_est}′`
         : ''
 
+  const lean = probs ? lean1x2(probs.p_home, probs.p_draw, probs.p_away) : null
+  const leanIdx =
+    !lean || lean.kind === 'tight' ? null : (['home', 'draw', 'away'].indexOf(lean.side) as 0 | 1 | 2)
+  const cells: [string, number][] = probs
+    ? [
+        ['Home win', probs.p_home],
+        ['Draw', probs.p_draw],
+        ['Away win', probs.p_away],
+      ]
+    : []
+
   return (
-    <div className="mt-5 rounded-2xl border border-home/40 bg-surface px-4 py-4">
-      <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-mut">
-        <span
-          className="inline-block h-2 w-2 animate-pulse rounded-full"
-          style={{ background: 'var(--home)' }}
-        />
+    <section aria-label="Live" className="anim-rise mt-3 rounded-md bg-bg p-4 sm:p-5">
+      <Label className="flex items-center gap-2">
+        <span className="dot-live" aria-hidden="true" />
         Live {clock}
-      </div>
-      <div className="mt-2 font-display text-3xl font-extrabold tracking-tight">
-        {home} {state.home_goals}–{state.away_goals} {away}
+      </Label>
+      <div className="t-display-sm mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <span className="sr-only">
+          {home} {state.home_goals}, {away} {state.away_goals}
+        </span>
+        <span aria-hidden="true">{home}</span>
+        {/* Re-keyed on the score so a goal re-runs the flash and digit roll, and only then. */}
+        <span
+          key={`${state.home_goals}-${state.away_goals}`}
+          aria-hidden="true"
+          className="anim-flash rounded-xs px-1.5 pt-[0.1em]"
+        >
+          <span className="anim-roll">
+            {state.home_goals}-{state.away_goals}
+          </span>
+        </span>
+        <span aria-hidden="true">{away}</span>
       </div>
       {probs ? (
-        <div className="mt-3">
-          <ProbBar home={probs.p_home} draw={probs.p_draw} away={probs.p_away} />
-          <p className="mt-2 text-xs leading-relaxed text-mut">
-            In-play probabilities — the pre-match model conditioned on the current score and an
+        <div className="mt-4">
+          {/* The tick bar below carries the spoken values; these numerals are the visual copy. */}
+          <div aria-hidden="true" className="grid grid-cols-3 gap-2">
+            {cells.map(([name, p], i) => (
+              <div key={name}>
+                <div className="t-label">{name}</div>
+                {/* Re-keyed on the shown value: an unchanged poll leaves it still. */}
+                <span
+                  key={pctInt(p)}
+                  className={`anim-flash t-num-md mt-1 inline-flex items-baseline rounded-xs px-1 ${
+                    leanIdx === i ? 'text-signal' : 'text-ink'
+                  }`}
+                >
+                  <span className="anim-roll">{pctInt(p)}</span>
+                  <span className="t-unit">%</span>
+                </span>
+              </div>
+            ))}
+          </div>
+          <TickRuns
+            parts={[probs.p_home, probs.p_draw, probs.p_away]}
+            lean={leanIdx}
+            size="md"
+            label={`In-play: home win ${pct(probs.p_home)}, draw ${pct(probs.p_draw)}, away win ${pct(probs.p_away)}`}
+            className="mt-3"
+          />
+          <p className="t-body-sm mt-3 text-mut">
+            In-play probabilities - the pre-match model conditioned on the current score and an
             estimated minute. Scores refresh on a batch tick and can lag the pitch by several
             minutes. Beta. Not betting advice.
           </p>
         </div>
       ) : !pro ? (
-        <p className="mt-3 text-[13px] text-mut">
-          Win probabilities re-adjust live as the score changes — a{' '}
-          <a href="/account" className="text-home">
-            Pro
-          </a>{' '}
-          feature.
-        </p>
+        <MatchProLock title="In-play probabilities" className="mt-4">
+          Win probabilities re-adjust live as the score changes - a Pro feature.
+        </MatchProLock>
       ) : null}
-    </div>
+    </section>
   )
 }

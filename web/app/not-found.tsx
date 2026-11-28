@@ -1,46 +1,32 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
+import Button from '@/components/ui/Button'
+import Label from '@/components/ui/Label'
 
 export const metadata: Metadata = {
   title: 'Not found',
   description: 'That page doesn’t exist.',
 }
 
-const LINKS = [
-  { href: '/', label: 'Fixtures', hint: 'Upcoming matches & probabilities' },
-  { href: '/results', label: 'Results', hint: 'Our live track record' },
-  { href: '/calibration', label: 'Calibration', hint: 'Are the probabilities honest?' },
-  { href: '/about', label: 'How it works', hint: 'The methodology' },
-]
-
 export default function NotFound() {
   return (
-    <div className="mx-auto flex max-w-3xl flex-col items-start px-4 pb-20 pt-16 sm:pt-24">
-      <div className="font-display text-[clamp(64px,22vw,140px)] font-extrabold leading-none tracking-tight text-home">
+    <div className="wrap pb-16 pt-12 lg:pt-20">
+      <div className="t-display-xl text-faint" aria-hidden="true">
         404
       </div>
-      <h1 className="mt-3 font-display text-[26px] font-extrabold tracking-tight sm:text-[32px]">
-        No fixture here.
+      <Label className="mt-6">Error 404</Label>
+      <h1 className="t-display-md anim-lines mt-2">
+        <span>
+          <span>No fixture here</span>
+        </span>
       </h1>
-      <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-mut">
-        That page kicked off without us — the link may be broken, or a match or competition that&apos;s
-        no longer in our data. Here&apos;s where you can pick things back up:
+      <p className="t-body-lg mt-3 max-w-[52ch] text-mut">
+        The link may be broken, or it points to a match or competition that is no longer in our
+        data.
       </p>
-
-      <div className="mt-7 grid w-full gap-2.5 sm:grid-cols-2">
-        {LINKS.map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            className="group rounded-2xl border border-bd bg-bg p-4 transition hover:-translate-y-0.5 hover:border-home/50"
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-display text-[15px] font-bold">{l.label}</span>
-              <span className="text-mut transition group-hover:translate-x-0.5 group-hover:text-home">→</span>
-            </div>
-            <div className="mt-0.5 text-[13px] text-mut">{l.hint}</div>
-          </Link>
-        ))}
+      <div className="mt-6">
+        <Button href="/" arrow>
+          Back to fixtures
+        </Button>
       </div>
     </div>
   )

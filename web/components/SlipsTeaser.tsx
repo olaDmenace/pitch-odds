@@ -53,7 +53,7 @@ export default async function SlipsTeaser() {
         className="lift mt-3 flex items-center justify-between gap-3 rounded-[12px] bg-surface px-3.5 py-3"
       >
         <span className="min-w-0">
-          <span className="t-display-sm block text-[24px]!">Today&apos;s desk</span>
+          <span className="t-display-sm block text-[24px]!">Today’s desk</span>
           <span className="mt-0.5 block text-[12.5px] text-mut">Call of the Day is free before kickoff</span>
         </span>
         <Chip variant="pro">

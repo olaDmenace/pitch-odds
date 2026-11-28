@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 
-// Audience: who is actually visiting — country, city, device, browser, OS, referrer,
+// Audience: who is actually visiting - country, city, device, browser, OS, referrer,
 // campaign, top pages. First-party data from our own page_views sink; no third-party
 // analytics anywhere. Feeds the weekly keep/kill channel ritual in docs/GTM.md §8.
 
@@ -62,7 +62,7 @@ export default function Audience() {
   }, [])
 
   useEffect(() => {
-    // setState fires after the fetch resolves, not synchronously — the rule can't see
+    // setState fires after the fetch resolves, not synchronously - the rule can't see
     // through the async boundary (same pattern as AdminMembers).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load(days)
@@ -72,9 +72,9 @@ export default function Audience() {
     <div className="mx-auto grid max-w-3xl gap-4 px-4 pb-16 pt-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-extrabold">Audience</h2>
+          <h2 className="t-display-sm">Audience</h2>
           <p className="mt-0.5 text-[13px] text-mut">
-            First-party only — our own beacon, Vercel geo headers, no third-party trackers.
+            First-party only - our own beacon, Vercel geo headers, no third-party trackers.
           </p>
         </div>
         <div className="flex gap-1.5">
@@ -83,7 +83,7 @@ export default function Audience() {
               key={d}
               onClick={() => setDays(d)}
               className={`whitespace-nowrap rounded-full border px-3 py-1 text-[12.5px] font-semibold transition ${
-                days === d ? 'border-home bg-home/10 text-home' : 'border-bd bg-surface text-mut'
+                days === d ? 'border-ink bg-inv text-on-inv' : 'border-bd bg-surface text-mut'
               }`}
             >
               {d}d
@@ -93,7 +93,7 @@ export default function Audience() {
       </div>
 
       {failed && (
-        <p className="text-[13px] text-mut">Couldn&apos;t load audience data — try again.</p>
+        <p className="text-[13px] text-mut">Couldn’t load audience data - try again.</p>
       )}
       {!data && !failed && <p className="text-[13px] text-mut">Loading…</p>}
 
@@ -107,9 +107,9 @@ export default function Audience() {
 
           <div className="rounded-2xl border border-bd bg-surface px-4 py-4">
             <div className="flex items-baseline justify-between gap-3">
-              <b className="font-display text-[15px]">The app</b>
+              <b className="t-team">The app</b>
               <span className="text-[11.5px] text-mut">
-                from push registrations — the app itself runs no analytics, as declared to Apple
+                from push registrations - the app itself runs no analytics, as declared to Apple
               </span>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -126,7 +126,7 @@ export default function Audience() {
 
           {data.views === 0 ? (
             <p className="text-[13px] leading-relaxed text-mut">
-              No enriched views in this range yet — audience data starts accruing from the
+              No enriched views in this range yet - audience data starts accruing from the
               moment this shipped. Give it a day of traffic.
             </p>
           ) : (
@@ -139,12 +139,12 @@ export default function Audience() {
               <SplitCard
                 title="Referrers"
                 rows={data.referrers}
-                empty="All direct so far — no external referrers in range."
+                empty="All direct so far - no external referrers in range."
               />
               <SplitCard
                 title="Campaigns (UTM)"
                 rows={data.campaigns}
-                empty="No tagged links in range — add ?utm_source=… to shared links."
+                empty="No tagged links in range - add ?utm_source=… to shared links."
               />
               <SplitCard title="Top pages" rows={data.paths} />
             </div>
@@ -158,7 +158,7 @@ export default function Audience() {
 function MiniStat({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-xl border border-bd bg-bg px-3 py-2">
-      <div className="font-display text-lg font-extrabold tabular-nums">
+      <div className="t-num-sm">
         {value.toLocaleString()}
       </div>
       <div className="text-[11.5px] text-mut">{label}</div>
@@ -169,7 +169,7 @@ function MiniStat({ label, value }: { label: string; value: number }) {
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-2xl border border-bd bg-surface px-4 py-3">
-      <div className="font-display text-2xl font-extrabold tabular-nums">
+      <div className="t-num-md">
         {value.toLocaleString()}
       </div>
       <div className="text-[12px] uppercase tracking-wider text-mut">{label}</div>
@@ -192,7 +192,7 @@ function SplitCard({
   const total = rows.reduce((a, r) => a + r.n, 0)
   return (
     <div className="rounded-2xl border border-bd bg-surface px-4 py-4">
-      <b className="font-display text-[15px]">{title}</b>
+      <b className="t-team">{title}</b>
       {rows.length === 0 ? (
         <p className="mt-2 text-[13px] text-mut">{empty ?? 'Nothing in range.'}</p>
       ) : (
@@ -210,7 +210,7 @@ function SplitCard({
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-bg">
                 <div
-                  className="h-full rounded-full bg-home/70"
+                  className="h-full rounded-full bg-ink"
                   style={{ width: `${max > 0 ? Math.max(3, (r.n / max) * 100) : 0}%` }}
                 />
               </div>

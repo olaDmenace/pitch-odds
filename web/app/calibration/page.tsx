@@ -1,6 +1,10 @@
+import type { CSSProperties } from 'react'
 import type { Metadata } from 'next'
 import { getCalibration, getCalibrationHistory, type ReliabilityBin } from '@/lib/queries'
 import ReliabilityChart from '@/components/ReliabilityChart'
+import Block from '@/components/ui/Block'
+import Label from '@/components/ui/Label'
+import Reveal from '@/components/ui/Reveal'
 
 export const revalidate = 3600
 
@@ -41,15 +45,22 @@ export default async function CalibrationPage() {
   const hasMarket = rows.some((r) => r.marketRps != null)
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-20 pt-11">
-      <div className="text-xs uppercase tracking-[0.18em] text-mut">Are the probabilities honest?</div>
-      <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">Calibration</h1>
-      <p className="mt-1.5 max-w-[60ch] text-[15px] leading-relaxed text-mut">
-        From a walk-forward backtest (fit on the past, predict the next round, roll forward — never
+    <div className="wrap pb-16 pt-8 lg:pt-12">
+      <Label>Are the probabilities honest?</Label>
+      <h1 className="t-display-lg anim-lines mt-2">
+        <span>
+          <span>Calibration</span>
+        </span>
+      </h1>
+      <p className="t-body-lg anim-rise mt-3 max-w-[62ch] text-mut" style={{ '--delay': '60ms' } as CSSProperties}>
+        From a walk-forward backtest (fit on the past, predict the next round, roll forward - never
         peeking at the future). For each predicted-probability bucket, how often did it actually
         happen? Points on the dashed line are perfectly calibrated.
       </p>
-      <p className="mt-3 max-w-[60ch] border-l-[3px] border-info pl-3 text-[13.5px] leading-relaxed text-mut">
+      <p
+        className="anim-wipe mt-4 max-w-[68ch] rounded-r-[12px] border-l-[3px] border-info bg-bg px-4 py-3.5 text-[13.5px] leading-relaxed text-mut"
+        style={{ '--delay': '120ms' } as CSSProperties}
+      >
         What we publish today blends this model with bookmaker prices, half and half, wherever a
         price exists for the match - on 2,895 test matches that blend forecast better than the
         model alone. The backtest on this page measures the model on its own; the live record on
@@ -57,92 +68,147 @@ export default async function CalibrationPage() {
       </p>
 
       {rows.length === 0 ? (
-        <p className="mt-8 text-mut">Calibration data is being computed. Check back shortly.</p>
+        <Block className="mt-8">
+          <div className="t-display-md text-faint" aria-hidden="true">
+            00
+          </div>
+          <p className="mt-2 text-mut">Calibration data is being computed. Check back shortly.</p>
+        </Block>
       ) : (
         <>
-          <div className="mt-7 flex flex-col items-center gap-2 rounded-2xl border border-bd bg-bg p-6">
-            <ReliabilityChart bins={overall} />
-            <p className="text-center text-xs text-mut">
-              Home-win reliability, all competitions · predicted → / observed ↑
-            </p>
-          </div>
+          <div className="mt-8 grid items-start gap-x-6 gap-y-10 lg:grid-cols-12">
+            <Block className="anim-rise lg:col-span-5" style={{ '--delay': '140ms' } as CSSProperties}>
+              <Label>Home-win reliability, all competitions</Label>
+              <div className="mt-4 flex justify-center">
+                <ReliabilityChart bins={overall} />
+              </div>
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[12px] font-medium text-mut">
+                <span className="inline-flex items-center gap-2">
+                  <i aria-hidden="true" className="block h-[3px] w-5 bg-ink" /> Model
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <i aria-hidden="true" className="block w-5 border-t border-dashed border-faint" /> Perfectly
+                  calibrated
+                </span>
+                <span>Predicted across, observed up</span>
+              </div>
+            </Block>
 
-          <h2 className="mt-9 font-display text-lg font-bold">Per-competition metrics</h2>
-          <p className="mt-1 max-w-[60ch] text-[13px] text-mut">
-            RPS is the primary 1X2 metric, Brier the metric for the Over/Under 2.5 and BTTS markets
-            (lower is better for all). Figures shown <span className="text-home">in green</span> beat
-            the naive base-rate on that market — the bar our Phase&nbsp;2 gate holds the model to.
-            {hasMarket && (
-              <>
-                {' '}<b className="text-ink">Market</b> is the bookmaker&apos;s own de-vigged price
-                scored on the same held-out matches — the honest yardstick. We expect to sit near
-                it, not above it, and we publish the comparison either way.
-              </>
-            )}
-          </p>
-          <div className="no-scrollbar mt-4 overflow-x-auto">
-          <table className="w-full min-w-[480px] border-collapse text-[14px]">
-            <thead>
-              <tr className="border-b border-bd text-[11px] uppercase tracking-wider text-mut">
-                <th className="py-2 text-left font-medium">Competition</th>
-                <th className="py-2 px-2 text-right font-medium">n</th>
-                <th className="py-2 px-2 text-right font-medium">RPS</th>
-                <th className="py-2 px-2 text-right font-medium">Base</th>
-                {hasMarket && <th className="py-2 px-2 text-right font-medium">Market</th>}
-                <th className="py-2 px-2 text-right font-medium">Brier O/U</th>
-                <th className="py-2 pl-2 text-right font-medium">Brier BTTS</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.competitionId} className="border-b border-bd/60">
-                  <td className="py-2.5 font-semibold">{r.competitionName}</td>
-                  <td className="py-2.5 px-2 text-right tabular-nums text-mut">{r.nTest}</td>
-                  <td className={`py-2.5 px-2 text-right font-display font-bold tabular-nums ${r.modelRps < r.baseRps ? 'text-home' : ''}`}>{f3(r.modelRps)}</td>
-                  <td className="py-2.5 px-2 text-right tabular-nums text-mut">{f3(r.baseRps)}</td>
-                  {hasMarket && (
-                    <td className="py-2.5 px-2 text-right tabular-nums text-mut">
-                      {r.marketRps != null ? f3(r.marketRps) : '—'}
-                    </td>
-                  )}
-                  <td className={`py-2.5 px-2 text-right tabular-nums ${r.brierOver25 < r.baseBrierOver25 ? 'font-semibold text-home' : 'text-mut'}`}>{f3(r.brierOver25)}</td>
-                  <td className={`py-2.5 pl-2 text-right tabular-nums ${r.brierBtts < r.baseBrierBtts ? 'font-semibold text-home' : 'text-mut'}`}>{f3(r.brierBtts)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            <div className="min-w-0 lg:col-span-7">
+              <h2 className="t-display-md">Per-competition metrics</h2>
+              <p className="mt-3 max-w-[68ch] text-[13px] leading-relaxed text-mut">
+                RPS is the primary 1X2 metric, Brier the metric for the Over/Under 2.5 and BTTS markets
+                (lower is better for all). Figures shown <b className="text-ink">in ink</b> beat the
+                naive base-rate on that market - the bar our Phase&nbsp;2 gate holds the model to.{' '}
+                <i aria-hidden="true" className="mr-1 inline-block h-2.5 w-2.5 bg-ink" />A filled square
+                marks a competition where the model beats both naive baselines on RPS.
+                {hasMarket && (
+                  <>
+                    {' '}
+                    <b className="text-ink">Market</b> is the bookmaker’s own de-vigged price
+                    scored on the same held-out matches - the honest yardstick. We expect to sit near
+                    it, not above it, and we publish the comparison either way.
+                  </>
+                )}
+              </p>
+              <div className="no-scrollbar mt-4 overflow-x-auto">
+                <table className="w-full min-w-[520px] border-collapse text-[13.5px]">
+                  <thead>
+                    <tr className="border-b border-bd">
+                      <th className="t-label py-2.5 text-left">Competition</th>
+                      <th className="t-label px-2 py-2.5 text-right">n</th>
+                      <th className="t-label px-2 py-2.5 text-right">RPS</th>
+                      <th className="t-label px-2 py-2.5 text-right">Base</th>
+                      {hasMarket && (
+                        <th className="t-label border-l-[3px] border-l-info px-2 py-2.5 text-right">Market</th>
+                      )}
+                      <th className="t-label px-2 py-2.5 text-right">Brier O/U</th>
+                      <th className="t-label py-2.5 pl-2 text-right">Brier BTTS</th>
+                    </tr>
+                  </thead>
+                  <tbody className="anim-stagger-rows">
+                    {rows.map((r, i) => {
+                      const beatsBase = r.modelRps < r.baseRps
+                      const beatsBoth = beatsBase && r.modelRps < r.homeRps
+                      return (
+                        <tr key={r.competitionId} className="border-b border-bd" style={{ '--i': i } as CSSProperties}>
+                          <td className="py-3 font-bold">
+                            <span className="inline-flex items-center gap-2.5">
+                              <i
+                                aria-hidden="true"
+                                className={`block h-2.5 w-2.5 shrink-0 ${beatsBoth ? 'bg-ink' : ''}`}
+                              />
+                              {r.competitionName}
+                              {beatsBoth && <span className="sr-only">(beats both baselines)</span>}
+                            </span>
+                          </td>
+                          <td className="px-2 py-3 text-right tabular-nums text-mut">{r.nTest}</td>
+                          <td className={`t-num-sm px-2 py-3 text-right ${beatsBase ? 'text-ink' : 'text-mut'}`}>
+                            {f3(r.modelRps)}
+                            {beatsBase && <span className="sr-only"> (beats base)</span>}
+                          </td>
+                          <td className="px-2 py-3 text-right tabular-nums text-mut">{f3(r.baseRps)}</td>
+                          {hasMarket && (
+                            <td className="border-l-[3px] border-l-info px-2 py-3 text-right tabular-nums text-mut">
+                              {r.marketRps != null ? f3(r.marketRps) : '-'}
+                            </td>
+                          )}
+                          <td
+                            className={`px-2 py-3 text-right tabular-nums ${
+                              r.brierOver25 < r.baseBrierOver25 ? 'font-bold text-ink' : 'text-mut'
+                            }`}
+                          >
+                            {f3(r.brierOver25)}
+                          </td>
+                          <td
+                            className={`py-3 pl-2 text-right tabular-nums ${
+                              r.brierBtts < r.baseBrierBtts ? 'font-bold text-ink' : 'text-mut'
+                            }`}
+                          >
+                            {f3(r.brierBtts)}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
 
           {history.length >= 2 && (
-            <>
-              <h2 className="mt-9 font-display text-lg font-bold">Recent backtests</h2>
-              <p className="mt-1 max-w-[60ch] text-[13px] text-mut">
+            <Reveal className="mt-12">
+              <h2 className="t-display-md">Recent backtests</h2>
+              <p className="mt-3 max-w-[68ch] text-[13px] leading-relaxed text-mut">
                 Each weekly walk-forward, aggregated across competitions (matches-weighted RPS vs the
                 base rate). This grows into a calibration-over-time record as more runs accrue.
               </p>
               <div className="no-scrollbar mt-4 overflow-x-auto">
-                <table className="w-full min-w-[360px] border-collapse text-[14px]">
+                <table className="w-full min-w-[360px] max-w-[720px] border-collapse text-[13.5px]">
                   <thead>
-                    <tr className="border-b border-bd text-[11px] uppercase tracking-wider text-mut">
-                      <th className="py-2 text-left font-medium">Backtest run</th>
-                      <th className="py-2 px-2 text-right font-medium">matches</th>
-                      <th className="py-2 px-2 text-right font-medium">RPS</th>
-                      <th className="py-2 pl-2 text-right font-medium">base</th>
+                    <tr className="border-b border-bd">
+                      <th className="t-label py-2.5 text-left">Backtest run</th>
+                      <th className="t-label px-2 py-2.5 text-right">Matches</th>
+                      <th className="t-label px-2 py-2.5 text-right">RPS</th>
+                      <th className="t-label py-2.5 pl-2 text-right">Base</th>
                     </tr>
                   </thead>
                   <tbody>
                     {history.map((h) => (
-                      <tr key={h.date} className="border-b border-bd/60">
-                        <td className="py-2.5 font-semibold tabular-nums">{h.date}</td>
-                        <td className="py-2.5 px-2 text-right tabular-nums text-mut">{h.nTest.toLocaleString()}</td>
-                        <td className={`py-2.5 px-2 text-right font-display font-bold tabular-nums ${h.modelRps < h.baseRps ? 'text-home' : ''}`}>{f3(h.modelRps)}</td>
-                        <td className="py-2.5 pl-2 text-right tabular-nums text-mut">{f3(h.baseRps)}</td>
+                      <tr key={h.date} className="border-b border-bd">
+                        <td className="py-3 font-bold tabular-nums">{h.date}</td>
+                        <td className="px-2 py-3 text-right tabular-nums text-mut">{h.nTest.toLocaleString()}</td>
+                        <td className={`t-num-sm px-2 py-3 text-right ${h.modelRps < h.baseRps ? 'text-ink' : 'text-mut'}`}>
+                          {f3(h.modelRps)}
+                          {h.modelRps < h.baseRps && <span className="sr-only"> (beats base)</span>}
+                        </td>
+                        <td className="py-3 pl-2 text-right tabular-nums text-mut">{f3(h.baseRps)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </>
+            </Reveal>
           )}
         </>
       )}

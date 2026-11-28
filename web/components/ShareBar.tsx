@@ -33,17 +33,25 @@ export default function ShareBar({ url, count }: { url: string; count: number })
     copiedTimer.current = setTimeout(() => setCopied(false), 1500)
   }
 
+  // Ghost buttons at the 44px touch height (the shared `sm` button is 36).
   const btn =
-    'rounded-full border border-bd bg-surface px-3.5 py-1.5 text-[13px] font-semibold text-mut transition hover:text-ink'
+    'press t-btn inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-sm border border-bd px-3.5 pt-[0.14em] text-[16px] text-ink hover:border-ink'
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-2">
-      <span className="mr-1 text-[13px] text-mut">Share this Mix:</span>
-      <button className={btn} onClick={() => open('x')}>X</button>
-      <button className={btn} onClick={() => open('facebook')}>Facebook</button>
-      <button className={btn} onClick={() => open('whatsapp')}>WhatsApp</button>
-      <button className={btn} onClick={() => open('telegram')}>Telegram</button>
-      <button className={btn} onClick={copy}>{copied ? 'Copied ✓' : 'Copy link'}</button>
-      {canNativeShare && <button className={btn} onClick={native}>Share…</button>}
+    <div className="mt-6">
+      <div className="t-label">Share this Mix</div>
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        <button type="button" className={btn} onClick={() => open('x')}>X</button>
+        <button type="button" className={btn} onClick={() => open('facebook')}>Facebook</button>
+        <button type="button" className={btn} onClick={() => open('whatsapp')}>WhatsApp</button>
+        <button type="button" className={btn} onClick={() => open('telegram')}>Telegram</button>
+        <button type="button" className={btn} onClick={copy}>
+          {/* Re-keyed so the confirmation fades in when the label swaps. */}
+          <span key={copied ? 'done' : 'idle'} className="anim-fade">
+            {copied ? 'Copied ✓' : 'Copy link'}
+          </span>
+        </button>
+        {canNativeShare && <button type="button" className={btn} onClick={native}>Share…</button>}
+      </div>
     </div>
   )
 }

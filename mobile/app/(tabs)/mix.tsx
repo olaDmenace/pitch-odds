@@ -81,7 +81,7 @@ export default function Mix() {
         contentContainerStyle={s.list}
         ListHeaderComponent={
           <View style={s.head}>
-            <ScreenHeader title={['The Mix']} sub="A random slip of fixtures with our calibrated read — never tips" />
+            <ScreenHeader title={['The Mix']} sub="A random slip of fixtures, with our pick and its probability on each" />
             <View style={s.controls}>
               <Segmented
                 style={s.seg}

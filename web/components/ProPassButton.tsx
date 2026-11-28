@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { buttonClass } from './ui/Button'
 
 // One tap -> 24 hours of the full Pro desk. router.refresh() re-renders the server
 // components around it, so gated content (pending slips, scoreline board) appears in place.
@@ -20,25 +21,30 @@ export default function ProPassButton({ passes }: { passes: number }) {
       } else {
         setNote(
           data.reason === 'pass_active'
-            ? 'A pass is already running — enjoy it.'
+            ? 'A pass is already running - enjoy it.'
             : 'No passes left.'
         )
       }
     } catch {
-      setNote('Something went wrong — try again.')
+      setNote('Something went wrong - try again.')
     }
     setBusy(false)
   }
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
+    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-2">
       <button
+        type="button"
         onClick={redeem}
         disabled={busy}
-        className="rounded-full border border-home bg-home px-4 py-2 text-[13px] font-semibold text-black transition hover:opacity-90 disabled:opacity-50"
+        className={`${buttonClass('hero')} disabled:bg-sunken disabled:text-faint`}
       >
         {busy ? 'Unlocking…' : `Use a free Pro pass (${passes} left)`}
       </button>
-      {note && <span className="text-[12px] text-mut">{note}</span>}
+      {note && (
+        <span role="status" className="t-body-sm text-mut">
+          {note}
+        </span>
+      )}
     </span>
   )
 }

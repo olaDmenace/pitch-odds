@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import TeamLogo from './TeamLogo'
+import EmptyNote from './EmptyNote'
+import Button from './ui/Button'
 
 export type TeamItem = { id: number; name: string; short: string | null; crest: string | null }
 
@@ -22,26 +24,38 @@ export default function TeamSearch({ teams }: { teams: TeamItem[] }) {
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search teams…"
+        placeholder="Search teams"
         aria-label="Search teams"
-        className="mt-5 w-full rounded-xl border border-bd bg-surface px-4 py-2.5 text-[15px] outline-none transition focus:border-home"
+        className="mt-6 h-12 w-full max-w-[560px] rounded-sm border border-bd bg-surface px-4 text-[16px] text-ink outline-none placeholder:text-mut focus:border-ink"
       />
-      <p className="mt-2 text-xs text-mut">
+      <p className="t-label mt-3" aria-live="polite">
         {filtered.length} team{filtered.length === 1 ? '' : 's'}
       </p>
-      <div className="mt-4 grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))]">
-        {filtered.map((t) => (
-          <Link
-            key={t.id}
-            href={`/team/${t.id}`}
-            className="flex items-center gap-2.5 rounded-xl border border-bd bg-bg px-3.5 py-2.5 text-[15px] transition hover:-translate-y-0.5 hover:border-home/50"
-          >
-            <TeamLogo src={t.crest} name={t.name} />
-            <span className="truncate">{t.short ?? t.name}</span>
-          </Link>
-        ))}
-      </div>
-      {filtered.length === 0 && <p className="mt-6 text-mut">No teams match “{q}”.</p>}
+      {filtered.length > 0 ? (
+        <div className="mt-3 grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))]">
+          {filtered.map((t) => (
+            <Link
+              key={t.id}
+              href={`/team/${t.id}`}
+              className="lift press flex min-h-12 items-center gap-2.5 rounded-[12px] bg-bg px-3.5 py-2.5"
+            >
+              <TeamLogo src={t.crest} name={t.name} size={22} />
+              <span className="t-team truncate">{t.short ?? t.name}</span>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <EmptyNote
+          className="mt-3 max-w-[560px]"
+          action={
+            <Button variant="ghost" onClick={() => setQ('')}>
+              Clear search
+            </Button>
+          }
+        >
+          No teams match “{q}”.
+        </EmptyNote>
+      )}
     </>
   )
 }

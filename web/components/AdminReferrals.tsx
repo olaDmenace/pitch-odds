@@ -19,15 +19,15 @@ export default async function AdminReferrals() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-6">
-      <h2 className="font-display text-lg font-bold">Referral conversions</h2>
+      <h2 className="t-display-sm">Referral conversions</h2>
       <p className="mt-1 text-[12px] text-mut">
-        One row per referred member&apos;s first real payment — the payout ledger (10% commission).
+        One row per referred member’s first real payment - the payout ledger (10% commission).
         Settle marked-unpaid rows manually; totals show unpaid \u20a6 per referrer.
       </p>
       {(rewards ?? []).length === 0 ? (
         <p className="mt-3 rounded-xl border border-bd bg-surface px-4 py-3 text-[13px] text-mut">
-          No referred conversions yet. Share links look like /?ref=CODE — codes are on each
-          member&apos;s account page.
+          No referred conversions yet. Share links look like /?ref=CODE - codes are on each
+          member’s account page.
         </p>
       ) : (
         <div className="no-scrollbar mt-3 overflow-x-auto">

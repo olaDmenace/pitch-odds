@@ -1,8 +1,12 @@
 'use client'
 
 import { useState } from 'react'
+import Button from './ui/Button'
+import Label from './ui/Label'
 
-// Permanent, user-initiated account deletion. Two taps (arm, then confirm) — destructive
+const OFF = 'disabled:border-transparent disabled:bg-sunken disabled:text-faint'
+
+// Permanent, user-initiated account deletion. Two taps (arm, then confirm) - destructive
 // and irreversible, so no single-click path, but no dark patterns either.
 export default function DeleteAccount() {
   const [armed, setArmed] = useState(false)
@@ -17,45 +21,39 @@ export default function DeleteAccount() {
       if (!res.ok) throw new Error()
       location.href = '/'
     } catch {
-      setErr('Could not delete the account — please try again.')
+      setErr('Could not delete the account - please try again.')
       setBusy(false)
     }
   }
 
   return (
-    <div className="mt-6 rounded-2xl border border-bd bg-surface px-5 py-4">
-      <b className="font-display">Delete account</b>
-      <p className="mt-1 text-[13px] leading-relaxed text-mut">
-        Permanently deletes your account and personal data — email, membership record,
+    <section aria-label="Delete account" className="mt-8 rounded-md border border-bd p-4 sm:p-5">
+      <Label>Danger zone</Label>
+      <h2 className="t-display-sm mt-1.5">Delete account</h2>
+      <p className="mt-2 text-[13.5px] leading-relaxed text-mut">
+        Permanently deletes your account and personal data - email, membership record,
         followed teams and notification devices. This cannot be undone. An active membership
         is not refunded automatically; contact us first if you want a refund.
       </p>
       {!armed ? (
-        <button
-          onClick={() => setArmed(true)}
-          className="mt-3 rounded-full border border-away/60 bg-bg px-4 py-2 text-[13px] font-semibold text-away-ink transition hover:border-away"
-        >
+        <Button variant="ghost" onClick={() => setArmed(true)} className="mt-4">
           Delete my account
-        </button>
+        </Button>
       ) : (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button
-            onClick={remove}
-            disabled={busy}
-            className="rounded-full border border-away bg-away px-4 py-2 text-[13px] font-semibold text-white transition disabled:opacity-60"
-          >
+        <div className="anim-fade mt-4 flex flex-wrap items-center gap-2">
+          <Button variant="primary" onClick={remove} disabled={busy} className={OFF}>
             {busy ? 'Deleting…' : 'Yes, delete permanently'}
-          </button>
-          <button
-            onClick={() => setArmed(false)}
-            disabled={busy}
-            className="rounded-full border border-bd bg-bg px-4 py-2 text-[13px] font-semibold text-mut"
-          >
+          </Button>
+          <Button variant="ghost" onClick={() => setArmed(false)} disabled={busy} className={OFF}>
             Cancel
-          </button>
+          </Button>
         </div>
       )}
-      {err && <p className="mt-2 text-[13px] text-away-ink">{err}</p>}
-    </div>
+      {err && (
+        <p role="alert" className="mt-3 border-l-[3px] border-signal pl-3 text-[13.5px] text-signal-ink">
+          {err}
+        </p>
+      )}
+    </section>
   )
 }

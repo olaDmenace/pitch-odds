@@ -51,7 +51,7 @@ export default async function TierComparison() {
           Free to follow. <span className="text-signal">Pro</span> to bet sharper.
         </h2>
         <p className="t-body-lg mt-3 max-w-[62ch] text-mut">
-          Every match&apos;s probabilities, the reasoning and the full record are free. Pro is
+          Every match’s probabilities, the reasoning and the full record are free. Pro is
           the daily desk: the strongest pick of the day before kickoff, the Banker, the slips,
           and bookmaker prices beside our numbers. No pick is ever hidden after it settles.
         </p>

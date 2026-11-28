@@ -376,8 +376,8 @@ function Detail({ m }: { m: MatchDetail }) {
               </View>
             ))}
             <Text style={s.fine}>
-              Market = de-vigged average. Our record shows the market is usually right when we
-              disagree — context, never value signals.
+              Market = bookmaker prices with the margin removed. When the two disagree, the market
+              has usually been right - treat the gap as a second opinion, not a reason to bet.
             </Text>
           </Block>
         </Rise>

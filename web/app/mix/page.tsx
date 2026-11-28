@@ -1,7 +1,10 @@
+import type { CSSProperties } from 'react'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { getSimCompetitionIds, getTeams, getUpcomingFixtures } from '@/lib/queries'
 import { toFixtureVM, type MixFixtureVM } from '@/lib/fixtures'
 import MixBoard from '@/components/MixBoard'
+import Label from '@/components/ui/Label'
 
 export const revalidate = 3600
 
@@ -21,16 +24,28 @@ export default async function MixPage() {
   const pool: MixFixtureVM[] = rows.map(({ match, pred }) => toFixtureVM(match, pred, teams, simIds))
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-20 pt-11">
-      <div className="text-xs uppercase tracking-[0.18em] text-mut">The Mix</div>
-      <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">Surprise me</h1>
-      <p className="mt-1.5 max-w-[60ch] text-[15px] leading-relaxed text-mut">
-        A random handful of fixtures kicking off in the same window — so the set reads as one slip —
-        with our calibrated take. Pick a window, reshuffle, share. Not tips, not betting advice.{' '}
-        <a href="/about" className="text-home">How it works →</a>
+    <div className="wrap pb-16 pt-8 lg:pt-12">
+      <Label>The Mix</Label>
+      <h1 className="t-display-lg anim-lines mt-2">
+        <span>
+          <span>Surprise me</span>
+        </span>
+      </h1>
+      <p className="t-body-lg anim-rise mt-3 max-w-[60ch] text-mut" style={{ '--delay': '60ms' } as CSSProperties}>
+        A random handful of fixtures kicking off in the same window - so the set reads as one slip -
+        with our pick for each and the chance they all land. Pick a window, reshuffle, share. Not
+        betting advice.{' '}
+        <Link href="/about" className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">
+          How it works <span aria-hidden="true">&nbsp;&rarr;</span>
+        </Link>
       </p>
       {pool.length === 0 ? (
-        <p className="mt-8 text-mut">No upcoming fixtures with predictions right now. Check back soon.</p>
+        <div className="mt-8 rounded-md bg-bg p-6">
+          <div className="t-display-md text-faint" aria-hidden="true">
+            00
+          </div>
+          <p className="mt-2 text-mut">No upcoming fixtures with predictions right now. Check back soon.</p>
+        </div>
       ) : (
         <MixBoard pool={pool} baseUrl={SITE_URL} />
       )}
