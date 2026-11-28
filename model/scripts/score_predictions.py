@@ -115,8 +115,11 @@ def main() -> None:
     # RESCORE=1 re-scores every resolved prediction (upsert overwrites), needed after a change to
     # the scoring definition. The scheduled run leaves it unset and only scores newly-resolved
     # matches — which keeps the hourly egress at kilobytes instead of the full predictions table.
+    # RESCORE_IDS=537415,537418 re-scores just those matches (same upsert), for when a handful
+    # of stored results were corrected - e.g. the cup ties first stored with extra-time goals.
     rescore = os.getenv("RESCORE") == "1"
     scored = set() if rescore else _scored_match_ids(db)
+    scored -= {int(x) for x in os.getenv("RESCORE_IDS", "").split(",") if x.strip()}
 
     finished = _finished_unscored(db, scored)
     if not finished:
