@@ -43,6 +43,34 @@ historical gaps render as no-call pages: **predictions are never written after k
 xG blending, per-competition ξ, Elo priors for national teams, neutral-venue handling,
 cold-start ridge — each adopted from its own pre-registered experiment under `model/scripts/`.
 
+## Model vs bookmaker, offline - 2026-11-28
+
+`scripts/experiment_offline_market.py`. Runs from the football-data.co.uk CSVs in
+`data/odds_cache` (results + pre-match and best-price odds, 8 leagues), so it needs no
+database. Walk-forward over the whole 2025-26 season, refit weekly, **2,895 out-of-sample
+matches**. Caveat: the cache holds 2-3 seasons per league and no xG, so the model here is a
+floor for production, not a copy of it.
+
+| Question | Result |
+|---|---|
+| Who forecasts better? (RPS) | market 0.1985, 50/50 blend 0.2006, model 0.2050. Every blend weight beats the pure model (z -7 to -10). |
+| Most likely outcome at >= 70% | lands 80-84%. Return per unit: model +1.1%, blend +3.4% at the average price; +3.6% / +6.0% at the best price. n ~ 250, standard error ~3 points, so "about break-even, possibly slightly positive" - not a proven edge. |
+| Strongest pick each day, >= 70% | offered on 111 of 208 days, **landed 81%**, return -0.5% (average price) / +2.1% (best price). |
+| "Value" picks (probability x price > 1) | **lose 14-21%** at every edge threshold, for the model and the blend. |
+| Cost of the margin | 6.7% at the average price, 2.8% at the best price. Backing everything blindly: -8.0% vs -4.0%. |
+
+What this says, in order of confidence:
+1. **The market is the better forecaster and blending toward it helps.** This overturns the
+   2026-09-08 "imperceptible" reading: on 2,895 matches instead of 339 the gain is large and
+   unambiguous. Adopting a market blend is now an owner decision about identity, not evidence.
+2. **Value betting against the market loses money.** The standing rejection holds, with far
+   more data behind it.
+3. **A high hit rate is achievable honestly** (about 4 days in 5 for a single >= 70% pick), but
+   a high hit rate is not profit: at those prices the long-run return is roughly zero.
+4. **Best-price shopping is the one lever worth about 4 points on every bet**, whatever is
+   backed. It is the only "make the bettor better off" feature the data supports outright.
+5. Accumulators multiply the margin per leg. Nothing here supports selling them as value.
+
 ## Improvement queue — one at a time, evidence first
 
 **Standing rule:** no model change ships without a leak-free walk-forward showing it wins,

@@ -22,10 +22,10 @@ export default function TeamLogo({
     return (
       <span
         aria-hidden
-        style={box}
-        className="inline-grid shrink-0 place-items-center rounded-full bg-surface text-[9px] font-bold text-mut"
+        style={{ ...box, fontSize: Math.max(7, Math.round(size * 0.4)) }}
+        className="inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-surface font-bold leading-none text-mut"
       >
-        {name.slice(0, 3).toUpperCase()}
+        {name.slice(0, size < 20 ? 1 : 3).toUpperCase()}
       </span>
     )
   }

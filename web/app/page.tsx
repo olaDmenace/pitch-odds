@@ -8,9 +8,13 @@ import {
 } from '@/lib/queries'
 import { toFixtureVM, type FixtureVM } from '@/lib/fixtures'
 import FixturesBoard, { type CompVM } from '@/components/FixturesBoard'
+import HeroCall, { pickHeroCall } from '@/components/HeroCall'
 import TrackRecordStrip from '@/components/TrackRecordStrip'
+import SlipsTeaser from '@/components/SlipsTeaser'
 import LiveNowStrip from '@/components/LiveNowStrip'
 import TierComparison from '@/components/TierComparison'
+import Label from '@/components/ui/Label'
+import Skeleton, { SkeletonGroup } from '@/components/ui/Skeleton'
 
 export const revalidate = 1800 // refresh a few times a day
 
@@ -39,25 +43,54 @@ export default async function FixturesPage() {
     lowConfidence: simIds.has(id),
   }))
 
+  const hero = pickHeroCall(items)
+  // ISR-rendered, so "today" is the day of the last revalidation - at most 30 minutes old.
+  // eslint-disable-next-line react-hooks/purity
+  const today = new Date(Date.now()).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  })
+
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-20 pt-11">
-      <div className="text-xs uppercase tracking-[0.18em] text-mut">Upcoming</div>
-      <h1 className="mt-2 font-display text-[34px] font-extrabold tracking-tight">Fixtures</h1>
-      <p className="mt-1.5 max-w-[60ch] text-[15px] leading-relaxed text-mut">
-        Calibrated pre-match probabilities for every upcoming match across the 12 free competitions.
-        We show the reasoning and keep an honest track record — not a claim to beat the bookies.
+    <div className="wrap pb-16 pt-8 lg:pt-12">
+      <Label>
+        {today} · {items.length} match{items.length === 1 ? '' : 'es'} with a call
+      </Label>
+      <h1 className="t-display-lg anim-lines mt-2">
+        <span>
+          <span>Fixtures</span>
+        </span>
+      </h1>
+      <p className="t-body-lg mt-3 max-w-[58ch] text-mut">
+        The model&apos;s read on every upcoming match - who it leans to, how strongly, and every
+        result scored in public afterwards.
       </p>
 
       <LiveNowStrip />
 
-      <Suspense fallback={null}>
-        <TrackRecordStrip />
-      </Suspense>
+      {/* Main 8/12 + side rail 4/12 from 1024px; one column below. */}
+      <div className="mt-8 grid items-start gap-3 lg:grid-cols-12 lg:gap-6">
+        <div className="lg:col-span-8">
+          {hero ? (
+            <HeroCall f={hero} competition={comps.get(hero.compId)?.name ?? 'Competition'} />
+          ) : (
+            <SeasonBreakNote />
+          )}
+        </div>
+        <aside className="grid gap-3 lg:col-span-4">
+          <Suspense fallback={null}>
+            <TrackRecordStrip />
+          </Suspense>
+          <Suspense fallback={null}>
+            <SlipsTeaser />
+          </Suspense>
+        </aside>
+      </div>
 
-      {items.length === 0 ? (
-        <SeasonBreakNote />
-      ) : (
-        <Suspense fallback={<p className="mt-8 text-mut">Loading fixtures…</p>}>
+      {items.length > 0 && (
+        <Suspense fallback={<BoardSkeleton />}>
           <FixturesBoard items={items} comps={compVMs} />
         </Suspense>
       )}
@@ -67,27 +100,45 @@ export default async function FixturesPage() {
   )
 }
 
+function BoardSkeleton() {
+  return (
+    <SkeletonGroup className="mt-10 grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))]">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <Skeleton key={i} className="h-[214px] rounded-md!" />
+      ))}
+    </SkeletonGroup>
+  )
+}
+
 // An empty slate must explain itself: bare "no fixtures" reads as breakage, a dated
 // season-break note reads as honesty.
 async function SeasonBreakNote() {
   const next = await getNextFixture()
-  if (!next) {
-    return (
-      <p className="mt-8 text-mut">No upcoming fixtures with predictions right now. Check back soon.</p>
-    )
-  }
-  const when = new Date(next.utc_date).toLocaleDateString('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  })
+  const when = next
+    ? new Date(next.utc_date).toLocaleDateString('en-GB', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'UTC',
+      })
+    : null
   return (
-    <p className="mt-8 max-w-[62ch] text-[15px] leading-relaxed text-mut">
-      Season break — no fixtures in our competitions right now. Next slate:{' '}
-      <b className="text-ink">{when}</b>
-      {next.competitionName ? ` (${next.competitionName})` : ''}. The track record and every
-      settled slip stay open below in the meantime.
-    </p>
+    <div className="rounded-lg bg-bg p-5 sm:p-6 lg:p-8">
+      <div className="t-display-xl text-faint" aria-hidden="true">
+        00
+      </div>
+      {when ? (
+        <p className="t-body-lg mt-3 max-w-[56ch] text-mut">
+          Season break - no fixtures in our competitions right now. Next slate:{' '}
+          <b className="text-ink">{when}</b>
+          {next?.competitionName ? ` (${next.competitionName})` : ''}. The track record and every
+          settled slip stay open in the meantime.
+        </p>
+      ) : (
+        <p className="t-body-lg mt-3 max-w-[56ch] text-mut">
+          No upcoming fixtures with predictions right now. Check back soon.
+        </p>
+      )}
+    </div>
   )
 }

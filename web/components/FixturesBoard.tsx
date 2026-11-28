@@ -2,10 +2,15 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import ProbBar from './ProbBar'
 import TeamLogo from './TeamLogo'
-import { leanText, pct } from '@/lib/format'
+import LocalTime from './LocalTime'
+import Numeral from './ui/Numeral'
+import Segmented from './ui/Segmented'
+import UiChip from './ui/Chip'
+import { pct } from '@/lib/format'
+import { pctInt } from '@/lib/ticks'
 import type { FixtureVM } from '@/lib/fixtures'
 import {
   filterAndSort,
@@ -45,7 +50,7 @@ function useFollows(): { set: Set<number>; toggle: (id: number) => void } {
       localStorage.setItem(FOLLOWS_KEY, serializeIds(toggleId(parseIds(readFollowsRaw()), id)))
       window.dispatchEvent(new Event(FOLLOWS_EVENT))
     } catch {
-      /* storage unavailable (private mode) — following is a nicety, fail quietly */
+      /* storage unavailable (private mode) - following is a nicety, fail quietly */
     }
   }, [])
   return { set, toggle }
@@ -94,9 +99,9 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
   }
 
   return (
-    <>
-      <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto sm:flex-wrap sm:overflow-x-visible">
-        <Chip
+    <section aria-label="Fixtures" className="mt-10">
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-x-visible sm:px-0">
+        <FilterChip
           active={view.league === 'all' && !followingOnly}
           onClick={() => {
             setFollowingOnly(false)
@@ -106,18 +111,18 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
           count={items.length}
         />
         {follows.set.size > 0 && (
-          <Chip
+          <FilterChip
             active={followingOnly}
             onClick={() => {
               setFollowingOnly(true)
               update({ league: 'all' })
             }}
-            label="★ Following"
+            label="Following"
             count={items.filter((i) => follows.set.has(i.compId)).length}
           />
         )}
         {comps.map((c) => (
-          <Chip
+          <FilterChip
             key={c.id}
             active={view.league === c.id && !followingOnly}
             onClick={() => {
@@ -135,31 +140,31 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
         ))}
       </div>
 
-      <div className="no-scrollbar mt-3 flex items-center gap-x-5 gap-y-2 overflow-x-auto text-[13px] sm:flex-wrap sm:overflow-x-visible">
-        <Segment
+      <div className="no-scrollbar -mx-4 mt-3 flex items-center gap-x-5 gap-y-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-x-visible sm:px-0">
+        <Segmented
           label="Show"
           value={view.show}
-          onChange={(v) => update({ show: v as FixtureView['show'] })}
+          onChange={(v) => update({ show: v })}
           options={[
             ['all', 'All'],
             ['decisive', 'Clear pick'],
             ['close', 'Too close'],
           ]}
         />
-        <Segment
+        <Segmented
           label="When"
           value={view.when}
-          onChange={(v) => update({ when: v as FixtureView['when'] })}
+          onChange={(v) => update({ when: v })}
           options={[
             ['all', 'Any time'],
             ['today', 'Today'],
             ['week', 'This week'],
           ]}
         />
-        <Segment
+        <Segmented
           label="Sort"
           value={view.sort}
-          onChange={(v) => update({ sort: v as FixtureView['sort'] })}
+          onChange={(v) => update({ sort: v })}
           options={[
             ['soon', 'Soonest'],
             ['confident', 'Most confident'],
@@ -168,10 +173,25 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
       </div>
 
       {total === 0 ? (
-        <p className="mt-8 text-mut">No fixtures match these filters. Try widening them.</p>
+        <div className="mt-8 rounded-md bg-bg p-6">
+          <div className="t-display-md text-faint" aria-hidden="true">
+            00
+          </div>
+          <p className="mt-2 text-mut">No fixtures match these filters. Try widening them.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setFollowingOnly(false)
+              update({ league: 'all', show: 'all', when: 'all' })
+            }}
+            className="press t-btn mt-4 inline-flex h-11 items-center rounded-sm border border-bd px-4 pt-[0.14em] hover:border-ink"
+          >
+            Clear filters
+          </button>
+        </div>
       ) : (
         <>
-          <div className="mt-6 flex items-baseline justify-between text-xs uppercase tracking-wider text-mut">
+          <div className="t-label mt-6 flex items-baseline justify-between">
             <span>
               {total} match{total === 1 ? '' : 'es'}
               {followingOnly
@@ -180,28 +200,31 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
                   ? ` · ${compById.get(view.league)!.name}`
                   : ''}
             </span>
-            {pages > 1 && <span>Page {page} of {pages}</span>}
+            {pages > 1 && (
+              <span>
+                Page {page} of {pages}
+              </span>
+            )}
           </div>
 
+          {/* Re-keyed on the view so a filter change remounts the grid and it enters again. */}
           <div
-            key={`${view.league}-${view.show}-${view.when}-${view.sort}-${page}`}
+            key={`${view.league}-${view.show}-${view.when}-${view.sort}-${page}-${followingOnly}`}
             className="anim-stagger mt-3 grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))]"
           >
-            {shown.map((f) => (
-              <Card key={f.id} f={f} comp={compById.get(f.compId)} />
+            {shown.map((f, i) => (
+              <Card key={f.id} f={f} comp={compById.get(f.compId)} index={i} />
             ))}
           </div>
 
-          {pages > 1 && (
-            <Pager page={page} pages={pages} onGo={(p) => update({ page: p })} />
-          )}
+          {pages > 1 && <Pager page={page} pages={pages} onGo={(p) => update({ page: p })} />}
         </>
       )}
-    </>
+    </section>
   )
 }
 
-function Chip({
+function FilterChip({
   active,
   onClick,
   label,
@@ -216,57 +239,44 @@ function Chip({
   starred?: boolean
   onStar?: () => void
 }) {
-  const base = `inline-flex shrink-0 items-center rounded-full border text-[13px] transition ${
-    active ? 'border-home bg-home text-on-home' : 'border-bd bg-surface text-mut hover:text-ink'
-  }`
+  // A 32px pill inside a 44px hit area: the buttons are taller than the pill they sit in.
   return (
-    <span className={base}>
-      <button onClick={onClick} className={`py-1.5 pl-3.5 ${onStar ? 'pr-1' : 'pr-3.5'} ${active ? 'font-semibold' : ''}`}>
-        {label} <span className="opacity-60">{count}</span>
+    <span
+      className={`press my-1.5 inline-flex h-8 shrink-0 items-center rounded-full border font-display text-[16px] font-semibold uppercase leading-none tracking-[0.03em] ${
+        active ? 'border-transparent bg-inv text-on-inv' : 'border-bd text-mut hover:border-ink hover:text-ink'
+      }`}
+    >
+      <button
+        type="button"
+        aria-pressed={active}
+        onClick={onClick}
+        className={`-my-1.5 flex h-11 items-center pl-3.5 pt-[0.14em] ${onStar ? 'pr-1' : 'pr-3.5'}`}
+      >
+        {label}
+        <span className={`ml-1.5 tabular-nums ${active ? 'opacity-60' : 'text-faint'}`}>{count}</span>
       </button>
       {onStar && (
         <button
+          type="button"
           onClick={onStar}
+          aria-pressed={!!starred}
           aria-label={starred ? `Unfollow ${label}` : `Follow ${label}`}
           title={starred ? 'Unfollow' : 'Follow'}
-          className={`py-1.5 pr-3 pl-0.5 ${active ? 'text-on-home' : starred ? 'text-home' : 'opacity-50 hover:opacity-100'}`}
+          className="-my-1.5 flex h-11 items-center pl-1 pr-3"
         >
-          {starred ? '★' : '☆'}
+          <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.7L12 17.4 6.1 20.8l1.3-6.7L2.5 9.5l6.6-.8z"
+              fill={starred ? 'currentColor' : 'none'}
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinejoin="round"
+              className={starred && !active ? 'text-signal' : ''}
+            />
+          </svg>
         </button>
       )}
     </span>
-  )
-}
-
-function Segment({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  options: [string, string][]
-}) {
-  return (
-    <div className="flex shrink-0 items-center gap-2">
-      <span className="whitespace-nowrap text-[11px] uppercase tracking-wider text-mut">{label}</span>
-      <div className="inline-flex shrink-0 overflow-hidden rounded-lg border border-bd">
-        {options.map(([v, l], i) => (
-          <button
-            key={v}
-            aria-pressed={value === v}
-            onClick={() => onChange(v)}
-            className={`whitespace-nowrap px-2.5 py-1 text-[12px] transition ${i > 0 ? 'border-l border-bd' : ''} ${
-              value === v ? 'bg-home font-semibold text-on-home' : 'bg-surface text-mut hover:text-ink'
-            }`}
-          >
-            {l}
-          </button>
-        ))}
-      </div>
-    </div>
   )
 }
 
@@ -276,75 +286,113 @@ function Pager({ page, pages, onGo }: { page: number; pages: number; onGo: (p: n
   const from = Math.max(1, page - 2)
   const to = Math.min(pages, from + 4)
   for (let i = Math.max(1, to - 4); i <= to; i++) nums.push(i)
+  const cell =
+    'press grid h-10 min-w-10 place-items-center rounded-sm px-2 pt-[0.14em] font-display text-[18px] font-semibold uppercase leading-none tabular-nums'
   return (
-    <div className="mt-8 flex items-center justify-center gap-1.5">
-      <PagerBtn disabled={page <= 1} onClick={() => onGo(page - 1)} label="Prev" />
+    <nav aria-label="Pages" className="mt-8 flex items-center justify-center gap-1.5">
+      <button
+        type="button"
+        onClick={() => onGo(page - 1)}
+        disabled={page <= 1}
+        className={`${cell} bg-bg text-ink disabled:bg-sunken disabled:text-faint`}
+      >
+        Prev
+      </button>
       {nums.map((n) => (
         <button
+          type="button"
           key={n}
           onClick={() => onGo(n)}
           aria-current={n === page ? 'page' : undefined}
-          className={`min-w-9 rounded-lg border px-3 py-1.5 text-[13px] tabular-nums transition ${
-            n === page ? 'border-home bg-home font-semibold text-on-home' : 'border-bd bg-surface text-mut hover:text-ink'
-          }`}
+          className={`${cell} ${n === page ? 'bg-inv text-on-inv' : 'bg-bg text-mut hover:text-ink'}`}
         >
           {n}
         </button>
       ))}
-      <PagerBtn disabled={page >= pages} onClick={() => onGo(page + 1)} label="Next" />
-    </div>
+      <button
+        type="button"
+        onClick={() => onGo(page + 1)}
+        disabled={page >= pages}
+        className={`${cell} bg-bg text-ink disabled:bg-sunken disabled:text-faint`}
+      >
+        Next
+      </button>
+    </nav>
   )
 }
 
-function PagerBtn({ disabled, onClick, label }: { disabled: boolean; onClick: () => void; label: string }) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className="rounded-lg border border-bd bg-surface px-3 py-1.5 text-[13px] text-mut transition enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-    >
-      {label}
-    </button>
-  )
-}
-
-function Card({ f, comp }: { f: FixtureVM; comp?: CompVM }) {
-  const when = new Date(f.iso)
-  const date = when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
-  const time = when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+// One numeral, one label, one bar: the card answers "who does the model lean to, and how
+// strongly" in under three seconds. Everything else is grey.
+function Card({ f, comp, index }: { f: FixtureVM; comp?: CompVM; index: number }) {
+  const tight = f.leanKind === 'tight'
+  const leanHome = !tight && f.leanName === f.home
+  const leanAway = !tight && f.leanName === f.away
+  const marker = <i aria-hidden="true" className="ml-auto block h-1.5 w-1.5 shrink-0 bg-signal" />
   return (
     <Link
       href={`/match/${f.id}`}
       onClick={() => trackEvent('match_opened', { compId: f.compId })}
-      className="flex flex-col gap-3 rounded-2xl border border-bd bg-bg p-[18px] transition hover:-translate-y-0.5 hover:border-home/50"
+      style={{ '--i': index } as CSSProperties}
+      className="lift flex flex-col rounded-md bg-bg p-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] uppercase tracking-[0.1em] text-mut">
-        <span className="inline-flex items-center gap-1.5 normal-case tracking-normal">
-          {comp && <TeamLogo src={comp.emblem ?? null} name={comp.name} size={15} />}
-          <span className="truncate max-w-[150px]">{comp?.name ?? ''}</span>
+      <div className="t-label flex items-center justify-between gap-2">
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          {comp && <TeamLogo src={comp.emblem ?? null} name={comp.name} size={14} />}
+          <span className="truncate">{comp?.name ?? ''}</span>
         </span>
-        <span className="whitespace-nowrap">{date} · {time}</span>
+        <LocalTime iso={f.iso} />
       </div>
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[15px] font-semibold leading-snug">
-        <span className="inline-flex items-center gap-1.5">
-          <TeamLogo src={f.homeCrest} name={f.home} /> {f.home}
-        </span>
-        <span className="text-mut">vs</span>
-        <span className="inline-flex items-center gap-1.5 text-away-ink">
-          <TeamLogo src={f.awayCrest} name={f.away} /> {f.away}
-        </span>
+
+      <div className="mt-3 grid gap-1.5">
+        <div className="t-team flex items-center gap-2">
+          <TeamLogo src={f.homeCrest} name={f.home} size={22} />
+          <span className="truncate">{f.home}</span>
+          {leanHome && marker}
+        </div>
+        <div className="t-team flex items-center gap-2">
+          <TeamLogo src={f.awayCrest} name={f.away} size={22} />
+          <span className="truncate">{f.away}</span>
+          {leanAway && marker}
+        </div>
       </div>
-      <ProbBar home={f.pHome} draw={f.pDraw} away={f.pAway} size="sm" />
-      <div className="flex items-center justify-between text-xs text-mut">
-        <span className="font-display text-ink">{leanText(f.leanName, f.leanP, f.leanKind)}</span>
-        <span>O2.5 {pct(f.pOver)} · BTTS {pct(f.pBtts)}</span>
+
+      <div className="mt-4 flex items-end gap-4">
+        <div className="shrink-0">
+          <div className="t-label">
+            {tight ? 'Too close to call' : f.leanKind === 'draw' ? 'Leans draw' : 'Leans'}
+          </div>
+          <Numeral
+            value={pctInt(f.leanP)}
+            unit="%"
+            size="md"
+            countUp
+            className={`mt-1 ${tight ? 'text-ink' : 'text-signal'}`}
+          />
+        </div>
+        <div className="min-w-0 flex-1 pb-1">
+          <ProbBar home={f.pHome} draw={f.pDraw} away={f.pAway} size="sm" />
+          <div className="mt-1.5 flex justify-between text-[11px] font-semibold tabular-nums text-mut">
+            <span>H {pct(f.pHome)}</span>
+            <span>D {pct(f.pDraw)}</span>
+            <span>A {pct(f.pAway)}</span>
+          </div>
+        </div>
       </div>
-      <p className="text-[12px] leading-snug text-mut">{f.leanWhy}</p>
-      {comp?.lowConfidence && (
-        <span className="inline-flex w-fit items-center rounded-full border border-away/40 bg-away/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-away-ink">
-          low confidence
+
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-bd pt-3 text-[12.5px] font-medium text-mut">
+        <span>
+          O2.5 <b className="font-bold tabular-nums">{pct(f.pOver)}</b>
         </span>
-      )}
+        <span>
+          BTTS <b className="font-bold tabular-nums">{pct(f.pBtts)}</b>
+        </span>
+        {comp?.lowConfidence && (
+          <UiChip variant="caution" size="sm">
+            Low confidence
+          </UiChip>
+        )}
+      </div>
+      <p className="mt-2 line-clamp-2 text-[12.5px] leading-snug text-mut">{f.leanWhy}</p>
     </Link>
   )
 }

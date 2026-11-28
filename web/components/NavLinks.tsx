@@ -2,119 +2,136 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 export type NavLink = { href: string; label: string }
 
-// One hamburger at every breakpoint, opening a FULL-SCREEN overlay: the page dims behind a
-// blurred veil and the links stack top-to-bottom in a single centred column — the same
-// experience on a phone and a 27" monitor (a corner-anchored dropdown looked lost on large
-// screens). Escape, the ✕, or a click on the veil closes it.
-export default function NavLinks({ links }: { links: NavLink[] }) {
-  const path = usePathname()
-  const [open, setOpen] = useState(false)
-  const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href))
+export const isActiveLink = (path: string, href: string) => {
+  const clean = href.split('#')[0] || '/'
+  if (href.includes('#')) return false
+  return clean === '/' ? path === '/' : path.startsWith(clean)
+}
 
-  // Route change = selection made: close the menu. Render-time state adjustment (the
-  // React-sanctioned pattern) rather than an effect — catches back/forward navigation too.
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
+// Desktop navigation (1024px and up): inline Teko links with one 3px signal underline that
+// slides to the active link, and a "More" dropdown for the long tail. Under 1024px the fixed
+// tab bar (TabBar.tsx) takes over and this renders nothing.
+export default function NavLinks({ primary, more }: { primary: NavLink[]; more: NavLink[] }) {
+  const path = usePathname()
+  const rowRef = useRef<HTMLDivElement>(null)
+  const lineRef = useRef<HTMLElement>(null)
+  const [open, setOpen] = useState(false)
+  const moreActive = more.some((l) => isActiveLink(path, l.href))
+
+  // Route change = selection made: close the dropdown (render-time state adjustment).
   const [prevPath, setPrevPath] = useState(path)
   if (path !== prevPath) {
     setPrevPath(path)
     setOpen(false)
   }
 
-  // Escape closes; the page behind must not scroll while the overlay is up.
+  // Move the underline imperatively: no state, so no extra render and no layout thrash.
+  useIsoLayoutEffect(() => {
+    const row = rowRef.current
+    const line = lineRef.current
+    if (!row || !line) return
+    const place = () => {
+      const active = row.querySelector<HTMLElement>('[data-active="true"]')
+      if (!active) {
+        line.style.opacity = '0'
+        return
+      }
+      line.style.opacity = '1'
+      line.style.transform = `translateX(${active.offsetLeft}px) scaleX(${active.offsetWidth / 100})`
+    }
+    place()
+    // Teko loads with display: swap - widths change once it lands.
+    document.fonts?.ready.then(place)
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [path, primary.length, moreActive])
+
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const onDown = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest('[data-more-menu]')) setOpen(false)
     }
     document.addEventListener('keydown', onKey)
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    document.addEventListener('mousedown', onDown)
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prevOverflow
+      document.removeEventListener('mousedown', onDown)
     }
   }, [open])
 
-  return (
-    <div className="flex min-w-0 flex-1 items-center justify-end">
-      <button
-        onClick={() => setOpen(true)}
-        aria-expanded={open}
-        aria-label="Open menu"
-        className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-bd bg-surface px-2.5 text-ink transition hover:border-home"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-          <path d="M4 7h16" />
-          <path d="M4 12h16" />
-          <path d="M4 17h16" />
-        </svg>
-        <span className="hidden text-sm font-semibold sm:inline">Menu</span>
-      </button>
+  const linkCls = (active: boolean) =>
+    `relative whitespace-nowrap pb-[5px] pt-2 font-display text-[18px] font-semibold uppercase leading-none tracking-[0.04em] transition-colors duration-(--dur-fast) ${
+      active ? 'text-ink' : 'text-mut hover:text-ink'
+    }`
 
-      {/* Portal to <body>: the top bar's backdrop-blur makes it the containing block for
-          fixed descendants, which would imprison a fixed overlay inside the 60px bar (the
-          bug where the menu "fit the height of the navbar"). The menu only opens
-          client-side, so the portal never runs during SSR. */}
-      {open &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-40"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setOpen(false)
-            }}
-          >
-            {/* Dimmed veil over the page; clicking it closes. */}
-            <div
-              className="anim-fade absolute inset-0 bg-black/55 backdrop-blur-sm"
-              onClick={() => setOpen(false)}
-              aria-hidden
-            />
-            {/* Full-height drawer anchored to the RIGHT edge, items stacked top-to-bottom. */}
-            <div className="anim-drawer absolute inset-y-0 right-0 flex w-full max-w-[340px] flex-col overflow-y-auto border-l border-bd bg-page px-6 pb-10 shadow-2xl">
-              <div className="flex h-[60px] shrink-0 items-center justify-between">
-                <span className="font-display text-[20px] font-extrabold tracking-tight">
-                  Pitch<span className="text-home">Odds</span>
-                </span>
-                <button
-                  onClick={() => setOpen(false)}
-                  aria-label="Close menu"
-                  className="grid h-9 w-9 place-items-center rounded-lg border border-bd bg-surface text-ink transition hover:border-home"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                    <path d="M6 6l12 12" />
-                    <path d="M18 6L6 18" />
-                  </svg>
-                </button>
+  return (
+    <nav aria-label="Main" className="hidden min-w-0 flex-1 lg:block">
+      <div ref={rowRef} className="relative flex items-center gap-x-5 xl:gap-x-6">
+        {primary.map((l) => {
+          const active = isActiveLink(path, l.href)
+          return (
+            <Link
+              key={l.href}
+              href={l.href}
+              data-active={active}
+              aria-current={active ? 'page' : undefined}
+              className={linkCls(active)}
+            >
+              {l.label}
+            </Link>
+          )
+        })}
+        {more.length > 0 && (
+          <div className="relative" data-more-menu data-active={moreActive}>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-haspopup="menu"
+              onClick={() => setOpen((o) => !o)}
+              className={`${linkCls(moreActive || open)} inline-flex items-center gap-1`}
+            >
+              More
+              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className={open ? 'rotate-180' : ''}>
+                <path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+            </button>
+            {open && (
+              <div
+                role="menu"
+                className="anim-drop anim-stagger-rows absolute left-0 top-[calc(100%+14px)] z-30 w-60 overflow-hidden rounded-md border border-bd bg-surface py-1 shadow-overlay"
+              >
+                {more.map((l, i) => (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    role="menuitem"
+                    onClick={() => setOpen(false)}
+                    style={{ '--i': i } as React.CSSProperties}
+                    className={`flex h-12 items-center border-b border-bd px-4 pt-[0.14em] font-display text-[20px] font-semibold uppercase leading-none tracking-[0.03em] last:border-b-0 hover:bg-bg ${
+                      isActiveLink(path, l.href) ? 'text-signal-ink' : 'text-ink'
+                    }`}
+                  >
+                    {l.label}
+                  </Link>
+                ))}
               </div>
-              <nav className="anim-stagger mt-3 flex flex-col">
-                {links.map((l) => {
-                  const active = isActive(l.href)
-                  return (
-                    <Link
-                      key={l.href}
-                      href={l.href}
-                      aria-current={active ? 'page' : undefined}
-                      onClick={() => setOpen(false)}
-                      className={`border-b border-bd/60 py-3.5 font-display text-[20px] font-bold tracking-tight transition last:border-b-0 ${
-                        active ? 'text-home' : 'text-ink hover:text-home'
-                      }`}
-                    >
-                      {l.label}
-                    </Link>
-                  )
-                })}
-              </nav>
-              <p className="mt-6 text-[12px] text-mut">
-                Statistics &amp; information — never betting advice. 18+.
-              </p>
-            </div>
-          </div>,
-          document.body
+            )}
+          </div>
         )}
-    </div>
+        <i
+          ref={lineRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 h-[3px] w-[100px] origin-left bg-signal opacity-0"
+          style={{ transition: 'transform var(--dur-base) var(--ease-standard), opacity var(--dur-fast) linear' }}
+        />
+      </div>
+    </nav>
   )
 }

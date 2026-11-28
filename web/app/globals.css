@@ -1,71 +1,152 @@
 @import "tailwindcss";
 
-:root[data-theme="dark"] {
-  --page:#070707; --bg:#0f0f0e; --surface:#1b1b19; --bd:#2a2a27;
-  --ink:#f4f4ef; --mut:#9a9a93; --home:#c6f135; --draw:#4f86ff; --away:#ff5a4d;
-  --away-ink:#ff7468; --on-home:#0f0f0e;
+/* ===== TOKENS =====
+   Two themes, one set of role names. Paper (light) is the default; Pit (dark) is on the toggle.
+   Colour always means something: signal = the call / primary action / live, hero = the hero
+   number and Pro, info = bookmaker and market context. */
+:root[data-theme="paper"] {
+  --page:#F3F2EE; --bg:#E9E7E2; --surface:#FFFFFF; --sunken:#DEDCD6; --bd:#D5D2CA;
+  --ink:#0E0E0E; --ink-2:#55544F; --mut:#5F5E59; --faint:#9A9993;
+  --inv:#0E0E0E; --on-inv:#F3F2EE; --inv-mut:#A3A29C;
+  --signal:#FF4B1F; --on-signal:#0E0E0E; --signal-ink:#C9340E;
+  --hero:#FDCD04; --on-hero:#0E0E0E; --info:#04D9FD; --on-info:#0E0E0E;
+  --hit:#15803D; --on-hit:#FFFFFF; --miss:#0E0E0E; --on-miss:#F3F2EE;
+  color-scheme: light;
 }
-:root[data-theme="light"] {
-  --page:#eceae1; --bg:#faf9f4; --surface:#fffffe; --bd:#e0ddd0;
-  --ink:#16160f; --mut:#6f6c62; --home:#b6e418; --draw:#2f6fed; --away:#e23b2e;
-  --away-ink:#cf3023; --on-home:#15180a;
+:root[data-theme="pit"] {
+  --page:#0E0E0E; --bg:#1C1C1B; --surface:#2A2A28; --sunken:#151514; --bd:#2F2F2C;
+  --ink:#F3F2EE; --ink-2:#A3A29C; --mut:#A3A29C; --faint:#6B6A65;
+  --inv:#F3F2EE; --on-inv:#0E0E0E; --inv-mut:#5F5E59;
+  --signal:#FF4B1F; --on-signal:#0E0E0E; --signal-ink:#FF4B1F;
+  --hero:#FDCD04; --on-hero:#0E0E0E; --info:#04D9FD; --on-info:#0E0E0E;
+  --hit:#22C55E; --on-hit:#0E0E0E; --miss:#F3F2EE; --on-miss:#0E0E0E;
+  color-scheme: dark;
+}
+:root {
+  --dur-instant: 80ms; --dur-fast: 140ms; --dur-base: 220ms; --dur-slow: 320ms;
+  --dur-slower: 520ms; --dur-data: 700ms; --dur-live: 1600ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --tabbar-h: 64px;
+  /* Temporary aliases for the pre-redesign role names; removed in the cleanup phase. */
+  --home: var(--signal); --on-home: var(--on-signal);
+  --draw: var(--mut); --away: var(--ink-2); --away-ink: var(--signal-ink);
 }
 
 @theme inline {
   --color-page: var(--page);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
   --color-bd: var(--bd);
   --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
   --color-mut: var(--mut);
+  --color-faint: var(--faint);
+  --color-inv: var(--inv);
+  --color-on-inv: var(--on-inv);
+  --color-inv-mut: var(--inv-mut);
+  --color-signal: var(--signal);
+  --color-on-signal: var(--on-signal);
+  --color-signal-ink: var(--signal-ink);
+  --color-hero: var(--hero);
+  --color-on-hero: var(--on-hero);
+  --color-info: var(--info);
+  --color-on-info: var(--on-info);
+  --color-hit: var(--hit);
+  --color-on-hit: var(--on-hit);
+  --color-miss: var(--miss);
+  --color-on-miss: var(--on-miss);
   --color-home: var(--home);
+  --color-on-home: var(--on-home);
   --color-draw: var(--draw);
   --color-away: var(--away);
   --color-away-ink: var(--away-ink);
-  --color-on-home: var(--on-home);
-  --font-display: var(--font-bricolage);
-  --font-sans: var(--font-space-grotesk);
+  --font-display: var(--font-teko), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --breakpoint-wide: 1440px;
+  --shadow-bar: 0 1px 0 var(--bd);
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.14);
 }
 
-@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* ===== KEYFRAMES ===== */
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes slide-in-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes scale-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes wipe-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes line-up { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes tick-fill { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes live-ring { from { transform: scale(1); opacity: 0.6; } to { transform: scale(1.8); opacity: 0; } }
+@keyframes value-flash { from { background-color: var(--hero); } to { background-color: transparent; } }
+@keyframes digit-roll { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes settle-flip { 0% { transform: scaleY(1); } 50% { transform: scaleY(0); } 100% { transform: scaleY(1); } }
+@keyframes draw-line { from { stroke-dashoffset: var(--len, 1000); } to { stroke-dashoffset: 0; } }
 
-/* Site-wide motion utilities. Everything springs on the same cubic-bezier so the site feels
-   like one material; all of it is disabled together under prefers-reduced-motion. */
-.anim-page { animation: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.anim-rise { animation: rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.anim-fade { animation: fade-in 0.25s ease-out both; }
-.anim-drawer { animation: slide-in-right 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
-/* Staggered children: apply to a container whose direct children should cascade in. */
-.anim-stagger > * { animation: rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.anim-stagger > *:nth-child(1) { animation-delay: 0.03s; }
-.anim-stagger > *:nth-child(2) { animation-delay: 0.06s; }
-.anim-stagger > *:nth-child(3) { animation-delay: 0.09s; }
-.anim-stagger > *:nth-child(4) { animation-delay: 0.12s; }
-.anim-stagger > *:nth-child(5) { animation-delay: 0.15s; }
-.anim-stagger > *:nth-child(6) { animation-delay: 0.18s; }
-.anim-stagger > *:nth-child(7) { animation-delay: 0.21s; }
-.anim-stagger > *:nth-child(8) { animation-delay: 0.24s; }
-.anim-stagger > *:nth-child(n + 9) { animation-delay: 0.27s; }
+/* ===== MOTION UTILITIES =====
+   Quick, firm, mechanical - like a timing screen. Everything here animates transform, opacity
+   or clip-path only, runs once per mount, and is switched off together under reduced motion. */
+.anim-page, .anim-rise { animation: rise var(--dur-slow) var(--ease-out) both; animation-delay: var(--delay, 0ms); }
+.anim-fade { animation: fade-in var(--dur-base) var(--ease-out) both; animation-delay: var(--delay, 0ms); }
+.anim-stagger > * { animation: rise var(--dur-slow) var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 7) * 40ms); }
+.anim-stagger-rows > * { animation: rise var(--dur-slow) var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 7) * 30ms); }
+.anim-scale { animation: scale-in var(--dur-slower) var(--ease-out) both; animation-delay: var(--delay, 60ms); }
+.anim-wipe { animation: wipe-in var(--dur-slower) var(--ease-out) both; animation-delay: var(--delay, 0ms); }
+.anim-lines > span { display: block; overflow: hidden; padding: 0.06em 0 0.02em; }
+.anim-lines > span > span { display: block; animation: line-up 420ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.anim-ticks { animation: tick-fill var(--tick-dur, var(--dur-data)) steps(var(--ticks, 30), end) both; animation-delay: var(--delay, 120ms); }
+.anim-flash { animation: value-flash 740ms var(--ease-out) both; }
+.anim-roll { display: inline-block; animation: digit-roll var(--dur-base) var(--ease-out) both; }
+.anim-pop { animation: pop var(--dur-fast) var(--ease-out) both; animation-delay: var(--delay, 0ms); }
+.anim-settle { animation: settle-flip 280ms var(--ease-standard) both; }
+.anim-sheet { animation: sheet-up var(--dur-slow) var(--ease-out) both; }
+.anim-drop { animation: drop-in var(--dur-base) var(--ease-out) both; }
+.anim-toast { animation: toast-in var(--dur-base) var(--ease-out) both; }
+.anim-draw { stroke-dasharray: var(--len, 1000); animation: draw-line var(--dur-data) var(--ease-out) both; animation-delay: var(--delay, 120ms); }
+/* Skeletons wait 200ms so a fast load never flashes one. */
+.anim-skeleton { animation: fade-in 1ms linear 200ms both; }
+
+.press { transition: transform var(--dur-fast) var(--ease-standard), background-color var(--dur-instant) linear, border-color var(--dur-instant) linear; }
+.press:active { transform: scale(0.97); transition-duration: var(--dur-instant); }
+.arrow { display: inline-block; transition: transform var(--dur-fast) var(--ease-out); }
+.press:active .arrow { transform: translateX(4px); }
+@media (hover: hover) {
+  .lift { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-instant) linear; }
+  .lift:hover { transform: translateY(-2px); background-color: var(--surface); transition-duration: var(--dur-instant); }
+  .press:hover .arrow { transform: translateX(4px); }
+}
+
+[data-reveal="pending"] { opacity: 0; }
+[data-reveal="in"] { animation: rise var(--dur-slow) var(--ease-out) both; animation-delay: var(--delay, 0ms); }
+
+/* Theme switch: colours cross-fade only while the toggle adds this class. */
+html.theme-switching * { transition: background-color var(--dur-slower) var(--ease-standard), color var(--dur-slower) var(--ease-standard), border-color var(--dur-slower) var(--ease-standard) !important; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  [data-reveal="pending"] { opacity: 1; }
+  html { scroll-behavior: auto !important; }
 }
 
-html { background: var(--page); color: var(--ink); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-body { font-family: var(--font-sans), system-ui, sans-serif; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
-/* Must live in the base layer: unlayered rules beat ALL of Tailwind's layered utilities
-   (cascade-layer rules), which silently overrode every text-color utility on anchors —
-   e.g. the Go Pro pill rendered ink instead of text-black in dark mode. */
+/* ===== BASE ===== */
+html { background: var(--page); color: var(--ink); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overscroll-behavior-y: contain; }
+/* Must live in the base layer: unlayered rules beat ALL of Tailwind's layered utilities. */
 @layer base {
   a { color: inherit; text-decoration: none; }
 }
 
-/* Tailwind v4's reset drops the implicit cursor:pointer on buttons. Restore it for every
-   clickable control (native buttons, button/switch roles, labels, selects) — but never for
-   disabled ones, so e.g. the greyed-out pager arrows still read as inert. */
+/* Tailwind v4's reset drops the implicit cursor:pointer on buttons. */
 button:not(:disabled),
 label[for],
 select:not(:disabled),
@@ -80,10 +161,57 @@ select:disabled,
 [aria-disabled="true"] { cursor: not-allowed; }
 
 /* Keyboard-visible focus ring (doesn't show on mouse/touch). */
-:focus-visible { outline: 2px solid var(--home); outline-offset: 2px; border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+
+/* ===== TYPE ROLES =====
+   Teko: headlines, numerals, buttons, chips - always uppercase. Archivo: everything else. */
+@layer components {
+  .t-display, .t-display-xl, .t-display-lg, .t-display-md, .t-display-sm, .t-num-lg, .t-num-md, .t-num-sm, .t-btn {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .t-display-xl { font-weight: 700; font-size: clamp(72px, 9vw, 120px); line-height: 0.85; }
+  .t-display-lg { font-weight: 700; font-size: clamp(56px, 6.2vw, 80px); line-height: 0.88; }
+  .t-display-md { font-weight: 700; font-size: clamp(40px, 4.4vw, 56px); line-height: 0.9; }
+  .t-display-sm { font-weight: 600; font-size: clamp(28px, 2.8vw, 34px); line-height: 0.95; }
+  .t-num-lg { font-weight: 700; font-size: clamp(48px, 5vw, 64px); line-height: 0.85; }
+  .t-num-md { font-weight: 600; font-size: clamp(28px, 2.6vw, 32px); line-height: 0.9; }
+  .t-num-sm { font-weight: 600; font-size: clamp(20px, 1.8vw, 22px); line-height: 1; }
+  .t-btn { font-weight: 600; font-size: 19px; line-height: 1; letter-spacing: 0.04em; }
+  .t-label { font-family: var(--font-sans); font-weight: 600; font-size: 11px; line-height: 1.2; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mut); }
+  .t-team { font-family: var(--font-sans); font-weight: 700; font-size: 15.5px; line-height: 1.25; }
+  .t-body-lg { font-size: 16.5px; line-height: 1.55; }
+  .t-body-sm { font-size: 12.75px; font-weight: 500; line-height: 1.45; }
+  /* The unit after a hero numeral (%, /42): half size, quiet. */
+  .t-unit { font-size: 0.5em; color: var(--faint); margin-left: 0.04em; }
+
+  /* Tick bars: 3px tick, 2px gap. The track takes --sunken; the run takes its tone. */
+  .tick { background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 5px); border-radius: 1px; }
+
+  /* Live dot with its ring. Only ever rendered while a match is in play. */
+  .dot-live { width: 10px; height: 10px; border-radius: 999px; background: var(--signal); position: relative; flex: none; }
+  .dot-live::after { content: ""; position: absolute; inset: 0; border-radius: 999px; background: var(--signal); animation: live-ring var(--dur-live) var(--ease-out) infinite; }
+
+  /* Skeleton block in the final layout, with a sweeping highlight. */
+  .sk { background: var(--sunken); border-radius: 8px; position: relative; overflow: hidden; }
+  .sk::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 70%, transparent), transparent); animation: shimmer 1200ms linear infinite; }
+
+  /* Horizontal scrollers fade out at the trailing edge. */
+  .scroll-fade { mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); scroll-snap-type: x proximity; }
+  .scroll-fade > * { scroll-snap-align: start; }
+
+  /* Shared page column: 1200 max, 16 / 24 / 32 margins. */
+  .wrap { margin-inline: auto; width: 100%; max-width: 1200px; padding-inline: 16px; }
+  @media (min-width: 640px) { .wrap { padding-inline: 24px; } }
+  @media (min-width: 1024px) { .wrap { padding-inline: 32px; } }
+}
+
+/* Room for the fixed tab bar under 1024px. */
+@media (max-width: 1023.98px) {
+  body { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+}
 
 /* Horizontal nav/scroll regions without a visible scrollbar. */
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
