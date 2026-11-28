@@ -18,9 +18,28 @@ _Last updated: 2026-09-08._
 | Cold start | ridge L2 = 3.0 under 100 finished matches | stops a sparse competition producing overconfident numbers |
 | National teams | Elo prior + `PRIOR_L2`; neutral venues pin home advantage to 0 | tournaments have too few matches per team |
 | **League newcomers** | **per-team ridge `NEWCOMER_L2/(1+eff_k)`, `NEWCOMER_L2 = 5.0`** | see 2026-08-22 below |
+| **Market blend** | **each prediction mixed 50/50, in expected-goals space, with the bookmakers' de-vigged consensus when a price exists (`MARKET_BLEND_W = 0.5`)** | see 2026-11-28 below |
 | Debut teams | never skipped: a club with no history gets a league-average rating | see 2026-08-22 below |
 
 ## Changes since the handover
+
+### 2026-11-28 - Market blend adopted (`MARKET_BLEND_W = 0.5`)
+Owner decision, reversing 2026-09-08: the product is now a guide for bettors, so forecast
+accuracy outranks "the numbers are entirely our own". `run_predict` reads the captured odds
+for each upcoming fixture (`consensus_view`: latest snapshot per bookmaker, de-vigged, then
+averaged), inverts them to an expected-goals pair, mixes that 50/50 with the model's pair and
+rebuilds the scoreline matrix with the model's rho (`blend_prediction`). All three markets are
+still sums of one matrix. A fixture with no price ships the pure model; the run log says how
+many were blended and `model_runs.params.market_blend_w` records the weight.
+- **Evidence:** the offline experiment below - RPS 0.2050 model, 0.2006 at w=0.5, 0.1985 market.
+- **Why 0.5 and not the optimiser's ~0.9:** fixed and pre-registered, takes about two thirds of
+  the gain, and keeps the model a real input so one stale or thin snapshot cannot swing a number.
+- **Off switch:** `PITCHODDS_MARKET_BLEND_W=0`.
+- **Known gap:** `run_backtest` (the calibration page) still evaluates the pure model, because
+  historical odds do not exist for every backtested match. The calibration page says so; the
+  live record (`prediction_scores`) measures exactly what was published. Not yet run end to end
+  against the database (unreachable on 2026-11-28) - verify the first pipeline run's log line.
+- Tests: `tests/test_market.py` (consensus, zero-weight identity, one-matrix invariant, env override).
 
 ### 2026-08-22 — League-newcomer guard (`NEWCOMER_L2`)
 Promoted clubs with one match in the data got degenerate maximum-likelihood strengths

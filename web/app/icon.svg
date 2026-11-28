@@ -1,7 +1,12 @@
 <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
   <title>PitchOdds</title>
-  <rect width="32" height="32" rx="7" fill="#0f0f0e"/>
-  <rect x="6" y="16" width="5" height="10" rx="1.5" fill="#ff5a4d"/>
-  <rect x="13.5" y="11.5" width="5" height="14.5" rx="1.5" fill="#4f86ff"/>
-  <rect x="21" y="6.5" width="5" height="19.5" rx="1.5" fill="#c6f135"/>
+  <rect width="32" height="32" rx="7" fill="#FF4B1F"/>
+  <path fill="#0E0E0E" fill-rule="evenodd" d="M10 5h8.2c3.2 0 5.3 2 5.3 5.2v2.1c0 3.2-2.1 5.2-5.3 5.2h-3.4V22H10V5Zm4.8 4.1v4.3h2.3c1 0 1.6-.6 1.6-1.6v-1.1c0-1-.6-1.6-1.6-1.6h-2.3Z"/>
+  <g fill="#0E0E0E">
+    <rect x="7" y="24" width="2.2" height="3.2" rx=".5"/>
+    <rect x="10.6" y="24" width="2.2" height="3.2" rx=".5"/>
+    <rect x="14.2" y="24" width="2.2" height="3.2" rx=".5"/>
+    <rect x="17.8" y="24" width="2.2" height="3.2" rx=".5"/>
+    <rect x="21.4" y="24" width="2.2" height="3.2" rx=".5" opacity=".3"/>
+  </g>
 </svg>

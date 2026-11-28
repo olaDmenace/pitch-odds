@@ -86,7 +86,8 @@ export default async function TrackRecordStrip() {
         {track.n > 0
           ? ` ${track.n.toLocaleString('en-GB')} live prediction${track.n === 1 ? '' : 's'} scored so far.`
           : ''}{' '}
-        We sit near the market, not above it - and we say so.
+        Our numbers blend the model with bookmaker prices, and every call is scored - hits and
+        misses alike.
       </p>
     </Link>
   )

@@ -56,7 +56,7 @@ export default async function FixturesPage() {
   return (
     <div className="wrap pb-16 pt-8 lg:pt-12">
       <Label>
-        {today} · {items.length} match{items.length === 1 ? '' : 'es'} with a call
+        {today} · {items.length} match{items.length === 1 ? '' : 'es'} rated
       </Label>
       <h1 className="t-display-lg anim-lines mt-2">
         <span>
@@ -64,8 +64,8 @@ export default async function FixturesPage() {
         </span>
       </h1>
       <p className="t-body-lg mt-3 max-w-[58ch] text-mut">
-        The model&apos;s read on every upcoming match - who it leans to, how strongly, and every
-        result scored in public afterwards.
+        Every upcoming match rated before you bet: the pick, how strong it is, and how it
+        compares with bookmaker prices. Every result is scored in public afterwards.
       </p>
 
       <LiveNowStrip />

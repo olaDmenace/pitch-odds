@@ -1,36 +1,13 @@
-import { ImageResponse } from 'next/og'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 
-// iOS home-screen icon: the same 1X2 ProbBar mark as the favicon, rendered to PNG (Apple icons
-// must be raster). Generated at build time, no external tooling.
-export const size = { width: 180, height: 180 }
+// iOS home-screen icon: the app mark (ink P over a tick bar, on signal orange). Apple icons
+// must be raster, so this serves the pre-rendered 192px brand PNG that
+// web/scripts/make_brand_icons.py generates - one drawing for web, iOS and Android.
+export const size = { width: 192, height: 192 }
 export const contentType = 'image/png'
 
-export default function AppleIcon() {
-  const bar = (height: number, background: string) => ({
-    width: 32,
-    height,
-    background,
-    borderRadius: 9,
-  })
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: '100%',
-          height: '100%',
-          background: '#0f0f0e',
-          display: 'flex',
-          alignItems: 'flex-end',
-          justifyContent: 'center',
-          gap: 16,
-          padding: '0 0 46px',
-        }}
-      >
-        <div style={bar(58, '#ff5a4d')} />
-        <div style={bar(86, '#4f86ff')} />
-        <div style={bar(118, '#c6f135')} />
-      </div>
-    ),
-    { ...size },
-  )
+export default async function AppleIcon() {
+  const png = await readFile(join(process.cwd(), 'public/brand/icon-192.png'))
+  return new Response(new Uint8Array(png), { headers: { 'Content-Type': contentType } })
 }

@@ -12,6 +12,7 @@ leak-free by construction (the caller guarantees the matches predate the predict
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
@@ -35,6 +36,27 @@ COLD_START_L2 = 3.0
 # observed 2026-08-16) while established teams feel ~nothing. Value chosen by the
 # early-season walk-forward in scripts/experiment_newcomer.py.
 NEWCOMER_L2 = 5.0
+
+# Market blend: each published prediction is mixed, in expected-goals space, with the bookmakers'
+# de-vigged consensus when prices exist for the fixture (model/market.py). Evidence:
+# scripts/experiment_offline_market.py, 2,895 out-of-sample matches - RPS 0.2050 model,
+# 0.2006 at w=0.5, 0.1985 pure market, every weight significant. 0.5 is a FIXED, pre-registered
+# weight (nothing fitted): it takes about two thirds of the available gain while keeping the
+# model a real input, so a stale or thin odds snapshot cannot swing a number on its own.
+# A fixture with no captured price ships the pure model. PITCHODDS_MARKET_BLEND_W overrides
+# (0 switches the blend off) without a code change.
+MARKET_BLEND_W = 0.5
+
+
+def market_blend_w() -> float:
+    raw = os.getenv("PITCHODDS_MARKET_BLEND_W")
+    if raw is None or raw.strip() == "":
+        return MARKET_BLEND_W
+    try:
+        return min(1.0, max(0.0, float(raw)))
+    except ValueError:
+        return MARKET_BLEND_W
+
 
 # Per-competition recency decay, chosen by the pre-registered walk-forward experiment
 # (scripts/experiment_xi.py -> data/xi_weights.json). Competitions absent from the file keep

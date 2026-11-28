@@ -16,19 +16,19 @@ const FREE = [
 ]
 
 const PRO = [
-  'Today’s slips before kickoff - every tier, honestly priced',
-  'The Call of the Day - our single strongest call, the tier that lands most days',
+  'Today’s slips before kickoff - every tier, with its real chance of landing',
+  'The Call of the Day - our single strongest pick, the tier that lands most days',
   'The Banker - two strong legs, still above a coin flip',
   '3x and 5x accumulators - fewer wins, bigger returns, your choice',
   'Live win probabilities that re-adjust with the score, in play',
   'The full scoreline board - top eight scores + probability heatmap',
-  'Model vs Market - our numbers beside the de-vigged market consensus',
+  'Model vs Market - where our numbers and the bookmakers disagree, match by match',
   'Bookmaker odds snapshots for context',
   'Kickoff alerts for the teams you follow',
 ]
 
-// The free/Pro split, stated plainly. The predictions themselves stay free, so this sells the
-// analyst's desk, not access to "the good picks". Prices come from the plans table, so what
+// The free/Pro split, stated plainly: every match's probabilities stay free; Pro is the
+// daily desk (pending picks and slips, live numbers, prices). Prices come from the plans table, so what
 // the admin sets is what everyone sees (ISR: live within the 30-minute window, or instantly
 // after a pipeline deploy-hook rebuild).
 export default async function TierComparison() {
@@ -48,12 +48,12 @@ export default async function TierComparison() {
       <Reveal>
         <Label>Pricing</Label>
         <h2 className="t-display-md mt-2">
-          Free for everyone. <span className="text-signal">Pro</span> for the obsessed.
+          Free to follow. <span className="text-signal">Pro</span> to bet sharper.
         </h2>
         <p className="t-body-lg mt-3 max-w-[62ch] text-mut">
-          The predictions, the reasoning and the track record are free - that&apos;s the point of
-          the product. Pro adds the full analyst&apos;s desk on top. There are no &quot;better
-          picks&quot; behind the paywall, because we don&apos;t sell picks.
+          Every match&apos;s probabilities, the reasoning and the full record are free. Pro is
+          the daily desk: the strongest pick of the day before kickoff, the Banker, the slips,
+          and bookmaker prices beside our numbers. No pick is ever hidden after it settles.
         </p>
       </Reveal>
       <div className="mt-6 grid gap-3 md:grid-cols-2">

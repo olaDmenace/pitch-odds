@@ -2,17 +2,18 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'PitchOdds — calibrated football predictions',
+    name: 'PitchOdds - football predictions, rated and scored',
     short_name: 'PitchOdds',
     description:
-      'Calibrated pre-match football probabilities with shown reasoning and an honest, public track record.',
+      'Every match rated by a statistical model and checked against bookmaker prices. Strongest picks first, every result scored in public.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#0f0f0e',
-    theme_color: '#0f0f0e',
+    background_color: '#F3F2EE',
+    theme_color: '#F3F2EE',
     icons: [
       { src: '/icon.svg', type: 'image/svg+xml', sizes: 'any' },
-      { src: '/apple-icon', type: 'image/png', sizes: '180x180' },
+      { src: '/brand/icon-192.png', type: 'image/png', sizes: '192x192', purpose: 'any' },
+      { src: '/brand/icon-512.png', type: 'image/png', sizes: '512x512', purpose: 'maskable' },
     ],
   }
 }

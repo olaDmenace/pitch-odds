@@ -12,12 +12,14 @@ De-vigging uses the standard multiplicative method: implied = (1/odds) / sum(1/o
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 from scipy.optimize import minimize
 
-from .dixon_coles import derive_markets, score_matrix
+from .dixon_coles import Prediction, derive_markets, score_matrix
 
 # Inversion searches log-lambda in a generous but sane box (goals/side between ~0.15 and ~4.5).
 _LOG_L_BOUNDS = ((-1.9, 1.5), (-1.9, 1.5))
@@ -85,3 +87,53 @@ def blend_lambdas(
 ) -> tuple[float, float]:
     """lambda-space blend: w=0 is pure model, w=1 is pure market."""
     return (1 - w) * model_lh + w * market_lh, (1 - w) * model_la + w * market_la
+
+
+def consensus_view(rows: Iterable[Mapping[str, Any]]) -> MarketView | None:
+    """The market's read of one fixture from raw ``odds`` rows (any bookmakers, any capture
+    times): the latest snapshot per (bookmaker, market), each de-vigged on its own, then
+    averaged. De-vig before averaging so one high-margin book cannot drag the consensus.
+    Returns None when no usable 1X2 price exists - the caller then ships the pure model."""
+    latest: dict[tuple[str, str], Mapping[str, Any]] = {}
+    for r in rows:
+        key = (str(r.get("bookmaker")), str(r.get("market")))
+        if key not in latest or str(r.get("captured_at")) > str(latest[key].get("captured_at")):
+            latest[key] = r
+    x12: list[tuple[float, ...]] = []
+    overs: list[float] = []
+    for (_, market), r in latest.items():
+        try:
+            if market == "1x2":
+                x12.append(devig(r["home"], r["draw"], r["away"]))
+            elif market == "ou25":
+                overs.append(devig(r["over"], r["under"])[0])
+        except (KeyError, TypeError, ValueError):
+            continue  # a half-priced or malformed row is ignored, never guessed at
+    if not x12:
+        return None
+    ph, pd_, pa = (float(np.mean([v[i] for v in x12])) for i in range(3))
+    return MarketView(ph, pd_, pa, float(np.mean(overs)) if overs else None)
+
+
+def blend_prediction(
+    pred: Prediction, view: MarketView, w: float, rho: float, max_goals: int = 10
+) -> Prediction:
+    """Blend a model prediction toward the market and rebuild EVERYTHING from one matrix.
+
+    The market's prices are inverted to the expected-goals pair that reproduces them, the two
+    lambda pairs are mixed (w=0 pure model, w=1 pure market) and the scoreline matrix is rebuilt
+    with the model's own rho - so 1X2, Over/Under and BTTS still come from summing cells of a
+    single matrix, never from splicing bookmaker numbers onto ours."""
+    if w <= 0.0:
+        return pred
+    market_lh, market_la = implied_lambdas(view, max_goals)
+    lam, mu = blend_lambdas(pred.lambda_home, pred.lambda_away, market_lh, market_la, min(w, 1.0))
+    matrix = score_matrix(lam, mu, rho, max_goals)
+    return Prediction(
+        home_team_id=pred.home_team_id,
+        away_team_id=pred.away_team_id,
+        lambda_home=lam,
+        lambda_away=mu,
+        score_matrix=matrix,
+        markets=derive_markets(matrix),
+    )

@@ -26,8 +26,9 @@ from pitchodds.model.dixon_coles import (
     DixonColesModel,
     MatchResult,
 )
+from pitchodds.model.market import blend_prediction, consensus_view
 from pitchodds.model.national_prior import load_ratings
-from pitchodds.model.shipconfig import fit_kwargs
+from pitchodds.model.shipconfig import fit_kwargs, market_blend_w
 from pitchodds.model.xg_blend import XgBlendModel
 
 # External national-team strength prior (World Football Elo). Empty for league teams, so building
@@ -83,6 +84,30 @@ def _fetch_matches(db: Client, competition_id: int, statuses: tuple[str, ...]) -
         start += _PAGE
 
 
+def _fetch_odds(db: Client, match_ids: list[int]) -> dict[int, list[dict]]:
+    """Captured bookmaker prices for the given fixtures, grouped by match. Best-effort: odds
+    are an input that sharpens a prediction, never a reason to fail the run - on any error the
+    affected fixtures simply ship the pure model."""
+    by_match: dict[int, list[dict]] = {}
+    for i in range(0, len(match_ids), 50):
+        try:
+            rows = (
+                db.table("odds")
+                .select("match_id, bookmaker, market, captured_at, home, draw, away, over, under")
+                .in_("match_id", match_ids[i : i + 50])
+                .order("captured_at", desc=True)
+                .limit(5000)
+                .execute()
+                .data
+            )
+        except Exception:  # noqa: BLE001 - see docstring
+            logger.warning("Odds fetch failed for a batch; those fixtures ship the pure model")
+            continue
+        for r in rows:
+            by_match.setdefault(r["match_id"], []).append(r)
+    return by_match
+
+
 def _prediction_row(match_id: int, model_run_id: int, pred) -> dict:
     mk = pred.markets
     return {
@@ -136,6 +161,7 @@ def predict_competition(
     # calibration gate so the backtest provably evaluates the model that ships from here.
     kwargs = fit_kwargs(competition_id, results, _RATINGS)
     neutral = kwargs["neutral"]
+    blend_market_w = market_blend_w()
 
     if blend_w > 0.0:
         n_xg = sum(1 for r in results if r.xg_home is not None)
@@ -171,7 +197,9 @@ def predict_competition(
             {
                 "competition_id": competition_id,
                 "model_version": MODEL_VERSION,
-                "params": model.to_params(),
+                # market_blend_w records what shipped: which fixtures were blended depends on
+                # which had a captured price at run time (logged below).
+                "params": {**model.to_params(), "market_blend_w": blend_market_w},
                 "n_matches": len(results),
             }
         )
@@ -181,7 +209,8 @@ def predict_competition(
     model_run_id = run["id"]
 
     upcoming = _fetch_matches(db, competition_id, UPCOMING_STATUSES)
-    rows, debuts = [], 0
+    odds = _fetch_odds(db, [m["id"] for m in upcoming]) if blend_market_w > 0.0 else {}
+    rows, debuts, blended = [], 0, 0
     for m in upcoming:
         # Unknown teams (promoted clubs before their first finished match here) predict via
         # the league-average debut fallback rather than being skipped — a skipped match is
@@ -189,16 +218,23 @@ def predict_competition(
         if not (model.knows_team(m["home_team_id"]) and model.knows_team(m["away_team_id"])):
             debuts += 1
         pred = model.predict(m["home_team_id"], m["away_team_id"], neutral=neutral)
+        view = consensus_view(odds.get(m["id"], []))
+        if view is not None:
+            pred = blend_prediction(pred, view, blend_market_w, model.rho, model.max_goals)
+            blended += 1
         rows.append(_prediction_row(m["id"], model_run_id, pred))
 
     upsert(db, "predictions", rows, on_conflict="match_id,model_run_id")
     logger.info(
-        "Competition %d: fit %d matches (run %d); wrote %d predictions (%d with debut teams)",
+        "Competition %d: fit %d matches (run %d); wrote %d predictions (%d with debut teams;"
+        " %d blended with market prices at w=%.2f)",
         competition_id,
         len(results),
         model_run_id,
         len(rows),
         debuts,
+        blended,
+        blend_market_w,
     )
 
 

@@ -1,10 +1,11 @@
 @import "tailwindcss";
 
 /* ===== TOKENS =====
-   Two themes, one set of role names. Paper (light) is the default; Pit (dark) is on the toggle.
+   Two themes, one set of role names. Matchday (light) is the default; Floodlit (dark) is on
+   the toggle.
    Colour always means something: signal = the call / primary action / live, hero = the hero
    number and Pro, info = bookmaker and market context. */
-:root[data-theme="paper"] {
+:root[data-theme="matchday"] {
   --page:#F3F2EE; --bg:#E9E7E2; --surface:#FFFFFF; --sunken:#DEDCD6; --bd:#D5D2CA;
   --ink:#0E0E0E; --ink-2:#55544F; --mut:#5F5E59; --faint:#9A9993;
   --inv:#0E0E0E; --on-inv:#F3F2EE; --inv-mut:#A3A29C;
@@ -13,7 +14,7 @@
   --hit:#15803D; --on-hit:#FFFFFF; --miss:#0E0E0E; --on-miss:#F3F2EE;
   color-scheme: light;
 }
-:root[data-theme="pit"] {
+:root[data-theme="floodlit"] {
   --page:#0E0E0E; --bg:#1C1C1B; --surface:#2A2A28; --sunken:#151514; --bd:#2F2F2C;
   --ink:#F3F2EE; --ink-2:#A3A29C; --mut:#A3A29C; --faint:#6B6A65;
   --inv:#F3F2EE; --on-inv:#0E0E0E; --inv-mut:#5F5E59;

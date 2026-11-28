@@ -19,7 +19,7 @@ const archivo = Archivo({
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitchodds.app'
 const DESCRIPTION =
-  'Calibrated pre-match football probabilities with shown reasoning and an honest, public track record. Not a claim to beat the bookmakers.'
+  'Football predictions for bettors: every match rated by a statistical model and checked against bookmaker prices, the strongest picks first, and every result scored in public. 18+.'
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -34,7 +34,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'PitchOdds — calibrated football predictions',
+    default: 'PitchOdds - football predictions, rated and scored',
     template: '%s · PitchOdds',
   },
   description: DESCRIPTION,
@@ -45,22 +45,22 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     siteName: 'PitchOdds',
-    title: 'PitchOdds — calibrated football predictions',
+    title: 'PitchOdds - football predictions, rated and scored',
     description: DESCRIPTION,
     url: SITE_URL,
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'PitchOdds — calibrated football predictions',
+    title: 'PitchOdds - football predictions, rated and scored',
     description: DESCRIPTION,
   },
 }
 
-// Paper is the default; a first visit follows prefers-color-scheme; the cookie wins after
-// that (legacy 'light' / 'dark' cookies map to paper / pit).
+// Matchday (light) is the default; a first visit follows prefers-color-scheme; the cookie
+// wins after that. Older cookie values (light / dark / paper / pit) map onto the two themes.
 // Set the theme from the cookie before first paint (no flash), without forcing the whole
 // app to render dynamically — so pages stay ISR-cacheable instead of refetching every visit.
-const themeScript = `try{var m=document.cookie.match(/(?:^|; )theme=(paper|pit|light|dark)/),t=m?m[1]:(matchMedia('(prefers-color-scheme: dark)').matches?'pit':'paper');document.documentElement.dataset.theme=t==='dark'?'pit':t==='light'?'paper':t}catch(e){}`
+const themeScript = `try{var m=document.cookie.match(/(?:^|; )theme=(matchday|floodlit|paper|pit|light|dark)/),t=m?m[1]:(matchMedia('(prefers-color-scheme: dark)').matches?'floodlit':'matchday');document.documentElement.dataset.theme=(t==='dark'||t==='pit'||t==='floodlit')?'floodlit':'matchday'}catch(e){}`
 
 // Brand entity for Google: ties the name "PitchOdds" to this domain (the main lever for
 // ranking on the brand term itself) and links the profiles that corroborate it.
@@ -89,7 +89,7 @@ const orgJsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="paper" suppressHydrationWarning className={`${teko.variable} ${archivo.variable}`}>
+    <html lang="en" data-theme="matchday" suppressHydrationWarning className={`${teko.variable} ${archivo.variable}`}>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script

@@ -49,6 +49,12 @@ export default async function CalibrationPage() {
         peeking at the future). For each predicted-probability bucket, how often did it actually
         happen? Points on the dashed line are perfectly calibrated.
       </p>
+      <p className="mt-3 max-w-[60ch] border-l-[3px] border-info pl-3 text-[13.5px] leading-relaxed text-mut">
+        What we publish today blends this model with bookmaker prices, half and half, wherever a
+        price exists for the match - on 2,895 test matches that blend forecast better than the
+        model alone. The backtest on this page measures the model on its own; the live record on
+        the Results page measures exactly what was published.
+      </p>
 
       {rows.length === 0 ? (
         <p className="mt-8 text-mut">Calibration data is being computed. Check back shortly.</p>

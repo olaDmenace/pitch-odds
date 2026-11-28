@@ -359,7 +359,7 @@ function Card({ f, comp, index }: { f: FixtureVM; comp?: CompVM; index: number }
       <div className="mt-4 flex items-end gap-4">
         <div className="shrink-0">
           <div className="t-label">
-            {tight ? 'Too close to call' : f.leanKind === 'draw' ? 'Leans draw' : 'Leans'}
+            {tight ? 'Too close to call' : f.leanKind === 'draw' ? 'Pick: draw' : 'Pick'}
           </div>
           <Numeral
             value={pctInt(f.leanP)}

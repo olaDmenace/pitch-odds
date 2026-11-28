@@ -8,7 +8,7 @@ import TickBar from './ui/TickBar'
 import TeamLogo from './TeamLogo'
 import LocalTime from './LocalTime'
 
-// The model's strongest call on the upcoming slate: the one hero block on the page. It only
+// The strongest pick on the upcoming slate: the one hero block on the page. It only
 // ever shows a real, free-to-read number - never a blurred or locked one.
 export function pickHeroCall(items: FixtureVM[]): FixtureVM | null {
   const calls = items.filter((f) => f.leanKind === 'team' && !f.lowConf)
@@ -20,12 +20,12 @@ export default function HeroCall({ f, competition }: { f: FixtureVM; competition
   const leanIsHome = f.leanName === f.home
   return (
     <section
-      aria-label="Strongest call"
+      aria-label="Strongest pick"
       className="anim-scale rounded-lg bg-hero p-5 text-on-hero sm:p-6 lg:p-8"
       style={{ '--delay': '100ms' } as React.CSSProperties}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <Label className="text-on-hero!">Strongest call on the slate</Label>
+        <Label className="text-on-hero!">Strongest pick on the slate</Label>
         <Label className="text-on-hero/70!">
           {competition} · <LocalTime iso={f.iso} />
         </Label>
