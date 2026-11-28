@@ -15,7 +15,7 @@ const { width } = Dimensions.get('window')
 const SLIDES: { title: string; lines: string[]; body: string; band: Tone }[] = [
   { title: 'Calibrated probabilities', lines: ['Calibrated', 'probabilities'], band: 'signal', body: 'Every match, three markets — from one statistical model. When we say 60%, it happens about 60% of the time.' },
   { title: 'An honest track record', lines: ['An honest', 'track record'], band: 'hero', body: 'Every prediction is scored publicly — hits and misses. No cherry-picking, ever.' },
-  { title: 'Model vs Market', lines: ['Model', 'vs Market'], band: 'info', body: 'See where our numbers differ from the bookmakers’ — as context, never as tips.' },
+  { title: 'Model vs Market', lines: ['Model', 'vs Market'], band: 'info', body: 'See where our numbers differ from the bookmakers’ prices before you decide.' },
   { title: 'Never miss kickoff', lines: ['Never miss', 'kickoff'], band: 'inv', body: 'Follow your teams for alerts and a daily digest of the day’s predictions.' },
 ]
 

@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { FlatList, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
+import { ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
-import * as Haptics from 'expo-haptics'
-import FixtureCard from '../../components/FixtureCard'
+import { FixtureRow } from '../../components/FixtureCard'
 import {
   Block,
   Button,
@@ -15,6 +14,7 @@ import {
   LiveDot,
   Numeral,
   PressScale,
+  PullRefreshList,
   Rise,
   ScaleIn,
   ScreenHeader,
@@ -24,7 +24,7 @@ import {
 import { getFixturesFeed, type Fixture, type NextFixture } from '../../lib/api'
 import { lean1x2 } from '../../lib/lean'
 import { liveNow, type LiveNowItem } from '../../lib/live'
-import { seq, stagger } from '../../lib/motion'
+import { seq } from '../../lib/motion'
 import { radius, size, space, themed, tick, type as typo, useTheme } from '../../lib/theme'
 
 // Native fixtures: league chips filter, staggered entrances, pull-to-refresh, tap -> detail.
@@ -36,7 +36,6 @@ export default function Fixtures() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [league, setLeague] = useState<number | 'all'>('all')
   const [query, setQuery] = useState('')
-  const [refreshing, setRefreshing] = useState(false)
   const router = useRouter()
 
   const load = useCallback(async () => {
@@ -83,7 +82,7 @@ export default function Fixtures() {
     )
   }, [fixtures, league, query])
 
-  // The screen's one hero block: the fixture the model is most confident about. Presentation
+  // The screen's one hero block: the model's strongest pick. Presentation
   // of data already on screen; hidden while a filter or search narrows the list.
   const hero = useMemo(() => {
     if (league !== 'all' || query.trim() || !fixtures?.length) return null
@@ -95,27 +94,14 @@ export default function Fixtures() {
 
   return (
     <SafeAreaView style={s.root} edges={['top']}>
-      <FlatList
+      <PullRefreshList
         data={shown}
+        onRefresh={load}
         // The league is part of the row key, so a filter change remounts the rows and the new
         // grid plays its entrance (the header, search and chip scroller stay put).
         keyExtractor={(f) => `${league}-${f.matchId}`}
         contentContainerStyle={s.list}
         keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={T.signal}
-            colors={[T.signal]}
-            progressBackgroundColor={T.surface}
-            onRefresh={async () => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-              setRefreshing(true)
-              await load()
-              setRefreshing(false)
-            }}
-          />
-        }
         ListHeaderComponent={
           <View style={s.head}>
             <ScreenHeader
@@ -185,13 +171,7 @@ export default function Fixtures() {
             />
           )
         }
-        renderItem={({ item, index }) => (
-          <Rise index={index}>
-            <PressScale onPress={() => router.push(`/match/${item.matchId}`)}>
-              <FixtureCard f={item} delay={index < 8 ? stagger(index) : 0} />
-            </PressScale>
-          </Rise>
-        )}
+        renderItem={({ item, index }) => <FixtureRow f={item} index={index} />}
       />
     </SafeAreaView>
   )
@@ -209,7 +189,7 @@ function HeroCall({ f, onOpen }: { f: Fixture; onOpen: () => void }) {
   return (
     <ScaleIn>
       <Block tone="hero" r="lg">
-        <Label color={c.mut}>Most confident call</Label>
+        <Label color={c.mut}>Strongest pick</Label>
         <Text style={[s.heroTeams, { color: c.fg }]} numberOfLines={2}>
           {f.home} vs {f.away}
         </Text>

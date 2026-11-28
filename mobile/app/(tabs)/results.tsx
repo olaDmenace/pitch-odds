@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
-import { FlatList, RefreshControl, Text, View } from 'react-native'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import * as Haptics from 'expo-haptics'
 import {
   Block,
   Button,
@@ -11,6 +10,7 @@ import {
   EmptyState,
   Label,
   Numeral,
+  PullRefreshList,
   Rise,
   ScaleIn,
   ScreenHeader,
@@ -39,12 +39,13 @@ type Row = {
   awayCrest: string | null
 }
 
+type Item = { kind: 'day'; key: string; label: string } | { kind: 'row'; r: Row }
+
 export default function Results() {
   const s = useStyles()
   const T = useTheme()
   const [rows, setRows] = useState<Row[] | null>(null)
   const [hitRate, setHitRate] = useState<number | null>(null)
-  const [refreshing, setRefreshing] = useState(false)
   const [limit, setLimit] = useState(30)
 
   const load = useCallback(async () => {
@@ -99,26 +100,34 @@ export default function Results() {
     load()
   }, [load])
 
+  // Grouped by day: one flat list with a header row before each day's results, so every row
+  // (header or card) keeps its place in the entrance stagger.
+  const items = useMemo(() => {
+    const out: Item[] = []
+    let last = ''
+    for (const r of rows ?? []) {
+      const d = new Date(r.utc_date)
+      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` // local day
+      if (key !== last) {
+        last = key
+        out.push({
+          kind: 'day',
+          key,
+          label: d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }),
+        })
+      }
+      out.push({ kind: 'row', r })
+    }
+    return out
+  }, [rows])
+
   return (
     <SafeAreaView style={s.root} edges={['top']}>
-      <FlatList
-        data={rows ?? []}
-        keyExtractor={(r) => String(r.match_id)}
+      <PullRefreshList
+        data={items}
+        onRefresh={load}
+        keyExtractor={(it) => (it.kind === 'day' ? `day-${it.key}` : String(it.r.match_id))}
         contentContainerStyle={s.list}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={T.signal}
-            colors={[T.signal]}
-            progressBackgroundColor={T.surface}
-            onRefresh={async () => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-              setRefreshing(true)
-              await load()
-              setRefreshing(false)
-            }}
-          />
-        }
         ListHeaderComponent={
           <View style={s.head}>
             <ScreenHeader title={['Results']} sub="Every prediction scored — hits and misses alike" />
@@ -135,7 +144,7 @@ export default function Results() {
         }
         renderItem={({ item, index }) => (
           <Rise index={index}>
-            <ResultCard r={item} />
+            {item.kind === 'day' ? <Label style={s.day}>{item.label}</Label> : <ResultCard r={item.r} />}
           </Rise>
         )}
         ListFooterComponent={
@@ -240,6 +249,7 @@ const useStyles = themed((T) => ({
   root: { flex: 1, backgroundColor: T.page },
   list: { padding: space[4], gap: space[3] },
   head: { gap: space[3], paddingTop: space[2] },
+  day: { marginTop: space[3] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: tick.gap },
   gridTick: { width: tick.w * 2, height: tick.md },
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },

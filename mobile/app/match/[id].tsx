@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated'
 import {
   Block,
   Chip,
@@ -19,12 +20,14 @@ import {
   Skeleton,
   TickBar,
 } from '../../components/ui'
-import { getMatch, type MatchDetail } from '../../lib/api'
+import { getMatch, type Fixture, type MatchDetail } from '../../lib/api'
+import { pickOf, type Pick } from '../../lib/lean'
 import { followedTeams, toggleFollow } from '../../lib/push'
 import { getMatchOdds, getTopScores, isProUser, marketView, type BookOdds, type Scoreline } from '../../lib/pro'
 import { liveForMatch, type LiveProbs, type LiveState } from '../../lib/live'
-import { seq, stagger } from '../../lib/motion'
+import { seq, spring, stagger } from '../../lib/motion'
 import { font, radius, size, space, themed, tick, type as typo, useTheme } from '../../lib/theme'
+import { takeMatchSource, type MatchSource, type Rect } from '../../lib/transition'
 
 // Native match detail: animated probability bars, goals markets, most-likely scores, the
 // model's own explanation, and bookmaker odds as context. No purchase surface (Netflix model).
@@ -34,6 +37,13 @@ export default function Match() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [m, setM] = useState<MatchDetail | null | undefined>(undefined)
   const router = useRouter()
+  const reduce = useReducedMotion()
+  // If a fixture card opened this route it left its window rect and the data it was showing.
+  // Read once. Deep links, notifications and reduced motion get the normal enter.
+  const [source] = useState<MatchSource | null>(() => {
+    const src = takeMatchSource(Number(id))
+    return reduce ? null : src
+  })
 
   useEffect(() => {
     getMatch(Number(id)).then(setM)
@@ -46,10 +56,23 @@ export default function Match() {
           <Ionicons name="chevron-back" size={size.tabIcon} color={T.mut} />
           <Text style={s.backText}>Fixtures</Text>
         </PressScale>
+        {/* With a source card the header is on screen from the first frame, built from the
+            card's own data, and stays the same element when the full match arrives. */}
+        {source ? (
+          m !== null && (
+            <FlyIn from={source.rect}>
+              <Header f={m ?? source.fixture} pick={source.pick} />
+            </FlyIn>
+          )
+        ) : m ? (
+          <Rise>
+            <Header f={m} pick={pickOf(m)} />
+          </Rise>
+        ) : null}
         {m === undefined && (
           <View accessible accessibilityLabel="Loading…" style={s.stack}>
-            <Skeleton width="40%" height={12} />
-            <Skeleton width="80%" height={56} />
+            {!source && <Skeleton width="40%" height={12} />}
+            {!source && <Skeleton width="80%" height={56} />}
             <Skeleton height={120} />
             <Skeleton height={160} />
           </View>
@@ -61,11 +84,96 @@ export default function Match() {
   )
 }
 
+// Card-to-match: the header starts exactly over the card that was pressed (translate plus a
+// uniform scale from the top-left corner) and settles into its own place on a spring. Its
+// crests and numeral are there from the first frame, so they read as the card's, carried
+// over, while the rest of the screen rises in underneath. Transform only.
+function FlyIn({ from, children }: { from: Rect; children: ReactNode }) {
+  const box = useRef<View>(null)
+  const started = useRef(false)
+  const dx = useSharedValue(0)
+  const dy = useSharedValue(0)
+  const sc = useSharedValue(1)
+  // Hidden for the single frame before the destination rect is known.
+  const shown = useSharedValue(0)
+  const style = useAnimatedStyle(() => ({
+    opacity: shown.value,
+    transform: [{ translateX: dx.value }, { translateY: dy.value }, { scale: sc.value }],
+  }))
+  const onLayout = () => {
+    if (started.current) return
+    started.current = true
+    const node = box.current
+    if (!node) {
+      shown.value = 1
+      return
+    }
+    node.measureInWindow((x, y, width) => {
+      if (width > 0) {
+        dx.value = from.x - x
+        dy.value = from.y - y
+        sc.value = from.width / width
+        dx.value = withSpring(0, spring.settle)
+        dy.value = withSpring(0, spring.settle)
+        sc.value = withSpring(1, spring.settle)
+      }
+      shown.value = 1
+    })
+  }
+  return (
+    <View ref={box} collapsable={false} onLayout={onLayout}>
+      <Animated.View style={[{ transformOrigin: 'top left' }, style]}>{children}</Animated.View>
+    </View>
+  )
+}
+
+// Match header: competition, the two teams with crests, the pick numeral, kickoff. Fed by a
+// fixture card's data during the transition and by the full match once it loads.
+function Header({ f, pick }: { f: Fixture; pick: Pick }) {
+  const s = useStyles()
+  const T = useTheme()
+  const when = new Date(f.utcDate)
+  return (
+    <View style={s.header}>
+      <Label>{f.competition ?? ''}</Label>
+      <View style={s.headRow}>
+        <View style={s.headTeams}>
+          <View style={s.teamLine}>
+            <Crest uri={f.homeCrest} large />
+            <Text style={s.teams} numberOfLines={2}>
+              {f.home}
+            </Text>
+          </View>
+          <View style={s.teamLine}>
+            <Crest uri={f.awayCrest} large />
+            <Text style={s.teams} numberOfLines={2}>
+              <Text style={s.vs}>vs </Text>
+              {f.away}
+            </Text>
+          </View>
+        </View>
+        <Numeral
+          value={Math.round(pick.p * 100)}
+          unit="%"
+          size="display"
+          color={pick.side === null ? T.ink : T.signal}
+          label={`${pick.label} ${Math.round(pick.p * 100)}%`}
+        />
+      </View>
+      <Label numberOfLines={1}>{pick.label}</Label>
+      <Text style={s.when}>
+        {when.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+        {' · '}
+        {when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+      </Text>
+    </View>
+  )
+}
+
 function Detail({ m }: { m: MatchDetail }) {
   const s = useStyles()
   const T = useTheme()
   const p = m.probabilities
-  const when = new Date(m.utcDate)
   const [follows, setFollows] = useState<Set<number>>(new Set())
   const [pro, setPro] = useState(false)
   const [odds, setOdds] = useState<BookOdds[]>([])
@@ -113,39 +221,18 @@ function Detail({ m }: { m: MatchDetail }) {
   const overLeans = m.markets.over2_5 >= m.markets.under2_5
   return (
     <>
-      <Rise>
-        <View style={s.header}>
-          <Label>{m.competition ?? ''}</Label>
-          <View style={s.teamLine}>
-            <Crest uri={m.homeCrest} large />
-            <Text style={s.teams} numberOfLines={2}>
-              {m.home}
-            </Text>
-          </View>
-          <View style={s.teamLine}>
-            <Crest uri={m.awayCrest} large />
-            <Text style={s.teams} numberOfLines={2}>
-              <Text style={s.vs}>vs </Text>
-              {m.away}
-            </Text>
-          </View>
-          <Text style={s.when}>
-            {when.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
-            {' · '}
-            {when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-          </Text>
-          <View style={s.followRow}>
-            <FollowPill
-              label={m.home ?? 'Home'}
-              active={m.homeId != null && follows.has(m.homeId)}
-              onPress={() => follow(m.homeId)}
-            />
-            <FollowPill
-              label={m.away ?? 'Away'}
-              active={m.awayId != null && follows.has(m.awayId)}
-              onPress={() => follow(m.awayId)}
-            />
-          </View>
+      <Rise delay={seq.block}>
+        <View style={s.followRow}>
+          <FollowPill
+            label={m.home ?? 'Home'}
+            active={m.homeId != null && follows.has(m.homeId)}
+            onPress={() => follow(m.homeId)}
+          />
+          <FollowPill
+            label={m.away ?? 'Away'}
+            active={m.awayId != null && follows.has(m.awayId)}
+            onPress={() => follow(m.awayId)}
+          />
         </View>
       </Rise>
 
@@ -469,11 +556,13 @@ const useStyles = themed((T) => ({
   back: { flexDirection: 'row', alignItems: 'center', gap: space[1], height: size.hit },
   backText: { ...typo.button, color: T.mut, paddingTop: 2 },
   header: { gap: space[2] },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  headTeams: { flex: 1, gap: space[2] },
   teamLine: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   teams: { ...typo.displaySm, color: T.ink, flexShrink: 1 },
   vs: { color: T.faint },
   when: { ...typo.body, color: T.mut },
-  followRow: { flexDirection: 'row', gap: space[2], marginTop: space[2] },
+  followRow: { flexDirection: 'row', gap: space[2] },
   followMax: { maxWidth: 170 },
   // Live: the block carries a 3px signal rule; the dot and label say the rest.
   liveBlock: { borderLeftWidth: size.rule, borderLeftColor: T.signal },

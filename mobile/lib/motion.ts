@@ -51,7 +51,7 @@ export const seq = {
 } as const
 
 /** Distances and scales used by the reveals. */
-export const move = { rise: 12, roll: 8, pressScale: 0.97, heroScale: 0.98, ringScale: 0.8, ringOpacity: 0.6 } as const
+export const move = { rise: 12, roll: 8, pressScale: 0.97, heroScale: 0.98, ringScale: 0.8, ringOpacity: 0.6, pullTrigger: 72, pullHold: 40 } as const
 
 // Reveal: rise. Use as entering={rise(60 + stagger(index))}
 export const rise = (delay = 0) => () => {

@@ -1,11 +1,12 @@
 // Design tokens, mirrored from the web redesign (PITCHODDS_REDESIGN_HANDOFF.html, sections
-// 03 to 05). Two themes, one set of role names: "paper" (light, default) and "pit" (dark).
+// 03 to 05). Two themes, one set of role names: Matchday (light, default) and Floodlit (dark).
 // Screens never hold a hex literal: they read roles through useTheme() / themed().
-import { useMemo } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import { StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 
 export type Theme = {
-  name: 'paper' | 'pit'
+  name: 'matchday' | 'floodlit'
   page: string
   bg: string
   surface: string
@@ -35,8 +36,8 @@ export type Theme = {
   invTrack: string
 }
 
-export const paper: Theme = {
-  name: 'paper',
+export const matchday: Theme = {
+  name: 'matchday',
   page: '#F3F2EE',
   bg: '#E9E7E2',
   surface: '#FFFFFF',
@@ -64,8 +65,8 @@ export const paper: Theme = {
   invTrack: 'rgba(243,242,238,0.18)',
 }
 
-export const pit: Theme = {
-  name: 'pit',
+export const floodlit: Theme = {
+  name: 'floodlit',
   page: '#0E0E0E',
   bg: '#1C1C1B',
   surface: '#2A2A28',
@@ -93,9 +94,64 @@ export const pit: Theme = {
   invTrack: 'rgba(14,14,14,0.16)',
 }
 
-/** Paper is the default; Pit only when the system asks for dark. */
+// Theme setting: System (follow the device), or an explicit Matchday / Floodlit choice.
+// Persisted in AsyncStorage. An explicit choice ALWAYS wins over the system value: binaries
+// built with userInterfaceStyle "dark" report dark for ever, and this setting is how those
+// users reach Matchday without a store build.
+export type ThemePref = 'system' | Theme['name']
+export const THEME_PREFS: { key: ThemePref; label: string }[] = [
+  { key: 'system', label: 'System' },
+  { key: 'matchday', label: 'Matchday' },
+  { key: 'floodlit', label: 'Floodlit' },
+]
+
+const PREF_KEY = 'po_theme'
+let pref: ThemePref = 'system'
+let prefLoaded = false
+const listeners = new Set<() => void>()
+const emit = () => listeners.forEach((l) => l())
+const subscribe = (l: () => void) => {
+  listeners.add(l)
+  return () => {
+    listeners.delete(l)
+  }
+}
+const isPref = (v: unknown): v is ThemePref => v === 'system' || v === 'matchday' || v === 'floodlit'
+
+// Read the saved choice once at startup. A failed read leaves the System default.
+AsyncStorage.getItem(PREF_KEY)
+  .then((v) => {
+    if (isPref(v)) pref = v
+  })
+  .catch(() => {})
+  .finally(() => {
+    prefLoaded = true
+    emit()
+  })
+
+export function setThemePref(next: ThemePref) {
+  pref = next
+  emit()
+  AsyncStorage.setItem(PREF_KEY, next).catch(() => {})
+}
+
+/** The saved setting (not the resolved theme). */
+export function useThemePref(): ThemePref {
+  return useSyncExternalStore(subscribe, () => pref)
+}
+
+/** True once the saved setting has been read; the root holds the splash until then. */
+export function useThemeReady(): boolean {
+  return useSyncExternalStore(subscribe, () => prefLoaded)
+}
+
+/** The resolved theme: an explicit choice, else the system scheme (Matchday unless dark). */
 export function useTheme(): Theme {
-  return useColorScheme() === 'dark' ? pit : paper
+  const system = useColorScheme()
+  const chosen = useThemePref()
+  if (chosen === 'matchday') return matchday
+  if (chosen === 'floodlit') return floodlit
+  return system === 'dark' ? floodlit : matchday
 }
 
 // Font families as loaded in app/_layout.tsx. One family per weight: never combine these

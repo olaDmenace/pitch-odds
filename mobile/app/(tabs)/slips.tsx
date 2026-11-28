@@ -1,11 +1,10 @@
 import { useCallback, useState } from 'react'
-import { FlatList, RefreshControl, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { Pressable } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
-import * as Haptics from 'expo-haptics'
-import { Block, Button, Chip, Hairline, Label, Numeral, Rise, ScaleIn, ScreenHeader, SectionTitle, toneOf } from '../../components/ui'
+import { Block, Button, Chip, Hairline, Label, Numeral, PullRefreshList, Rise, ScaleIn, ScreenHeader, SectionTitle, toneOf } from '../../components/ui'
 import { getSlips, legLabel, slipLabels, type MatchLabel, type Slip } from '../../lib/slips'
 import { getPassState, isProUser, redeemProPass, type PassState } from '../../lib/pro'
 import { seq, stagger } from '../../lib/motion'
@@ -22,7 +21,6 @@ export default function Slips() {
   const [pending, setPending] = useState<Slip[]>([])
   const [settled, setSettled] = useState<Slip[] | null>(null)
   const [labels, setLabels] = useState<Map<number, MatchLabel>>(new Map())
-  const [refreshing, setRefreshing] = useState(false)
 
   // Free for everyone before kickoff; the rest of the desk stays behind Pro (migration 0039).
   const call = pending.find((s) => s.target_odds === 1) ?? null
@@ -55,24 +53,11 @@ export default function Slips() {
 
   return (
     <SafeAreaView style={s.root} edges={['top']}>
-      <FlatList
+      <PullRefreshList
         data={settled ?? []}
+        onRefresh={load}
         keyExtractor={(sl) => String(sl.id)}
         contentContainerStyle={s.list}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={T.signal}
-            colors={[T.signal]}
-            progressBackgroundColor={T.surface}
-            onRefresh={async () => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-              setRefreshing(true)
-              await load()
-              setRefreshing(false)
-            }}
-          />
-        }
         ListHeaderComponent={
           <View style={s.head}>
             <ScreenHeader

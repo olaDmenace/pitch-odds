@@ -7,11 +7,11 @@ import { Teko_500Medium, Teko_600SemiBold, Teko_700Bold } from '@expo-google-fon
 import { Archivo_400Regular, Archivo_500Medium, Archivo_600SemiBold, Archivo_700Bold } from '@expo-google-fonts/archivo'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import AnimatedSplash from '../components/AnimatedSplash'
-import { useTheme } from '../lib/theme'
+import { useTheme, useThemeReady } from '../lib/theme'
 
 // Hold the native splash until Teko and Archivo are ready, so no screen ever paints in the
 // system font (Roboto on Android). expo-router's SplashScreen resolves its native module
-// optionally, so on a binary without it these calls are no-ops and the paper-coloured view
+// optionally, so on a binary without it these calls are no-ops and the page-coloured view
 // below covers the gap instead.
 SplashScreen.preventAutoHideAsync().catch(() => {})
 
@@ -30,7 +30,10 @@ export default function RootLayout() {
   })
   // A font that fails to load must not strand the user on the splash: carry on with the
   // system fallback rather than never starting.
-  const fontsReady = fontsLoaded || fontError != null
+  // The saved theme choice is read before anything paints, so a Matchday user on a
+  // dark-reporting binary never sees a Floodlit frame first.
+  const themeReady = useThemeReady()
+  const fontsReady = (fontsLoaded || fontError != null) && themeReady
   const [splashDone, setSplashDone] = useState(false)
   const router = useRouter()
   const segments = useSegments()
@@ -50,7 +53,7 @@ export default function RootLayout() {
 
   return (
     <>
-      <StatusBar style={T.name === 'pit' ? 'light' : 'dark'} />
+      <StatusBar style={T.name === 'floodlit' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerShown: false,

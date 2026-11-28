@@ -7,9 +7,9 @@ import { configureIap, getProOffers, iapAvailable, localProActive, restorePurcha
 import { getPassState, isProUser, redeemProPass, type PassState } from '../../lib/pro'
 import { pushEnabled, registerForPush, unregisterPush } from '../../lib/push'
 import { supabase } from '../../lib/supabaseMobile'
-import { Block, Button, Hairline, Label, PressScale, Rise, ScaleIn, ScreenHeader, toneOf } from '../../components/ui'
+import { Block, Button, Hairline, Label, PressScale, Rise, ScaleIn, ScreenHeader, Segmented, toneOf } from '../../components/ui'
 import { seq } from '../../lib/motion'
-import { alpha, radius, size, space, themed, type as typo, useTheme } from '../../lib/theme'
+import { alpha, radius, setThemePref, size, space, THEME_PREFS, themed, type as typo, useTheme, useThemePref } from '../../lib/theme'
 
 // Account: email OTP sign-in (one-time code — requires {{ .Token }} in the Supabase magic-link
 // email template), Pro status, IN-APP PURCHASE of membership (App Review 3.1.1 — StoreKit via
@@ -48,8 +48,21 @@ export default function Account() {
         ) : (
           <SignIn guestPro={guestPro} onPurchased={refreshGuestPro} />
         )}
+        <ThemeRow />
       </ScrollView>
     </SafeAreaView>
+  )
+}
+
+// Theme: System follows the device; Matchday (light) and Floodlit (dark) are explicit choices
+// that always win over it. Shown signed in or out.
+function ThemeRow() {
+  const pref = useThemePref()
+  return (
+    <Block>
+      <Label>Theme</Label>
+      <Segmented options={THEME_PREFS} value={pref} onChange={setThemePref} />
+    </Block>
   )
 }
 

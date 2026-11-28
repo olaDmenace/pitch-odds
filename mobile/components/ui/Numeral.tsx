@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
+import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
 import { dur, ease, move, seq } from '../../lib/motion'
 import { radius, type as typo, useTheme } from '../../lib/theme'
@@ -15,9 +15,10 @@ const SIZES = {
 
 const UNIT_SCALE = 0.55
 
-// The hero of every block: one Teko numeral with a small unit. `countUp` animates a numeric
-// value once per mount; `flashOnChange` gives the live-value treatment (hero-yellow flash
-// behind the number and an 8px digit roll) when the value changes after mount.
+// The hero of every block: one Teko numeral with a small unit. The numeral and its unit are
+// two boxes in a row aligned on the text baseline. `countUp` animates a numeric value once
+// per mount on the UI thread; `flashOnChange` gives the live-value treatment (hero-yellow
+// flash behind the number and an 8px digit roll) when the value changes after mount.
 export function Numeral({
   value,
   unit,
@@ -46,7 +47,9 @@ export function Numeral({
 }) {
   const T = useTheme()
   const reduce = useReducedMotion()
-  const base = SIZES[size]
+  const numStyle = StyleSheet.flatten([SIZES[size], { color: color ?? T.ink }, style]) as TextStyle
+  const fontSize = numStyle.fontSize ?? 0
+  const unitSize = Math.round(fontSize * UNIT_SCALE)
   const flash = useSharedValue(0)
   const roll = useSharedValue(0)
   const prev = useRef(value)
@@ -69,21 +72,36 @@ export function Numeral({
     transform: [{ translateY: roll.value * move.roll }],
   }))
 
-  const text = (
-    <Text
+  const row = (
+    <View
+      accessible
+      accessibilityRole="text"
       accessibilityLabel={label ?? `${value}${unit ?? ''}`}
-      style={[base, { color: color ?? T.ink }, style]}
+      style={{ flexDirection: 'row', alignItems: 'baseline' }}
     >
-      {countUp && typeof value === 'number' ? <CountUp value={value} delay={delay} /> : value}
+      {countUp && typeof value === 'number' ? (
+        <CountUp value={value} delay={delay} style={numStyle} />
+      ) : (
+        <Text style={numStyle}>{value}</Text>
+      )}
       {unit ? (
-        <Text style={{ fontSize: Math.round((base.fontSize ?? 0) * UNIT_SCALE), color: unitColor ?? T.faint }}>
+        <Text
+          style={{
+            fontFamily: numStyle.fontFamily,
+            fontSize: unitSize,
+            lineHeight: unitSize,
+            includeFontPadding: false,
+            textTransform: 'uppercase',
+            color: unitColor ?? T.faint,
+          }}
+        >
           {unit}
         </Text>
       ) : null}
-    </Text>
+    </View>
   )
 
-  if (!flashOnChange) return containerStyle ? <View style={containerStyle}>{text}</View> : text
+  if (!flashOnChange) return <View style={containerStyle}>{row}</View>
   return (
     <View style={containerStyle}>
       <Animated.View
@@ -101,7 +119,7 @@ export function Numeral({
           flashStyle,
         ]}
       />
-      <Animated.View style={rollStyle}>{text}</Animated.View>
+      <Animated.View style={rollStyle}>{row}</Animated.View>
     </View>
   )
 }

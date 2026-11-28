@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { FlatList, Share, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import FixtureCard from '../../components/FixtureCard'
-import { Button, CardSkeletons, EmptyState, ErrorState, PressScale, Rise, ScreenHeader, Segmented } from '../../components/ui'
+import { FixtureRow } from '../../components/FixtureCard'
+import { Button, CardSkeletons, EmptyState, ErrorState, ScreenHeader, Segmented } from '../../components/ui'
 import { getFixtures, SITE, type Fixture } from '../../lib/api'
-import type { Side } from '../../lib/lean'
-import { stagger } from '../../lib/motion'
+import type { Pick } from '../../lib/lean'
 import { size, space, themed } from '../../lib/theme'
 
 // The Mix, natively: a random handful of upcoming fixtures with our calibrated read.
@@ -23,14 +21,14 @@ function pick(pool: Fixture[], n: number): Fixture[] {
   return copy.slice(0, n)
 }
 
-// The Mix's own read of a fixture: the single most likely outcome, worded as a lean when it
-// is short of a majority. Same wording as before the redesign, split into label and numeral.
-function mixLean(f: Fixture): { side: Side; p: number; label: string } {
+// The Mix's own read of a fixture: the single most likely outcome. Short of a majority it is
+// worded as a narrow pick, so a 40 percent side never reads like a favourite.
+function mixPick(f: Fixture): Pick {
   const p = f.probabilities
-  if (p.home >= p.draw && p.home >= p.away)
-    return { side: 'home', p: p.home, label: (p.home >= 0.5 ? '' : 'Lean: ') + (f.home ?? '') }
-  if (p.away >= p.draw) return { side: 'away', p: p.away, label: (p.away >= 0.5 ? '' : 'Lean: ') + (f.away ?? '') }
-  return { side: 'draw', p: p.draw, label: 'Draw leaning' }
+  const word = (x: number) => (x >= 0.5 ? 'Pick: ' : 'Narrow pick: ')
+  if (p.home >= p.draw && p.home >= p.away) return { side: 'home', p: p.home, label: word(p.home) + (f.home ?? '') }
+  if (p.away >= p.draw) return { side: 'away', p: p.away, label: word(p.away) + (f.away ?? '') }
+  return { side: 'draw', p: p.draw, label: 'Narrow pick: Draw' }
 }
 
 export default function Mix() {
@@ -40,7 +38,6 @@ export default function Mix() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [size, setSize] = useState<number>(5)
   const [shown, setShown] = useState<Fixture[]>([])
-  const router = useRouter()
 
   const reshuffle = useCallback(
     (p: Fixture[], n: number) => {
@@ -117,16 +114,7 @@ export default function Mix() {
             <EmptyState text="No upcoming fixtures right now." />
           )
         }
-        renderItem={({ item, index }) => {
-          const lean = mixLean(item)
-          return (
-            <Rise index={index}>
-              <PressScale onPress={() => router.push(`/match/${item.matchId}`)}>
-                <FixtureCard f={item} delay={stagger(index)} lean={lean} leanLabel={lean.label} />
-              </PressScale>
-            </Rise>
-          )
-        }}
+        renderItem={({ item, index }) => <FixtureRow f={item} index={index} pick={mixPick(item)} />}
       />
       {shown.length > 0 && (
         <View style={s.shareBar}>

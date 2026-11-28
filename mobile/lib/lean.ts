@@ -15,3 +15,21 @@ export function lean1x2(home: number, draw: number, away: number): Lean {
   const [top, second] = [...arr].sort((a, b) => b.p - a.p)
   return { side: top.side, p: top.p, tight: top.p - second.p < TIGHT_GAP }
 }
+
+/** The headline call on a fixture, as shown on cards and the match header. */
+export type Pick = { side: Side | null; p: number; label: string }
+
+type Teams = {
+  home: string | null
+  away: string | null
+  probabilities: { home: number; draw: number; away: number }
+}
+
+/** The pick for a fixture; `side` is null (and no orange is shown) when it is too close. */
+export function pickOf(f: Teams): Pick {
+  const { home, draw, away } = f.probabilities
+  const l = lean1x2(home, draw, away)
+  if (l.tight) return { side: null, p: l.p, label: 'Too close to call' }
+  const what = l.side === 'home' ? `${f.home ?? 'Home'} win` : l.side === 'away' ? `${f.away ?? 'Away'} win` : 'Draw'
+  return { side: l.side, p: l.p, label: `Pick: ${what}` }
+}
