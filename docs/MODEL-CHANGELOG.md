@@ -23,6 +23,20 @@ _Last updated: 2026-09-08._
 
 ## Changes since the handover
 
+### 2026-11-28 - Live record: staleness limit and 90-minute results
+
+- **Outage.** The database was paused and the scheduled jobs stopped from 2026-09-21 to
+  2026-11-28. No predictions were refreshed in that time.
+- **Staleness limit** (`MAX_PREDICTION_AGE = 7 days` in `scripts/score_predictions.py`). A
+  prediction older than 7 days at kickoff does not count toward the live record. Without it,
+  689 outage matches were scored against September predictions (41 days old on average, up
+  to 110). In normal running the scored prediction is hours old (previous maximum 4.6 days),
+  so the limit changes nothing outside an outage. Those 689 matches are no-calls.
+- **90-minute results.** Nine World Cup knockout ties had been stored with extra-time and
+  penalty goals. After the mapper fix and a re-ingest they hold the 90-minute score and were
+  re-scored (`RESCORE_IDS`): four recorded hits became misses. No slip had a leg on them.
+- Live record after both: 650 scored calls, 48.9% 1X2 hit rate, RPS 0.2033.
+
 ### 2026-11-28 - Market blend adopted (`MARKET_BLEND_W = 0.5`)
 Owner decision, reversing 2026-09-08: the product is now a guide for bettors, so forecast
 accuracy outranks "the numbers are entirely our own". `run_predict` reads the captured odds
