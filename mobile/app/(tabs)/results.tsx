@@ -1,9 +1,24 @@
 import { useCallback, useEffect, useState } from 'react'
-import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { FlatList, RefreshControl, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import Animated, { FadeInDown } from 'react-native-reanimated'
+import * as Haptics from 'expo-haptics'
+import {
+  Block,
+  Button,
+  CardSkeletons,
+  Chip,
+  Crest,
+  EmptyState,
+  Label,
+  Numeral,
+  Rise,
+  ScaleIn,
+  ScreenHeader,
+  toneOf,
+} from '../../components/ui'
+import { dur, seq } from '../../lib/motion'
 import { supabase } from '../../lib/supabaseMobile'
-import { T } from '../../lib/theme'
+import { size, space, themed, tick, type as typo, useTheme } from '../../lib/theme'
 
 // Live track record, natively: recent scored predictions with hit/miss — the honesty page.
 // Reads the same anon-visible tables as the website (prediction_scores + matches + teams).
@@ -25,6 +40,8 @@ type Row = {
 }
 
 export default function Results() {
+  const s = useStyles()
+  const T = useTheme()
   const [rows, setRows] = useState<Row[] | null>(null)
   const [hitRate, setHitRate] = useState<number | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -83,42 +100,47 @@ export default function Results() {
   }, [load])
 
   return (
-    <SafeAreaView style={styles.root} edges={['top']}>
-      <Text style={styles.h1}>Results</Text>
-      <Text style={styles.sub}>
-        Every prediction scored — hits and misses alike
-        {hitRate != null ? ` · 1X2 hit rate ${Math.round(hitRate * 100)}%` : ''}
-      </Text>
+    <SafeAreaView style={s.root} edges={['top']}>
       <FlatList
         data={rows ?? []}
         keyExtractor={(r) => String(r.match_id)}
-        contentContainerStyle={{ padding: 16, gap: 8 }}
+        contentContainerStyle={s.list}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            tintColor={T.home}
+            tintColor={T.signal}
+            colors={[T.signal]}
+            progressBackgroundColor={T.surface}
             onRefresh={async () => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
               setRefreshing(true)
               await load()
               setRefreshing(false)
             }}
           />
         }
+        ListHeaderComponent={
+          <View style={s.head}>
+            <ScreenHeader title={['Results']} sub="Every prediction scored — hits and misses alike" />
+            {hitRate != null && <HitRate rate={hitRate} />}
+            {(rows ?? []).length > 0 && <TickGrid rows={rows ?? []} />}
+          </View>
+        }
         ListEmptyComponent={
-          <Text style={styles.empty}>
-            {rows === null ? 'Loading the record…' : 'No resolved predictions yet.'}
-          </Text>
+          rows === null ? (
+            <CardSkeletons label="Loading the record…" />
+          ) : (
+            <EmptyState text="No resolved predictions yet." />
+          )
         }
         renderItem={({ item, index }) => (
-          <Animated.View entering={FadeInDown.delay(Math.min(index, 10) * 35).springify()}>
+          <Rise index={index}>
             <ResultCard r={item} />
-          </Animated.View>
+          </Rise>
         )}
         ListFooterComponent={
           (rows ?? []).length >= limit ? (
-            <Pressable onPress={() => setLimit(limit + 30)} style={styles.more}>
-              <Text style={styles.moreText}>Load more</Text>
-            </Pressable>
+            <Button label="Load more" variant="ghost" onPress={() => setLimit(limit + 30)} />
           ) : null
         }
       />
@@ -126,15 +148,53 @@ export default function Results() {
   )
 }
 
-function Call({ label, ok }: { label: string; ok: boolean }) {
+// The screen's one hero block: the 1X2 hit rate, counting up.
+function HitRate({ rate }: { rate: number }) {
+  const T = useTheme()
+  const c = toneOf(T, 'hero')
   return (
-    <Text style={[styles.call, { color: ok ? T.home : T.away, borderColor: ok ? T.home : T.away }]}>
-      {label} {ok ? '\u2713' : '\u2715'}
-    </Text>
+    <ScaleIn>
+      <Block tone="hero" r="lg">
+        <Label color={c.mut}>1X2 hit rate</Label>
+        <Numeral value={Math.round(rate * 100)} unit="%" size="xl" color={c.fg} unitColor={c.fg} countUp delay={seq.heroData} />
+      </Block>
+    </ScaleIn>
   )
 }
 
+// Tick grid of the loaded calls, newest first: hit and miss at the same size and weight.
+// Fills left to right, 10 ms per tick, capped so the whole grid lands inside the data time.
+function TickGrid({ rows }: { rows: Row[] }) {
+  const s = useStyles()
+  const T = useTheme()
+  const hits = rows.filter((r) => r.hit_1x2).length
+  return (
+    <Rise delay={seq.block * 2}>
+      <Block>
+        <Label>Last {rows.length} calls</Label>
+        <View
+          style={s.grid}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={`${hits} hits and ${rows.length - hits} misses in the last ${rows.length} calls`}
+        >
+          {rows.map((r, i) => (
+            <Rise key={r.match_id} delay={Math.min(i * seq.gridTick, dur.data)}>
+              <View style={[s.gridTick, { backgroundColor: r.hit_1x2 ? T.hit : T.miss }]} />
+            </Rise>
+          ))}
+        </View>
+      </Block>
+    </Rise>
+  )
+}
+
+function Call({ label, ok }: { label: string; ok: boolean }) {
+  return <Chip tone={ok ? 'hit' : 'miss'} label={`${label} ${ok ? '✓' : '✕'}`} />
+}
+
 function ResultCard({ r }: { r: Row }) {
+  const s = useStyles()
   const picked =
     r.p_home >= r.p_draw && r.p_home >= r.p_away ? r.home : r.p_away >= r.p_draw ? r.away : 'Draw'
   const total = r.home_goals + r.away_goals
@@ -144,58 +204,48 @@ function ResultCard({ r }: { r: Row }) {
   const bttsCalled = r.p_btts_yes >= 0.5
   const bttsHit = bttsCalled ? btts : !btts
   return (
-    <View style={styles.card}>
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text style={styles.score} numberOfLines={1}>
-          {r.home}{' '}
-          <Text style={styles.goals}>
-            {r.home_goals}–{r.away_goals}
-          </Text>{' '}
-          {r.away}
-        </Text>
-        <Text style={styles.pick} numberOfLines={1}>
-          PitchOdds called {picked} ({Math.round(Math.max(r.p_home, r.p_draw, r.p_away) * 100)}%)
-        </Text>
-        {/* One verdict chip per market — a wrong 1X2 call must not read as "missed everything"
-            when the goals calls landed (real tester feedback). */}
-        <View style={styles.callsRow}>
-          <Call label={picked === 'Draw' ? 'Draw' : `${picked} win`} ok={r.hit_1x2} />
-          <Call label={overCalled ? 'Over 2.5' : 'Under 2.5'} ok={overHit} />
-          <Call label={bttsCalled ? 'BTTS yes' : 'BTTS no'} ok={bttsHit} />
+    <Block>
+      <View style={s.scoreRow}>
+        <View style={s.teams}>
+          <View style={s.teamLine}>
+            <Crest uri={r.homeCrest} />
+            <Text style={s.team} numberOfLines={1}>
+              {r.home}
+            </Text>
+          </View>
+          <View style={s.teamLine}>
+            <Crest uri={r.awayCrest} />
+            <Text style={s.team} numberOfLines={1}>
+              {r.away}
+            </Text>
+          </View>
         </View>
+        <Numeral value={`${r.home_goals}–${r.away_goals}`} size="display" label={`${r.home} ${r.home_goals}, ${r.away} ${r.away_goals}`} />
       </View>
-    </View>
+      <Text style={s.pick} numberOfLines={1}>
+        PitchOdds called {picked} ({Math.round(Math.max(r.p_home, r.p_draw, r.p_away) * 100)}%)
+      </Text>
+      {/* One verdict chip per market — a wrong 1X2 call must not read as "missed everything"
+          when the goals calls landed (real tester feedback). */}
+      <View style={s.callsRow}>
+        <Call label={picked === 'Draw' ? 'Draw' : `${picked} win`} ok={r.hit_1x2} />
+        <Call label={overCalled ? 'Over 2.5' : 'Under 2.5'} ok={overHit} />
+        <Call label={bttsCalled ? 'BTTS yes' : 'BTTS no'} ok={bttsHit} />
+      </View>
+    </Block>
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((T) => ({
   root: { flex: 1, backgroundColor: T.page },
-  h1: { color: T.ink, fontSize: 26, fontWeight: '800', paddingHorizontal: 16, paddingTop: 10 },
-  sub: { color: T.mut, fontSize: 12, paddingHorizontal: 16, marginTop: 2 },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: T.bg,
-    borderColor: T.border,
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 12,
-  },
-  score: { color: T.ink, fontSize: 14, fontWeight: '700' },
-  goals: { color: T.home, fontWeight: '900' },
-  pick: { color: T.mut, fontSize: 12 },
-  badge: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  callsRow: { flexDirection: 'row', gap: 6, marginTop: 2 },
-  call: { fontSize: 10.5, fontWeight: '800', borderWidth: 1, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden' },
-  more: { marginTop: 8, alignItems: 'center', paddingVertical: 10, borderWidth: 1, borderColor: T.border, borderRadius: 12, backgroundColor: T.surface },
-  moreText: { color: T.mut, fontWeight: '700', fontSize: 13 },
-  empty: { color: T.mut, textAlign: 'center', marginTop: 60 },
-})
+  list: { padding: space[4], gap: space[3] },
+  head: { gap: space[3], paddingTop: space[2] },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: tick.gap },
+  gridTick: { width: tick.w * 2, height: tick.md },
+  scoreRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  teams: { flex: 1, gap: space[2] },
+  teamLine: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  team: { ...typo.team, color: T.ink, flexShrink: 1 },
+  pick: { ...typo.bodySm, color: T.mut },
+  callsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], minHeight: size.chip },
+}))

@@ -1,17 +1,21 @@
 import { useCallback, useState } from 'react'
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { FlatList, RefreshControl, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { Pressable } from 'react-native'
-import Animated, { FadeInDown } from 'react-native-reanimated'
 import * as Clipboard from 'expo-clipboard'
+import * as Haptics from 'expo-haptics'
+import { Block, Button, Chip, Hairline, Label, Numeral, Rise, ScaleIn, ScreenHeader, SectionTitle, toneOf } from '../../components/ui'
 import { getSlips, legLabel, slipLabels, type MatchLabel, type Slip } from '../../lib/slips'
 import { getPassState, isProUser, redeemProPass, type PassState } from '../../lib/pro'
-import { T } from '../../lib/theme'
+import { seq, stagger } from '../../lib/motion'
+import { font, size, space, themed, type as typo, useTheme } from '../../lib/theme'
 
 // Daily Slips: today's open slips (Pro — RLS returns none otherwise) + the public settled
 // record, wins and losses alike. No purchase surface (Netflix model).
 export default function Slips() {
+  const s = useStyles()
+  const T = useTheme()
   const [pro, setPro] = useState(false)
   const [pass, setPass] = useState<PassState>({ signedIn: false, passes: 0, activeUntil: null })
   const [redeeming, setRedeeming] = useState(false)
@@ -50,16 +54,19 @@ export default function Slips() {
   const won = decided.filter((s) => s.status === 'won').length
 
   return (
-    <SafeAreaView style={styles.root} edges={['top']}>
+    <SafeAreaView style={s.root} edges={['top']}>
       <FlatList
         data={settled ?? []}
-        keyExtractor={(s) => String(s.id)}
-        contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 10 }}
+        keyExtractor={(sl) => String(sl.id)}
+        contentContainerStyle={s.list}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            tintColor={T.home}
+            tintColor={T.signal}
+            colors={[T.signal]}
+            progressBackgroundColor={T.surface}
             onRefresh={async () => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
               setRefreshing(true)
               await load()
               setRefreshing(false)
@@ -67,99 +74,113 @@ export default function Slips() {
           />
         }
         ListHeaderComponent={
-          <View style={{ gap: 10 }}>
-            <Text style={styles.h1}>Daily Slips</Text>
-            <Text style={styles.sub}>
-              Every morning, from the same model: the Call of the Day — our single strongest
-              call, which lands most days — then The Banker, and accumulators at 3 and 5
-              combined odds. How often a slip lands is decided by its odds, not by how clever
-              we are: short slips win often and pay little, long ones the other way round. We
-              show the trade and you pick. Members see them before kickoff; every slip settles
-              publicly below. Never betting advice.
-            </Text>
+          <View style={s.head}>
+            <ScreenHeader
+              title={['Daily Slips']}
+              sub={
+                <>
+                  Every morning, from the same model: the Call of the Day — our single strongest
+                  call, which lands most days — then The Banker, and accumulators at 3 and 5
+                  combined odds. How often a slip lands is decided by its odds, not by how clever
+                  we are: short slips win often and pay little, long ones the other way round. We
+                  show the trade and you pick. Members see them before kickoff; every slip settles
+                  publicly below. Never betting advice.
+                </>
+              }
+            />
 
-            <Text style={styles.h2}>Today</Text>
+            <SectionTitle style={s.h2}>Today</SectionTitle>
             {/* The Call of the Day is free before kickoff for everyone (migration 0039) — the
                 only pending slip RLS returns to a signed-out reader, so members and guests
                 render the same row here. */}
             {call && (
-              <View style={{ gap: 8 }}>
-                <Text style={styles.dim}>
-                  <Text style={{ fontWeight: '800' }}>Free for everyone.</Text> Our single
+              <View style={s.stack}>
+                <Text style={s.dim}>
+                  <Text style={s.strong}>Free for everyone.</Text> Our single
                   strongest call today — one match, no accumulator. It lands about 7 days in
                   10, and every one is scored below, wins and losses alike.
                 </Text>
-                <SlipCard slip={call} labels={labels} />
+                {/* The screen's one hero block. */}
+                <ScaleIn>
+                  <SlipCard slip={call} labels={labels} hero />
+                </ScaleIn>
               </View>
             )}
             {pro ? (
               rest.length === 0 ? (
                 call ? null : (
-                  <Text style={styles.dim}>
+                  <Text style={s.dim}>
                     No open slips right now — they build each morning when the slate has both
                     predictions and bookmaker odds.
                   </Text>
                 )
               ) : (
-                <View style={{ gap: 10 }}>
-                  {rest.map((s) => (
-                    <SlipCard key={s.id} slip={s} labels={labels} />
+                <View style={s.stack}>
+                  {rest.map((sl, i) => (
+                    <Rise key={sl.id} delay={seq.block + stagger(i)}>
+                      <SlipCard slip={sl} labels={labels} />
+                    </Rise>
                   ))}
                 </View>
               )
             ) : (
-              <View style={styles.teaser}>
-                <Text style={styles.body}>
-                  <Text style={{ fontWeight: '800' }}>
-                    {call
-                      ? 'The rest of today’s desk is for members.'
-                      : 'Today’s slips are for members.'}
-                  </Text>{' '}
-                  The next call is the mystery — the past calls are the proof, and the proof is
-                  free: every slip ever published settles below, wins and losses alike. Members
-                  get tomorrow&apos;s slips and The Banker before kickoff. Unlock membership
-                  from the Account tab.
-                </Text>
-                {pass.signedIn && pass.passes > 0 && (
-                  <Pressable onPress={usePass} disabled={redeeming} style={styles.passBtn}>
-                    <Text style={styles.passBtnText}>
-                      {redeeming ? 'Unlocking…' : `Use a free Pro pass (${pass.passes} left)`}
+              <Rise delay={seq.block}>
+                <Block>
+                  <Chip tone="pro" label="Pro" />
+                  <Text style={s.body}>
+                    <Text style={s.strong}>
+                      {call
+                        ? 'The rest of today’s desk is for members.'
+                        : 'Today’s slips are for members.'}
+                    </Text>{' '}
+                    The next call is the mystery — the past calls are the proof, and the proof is
+                    free: every slip ever published settles below, wins and losses alike. Members
+                    get tomorrow&apos;s slips and The Banker before kickoff. Unlock membership
+                    from the Account tab.
+                  </Text>
+                  {pass.signedIn && pass.passes > 0 && (
+                    <Button
+                      variant="hero"
+                      full={false}
+                      disabled={redeeming}
+                      onPress={usePass}
+                      label={redeeming ? 'Unlocking…' : `Use a free Pro pass (${pass.passes} left)`}
+                    />
+                  )}
+                  {pass.signedIn && pass.passes > 0 && (
+                    <Text style={s.fine}>
+                      24 hours of the full Pro desk — no card, no catch.
                     </Text>
-                  </Pressable>
-                )}
-                {pass.signedIn && pass.passes > 0 && (
-                  <Text style={styles.passHint}>
-                    24 hours of the full Pro desk — no card, no catch.
-                  </Text>
-                )}
-                {!pass.signedIn && (
-                  <Text style={styles.passHint}>
-                    New accounts get 3 free Pro passes — sign in from the Account tab to use
-                    yours.
-                  </Text>
-                )}
-              </View>
+                  )}
+                  {!pass.signedIn && (
+                    <Text style={s.fine}>
+                      New accounts get 3 free Pro passes — sign in from the Account tab to use
+                      yours.
+                    </Text>
+                  )}
+                </Block>
+              </Rise>
             )}
 
-            <Text style={styles.h2}>
+            <SectionTitle style={s.h2}>
               The record{' '}
               {decided.length > 0 && (
-                <Text style={styles.recordTally}>
+                <Text style={s.recordTally}>
                   · {won} of {decided.length} landed
                 </Text>
               )}
-            </Text>
+            </SectionTitle>
             {settled !== null && settled.length === 0 && (
-              <Text style={styles.dim}>
+              <Text style={s.dim}>
                 Nothing settled yet — the record starts with the first slip&apos;s final whistle.
               </Text>
             )}
           </View>
         }
         renderItem={({ item, index }) => (
-          <Animated.View entering={FadeInDown.delay(Math.min(index, 10) * 40).springify()}>
+          <Rise index={index}>
             <SlipCard slip={item} labels={labels} />
-          </Animated.View>
+          </Rise>
         )}
       />
     </SafeAreaView>
@@ -203,130 +224,105 @@ function slipCopyText(slip: Slip, labels: Map<number, MatchLabel>): string {
   ].join('\n')
 }
 
-function SlipCard({ slip, labels }: { slip: Slip; labels: Map<number, MatchLabel> }) {
+// Slip card: title, status chip, combined odds as the numeral, legs with their result marks,
+// and the "lands about N days a week" footer. `hero` renders it as the hero-yellow block.
+function SlipCard({ slip, labels, hero = false }: { slip: Slip; labels: Map<number, MatchLabel>; hero?: boolean }) {
+  const s = useStyles()
+  const T = useTheme()
+  const c = toneOf(T, hero ? 'hero' : 'card')
   const router = useRouter()
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     await Clipboard.setStringAsync(slipCopyText(slip, labels))
     setCopied(true)
-    setTimeout(() => setCopied(false), 1600)
+    setTimeout(() => setCopied(false), seq.confirm)
   }
+  // Won and lost carry the same weight; an open slip is outlined.
   const badge =
     slip.status === 'won'
-      ? { text: 'WON', color: T.home }
+      ? ({ text: 'WON', tone: 'hit' } as const)
       : slip.status === 'lost'
-        ? { text: 'LOST', color: T.away }
-        : { text: 'OPEN', color: T.mut }
+        ? ({ text: 'LOST', tone: 'miss' } as const)
+        : ({ text: 'OPEN', tone: hero ? 'onFill' : 'pending' } as const)
   return (
-    <View style={styles.card}>
-      <View style={styles.cardHead}>
-        <Text style={styles.cardTitle}>
-          {slipTitle(slip.target_odds)}
-          {slip.variant === 2 ? ' · B' : ''}
-        </Text>
-        <Text style={styles.cardMeta}>
-          {slip.combined_odds.toFixed(2)}x · {slip.slip_date}
-        </Text>
-        <Pressable onPress={copy} style={styles.copyBtn}>
-          <Text style={styles.copyText}>{copied ? 'Copied ✓' : 'Copy'}</Text>
-        </Pressable>
-        <Text style={[styles.badge, { color: badge.color, borderColor: badge.color }]}>
-          {badge.text}
-        </Text>
+    <Block tone={hero ? 'hero' : 'card'} r={hero ? 'lg' : 'md'}>
+      <View style={s.cardHead}>
+        <View style={s.cardTitleCol}>
+          <Label color={c.mut}>{slip.slip_date}</Label>
+          <Text style={[s.cardTitle, { color: c.fg }]}>
+            {slipTitle(slip.target_odds)}
+            {slip.variant === 2 ? ' · B' : ''}
+          </Text>
+        </View>
+        <Chip tone={badge.tone} label={badge.text} />
       </View>
-      {slip.legs.map((leg, i) => {
-        const lb = labels.get(leg.match_id)
-        const mark = leg.result === 'won' ? '✓' : leg.result === 'lost' ? '✗' : '·'
-        const markColor = leg.result === 'won' ? T.home : leg.result === 'lost' ? T.away : T.mut
-        return (
-          <Pressable
-            key={i}
-            style={styles.leg}
-            onPress={() => router.push(`/match/${leg.match_id}`)}
-          >
-            <Text style={styles.legText} numberOfLines={1}>
-              <Text style={{ color: markColor, fontWeight: '800' }}>{mark} </Text>
-              {lb ? `${lb.home} v ${lb.away}` : `Match #${leg.match_id}`}
-              <Text style={{ color: T.mut }}> — {legLabel(leg, lb)}</Text>
-            </Text>
-            <Text style={styles.legOdds}>
-              @{leg.book_odds.toFixed(2)} · {Math.round(leg.model_p * 100)}%
-            </Text>
-          </Pressable>
-        )
-      })}
-      <Text style={styles.fine}>
+      <View style={s.oddsRow}>
+        <Numeral
+          value={slip.combined_odds.toFixed(2)}
+          unit="x"
+          size="lg"
+          color={c.fg}
+          unitColor={hero ? c.fg : T.faint}
+          label={`${slip.combined_odds.toFixed(2)}x`}
+        />
+        <Button small variant={hero ? 'ghostOnFill' : 'ghost'} full={false} label={copied ? 'Copied ✓' : 'Copy'} onPress={copy} />
+      </View>
+      <View>
+        {slip.legs.map((leg, i) => {
+          const lb = labels.get(leg.match_id)
+          const mark = leg.result === 'won' ? '✓' : leg.result === 'lost' ? '✗' : '·'
+          const markColor = hero ? c.fg : leg.result === 'won' ? T.hit : leg.result === 'lost' ? T.miss : T.mut
+          return (
+            <Pressable
+              key={i}
+              style={[s.leg, { borderTopColor: c.bd }]}
+              onPress={() => router.push(`/match/${leg.match_id}`)}
+            >
+              <Text style={[s.legText, { color: c.fg }]} numberOfLines={1}>
+                <Text style={[s.mark, { color: markColor }]}>{mark} </Text>
+                {lb ? `${lb.home} v ${lb.away}` : `Match #${leg.match_id}`}
+                <Text style={{ color: c.mut }}> — {legLabel(leg, lb)}</Text>
+              </Text>
+              <Text style={[s.legOdds, { color: c.mut }]}>
+                @{leg.book_odds.toFixed(2)} · {Math.round(leg.model_p * 100)}%
+              </Text>
+            </Pressable>
+          )
+        })}
+      </View>
+      <Hairline color={c.bd} />
+      <Text style={[s.fine, { color: c.mut }]}>
         Model probability this slip lands: {Math.round(slip.model_prob * 100)}% · that it
         doesn&apos;t: {Math.round((1 - slip.model_prob) * 100)}% · a slip like this{' '}
         {landsText(slip.model_prob)}
       </Text>
-    </View>
+    </Block>
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((T) => ({
   root: { flex: 1, backgroundColor: T.page },
-  h1: { color: T.ink, fontSize: 26, fontWeight: '800' },
-  sub: { color: T.mut, fontSize: 13, lineHeight: 19 },
-  h2: { color: T.ink, fontSize: 16, fontWeight: '800', marginTop: 10 },
-  recordTally: { color: T.mut, fontSize: 13, fontWeight: '400' },
-  dim: { color: T.mut, fontSize: 13, lineHeight: 19 },
-  body: { color: T.ink, fontSize: 13.5, lineHeight: 20 },
-  teaser: {
-    backgroundColor: T.bg,
-    borderColor: T.border,
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 14,
-    gap: 10,
-  },
-  passBtn: {
-    alignSelf: 'flex-start',
-    backgroundColor: T.home,
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  passBtnText: { color: '#000', fontSize: 13, fontWeight: '700' },
-  passHint: { color: T.mut, fontSize: 11.5, lineHeight: 16 },
-  card: {
-    backgroundColor: T.bg,
-    borderColor: T.border,
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 12,
-    gap: 6,
-  },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cardTitle: { color: T.ink, fontSize: 15, fontWeight: '800' },
-  cardMeta: { color: T.mut, fontSize: 11.5, flex: 1 },
-  copyBtn: {
-    borderWidth: 1,
-    borderColor: T.border,
-    backgroundColor: T.surface,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  copyText: { color: T.mut, fontSize: 10.5, fontWeight: '700' },
-  badge: {
-    fontSize: 10,
-    fontWeight: '800',
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    overflow: 'hidden',
-  },
+  list: { padding: space[4], paddingBottom: space[10], gap: space[3] },
+  head: { gap: space[3], paddingTop: space[2] },
+  stack: { gap: space[3] },
+  h2: { marginTop: space[4] },
+  recordTally: { ...typo.bodySm, textTransform: 'none', color: T.mut },
+  dim: { ...typo.body, color: T.mut },
+  strong: { fontFamily: font.sansBold },
+  body: { ...typo.body, color: T.ink },
+  fine: { ...typo.bodySm, color: T.mut },
+  cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
+  cardTitleCol: { flex: 1, gap: space[1] },
+  cardTitle: { ...typo.displaySm },
+  oddsRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[2] },
   leg: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 8,
-    borderTopWidth: 1,
-    borderTopColor: T.border,
-    paddingVertical: 6,
+    alignItems: 'center',
+    gap: space[2],
+    borderTopWidth: size.hairline,
+    minHeight: size.hit,
   },
-  legText: { color: T.ink, fontSize: 13, flex: 1 },
-  legOdds: { color: T.mut, fontSize: 11.5, fontVariant: ['tabular-nums'] },
-  fine: { color: T.mut, fontSize: 10.5, borderTopWidth: 1, borderTopColor: T.border, paddingTop: 6 },
-})
+  legText: { ...typo.body, flex: 1 },
+  mark: { fontFamily: font.sansBold },
+  legOdds: { ...typo.bodySm, fontVariant: ['tabular-nums'] },
+}))

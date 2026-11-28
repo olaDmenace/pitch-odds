@@ -1,0 +1,107 @@
+import { useEffect, useRef } from 'react'
+import { Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
+import { dur, ease, move, seq } from '../../lib/motion'
+import { radius, type as typo, useTheme } from '../../lib/theme'
+import { CountUp } from './CountUp'
+
+const SIZES = {
+  xl: typo.displayXl,
+  lg: typo.numLg,
+  display: typo.displayMd,
+  md: typo.numMd,
+  sm: typo.numSm,
+} as const
+
+const UNIT_SCALE = 0.55
+
+// The hero of every block: one Teko numeral with a small unit. `countUp` animates a numeric
+// value once per mount; `flashOnChange` gives the live-value treatment (hero-yellow flash
+// behind the number and an 8px digit roll) when the value changes after mount.
+export function Numeral({
+  value,
+  unit,
+  size = 'md',
+  color,
+  unitColor,
+  countUp = false,
+  delay,
+  flashOnChange = false,
+  label,
+  style,
+  containerStyle,
+}: {
+  value: number | string
+  unit?: string
+  size?: keyof typeof SIZES
+  color?: string
+  unitColor?: string
+  countUp?: boolean
+  delay?: number
+  flashOnChange?: boolean
+  /** Accessibility label; defaults to value + unit. */
+  label?: string
+  style?: StyleProp<TextStyle>
+  containerStyle?: StyleProp<ViewStyle>
+}) {
+  const T = useTheme()
+  const reduce = useReducedMotion()
+  const base = SIZES[size]
+  const flash = useSharedValue(0)
+  const roll = useSharedValue(0)
+  const prev = useRef(value)
+
+  useEffect(() => {
+    if (prev.current === value) return
+    prev.current = value
+    if (!flashOnChange || reduce) return
+    flash.value = withSequence(
+      withTiming(1, { duration: dur.fast, easing: ease.out }),
+      withTiming(0, { duration: seq.flashOut, easing: ease.out })
+    )
+    roll.value = 1
+    roll.value = withTiming(0, { duration: dur.base, easing: ease.out })
+  }, [value, flashOnChange, reduce, flash, roll])
+
+  const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }))
+  const rollStyle = useAnimatedStyle(() => ({
+    opacity: 1 - roll.value,
+    transform: [{ translateY: roll.value * move.roll }],
+  }))
+
+  const text = (
+    <Text
+      accessibilityLabel={label ?? `${value}${unit ?? ''}`}
+      style={[base, { color: color ?? T.ink }, style]}
+    >
+      {countUp && typeof value === 'number' ? <CountUp value={value} delay={delay} /> : value}
+      {unit ? (
+        <Text style={{ fontSize: Math.round((base.fontSize ?? 0) * UNIT_SCALE), color: unitColor ?? T.faint }}>
+          {unit}
+        </Text>
+      ) : null}
+    </Text>
+  )
+
+  if (!flashOnChange) return containerStyle ? <View style={containerStyle}>{text}</View> : text
+  return (
+    <View style={containerStyle}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          {
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            left: -radius.xs,
+            right: -radius.xs,
+            borderRadius: radius.xs,
+            backgroundColor: T.hero,
+          },
+          flashStyle,
+        ]}
+      />
+      <Animated.View style={rollStyle}>{text}</Animated.View>
+    </View>
+  )
+}
