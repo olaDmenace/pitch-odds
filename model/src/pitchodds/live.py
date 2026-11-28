@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from .ingest.mappers import ninety_minute_score
+
 
 def final_state_rows(finished_matches: list[dict[str, Any]], now_iso: str) -> list[dict[str, Any]]:
     """live_state closure rows for matches the `matches` table says are FINISHED.
@@ -38,13 +40,13 @@ def finished_match_rows(matches: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if m.get("status") != "FINISHED":
             continue
         score = m.get("score") or {}
-        full_time = score.get("fullTime") or {}
+        home_goals, away_goals = ninety_minute_score(score)
         rows.append(
             {
                 "id": m["id"],
                 "status": "FINISHED",
-                "home_goals": full_time.get("home"),
-                "away_goals": full_time.get("away"),
+                "home_goals": home_goals,
+                "away_goals": away_goals,
                 "winner": score.get("winner"),
             }
         )

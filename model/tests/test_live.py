@@ -83,3 +83,26 @@ class TestFinalStateRows:
 
         rows = final_state_rows([{"id": 9, "home_goals": None, "away_goals": None}], "t")
         assert rows[0]["home_goals"] == 0 and rows[0]["away_goals"] == 0
+
+
+def test_shootout_is_closed_at_its_90_minute_score():
+    """A cup tie won on penalties closes as the draw it was after 90 minutes; `winner`
+    still names who went through."""
+    rows = finished_match_rows(
+        [
+            {
+                "id": 9,
+                "status": "FINISHED",
+                "score": {
+                    "winner": "HOME_TEAM",
+                    "duration": "PENALTY_SHOOTOUT",
+                    "fullTime": {"home": 5, "away": 4},
+                    "regularTime": {"home": 1, "away": 1},
+                    "penalties": {"home": 4, "away": 3},
+                },
+            }
+        ]
+    )
+    assert rows == [
+        {"id": 9, "status": "FINISHED", "home_goals": 1, "away_goals": 1, "winner": "HOME_TEAM"}
+    ]

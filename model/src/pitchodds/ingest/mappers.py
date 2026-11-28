@@ -39,12 +39,39 @@ def team_to_row(team: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def ninety_minute_score(score: dict[str, Any] | None) -> tuple[int | None, int | None]:
+    """The score after 90 minutes (plus stoppage) - the only score 1X2, Over/Under and BTTS
+    markets settle on, and the only one the Poisson model describes.
+
+    football-data.org v4 ``score.fullTime`` is the FINAL score: when ``duration`` is
+    EXTRA_TIME or PENALTY_SHOOTOUT it includes extra-time goals and shoot-out penalties. Stored
+    as-is, a 1-1 cup tie won 4-3 on penalties became "5-4, home win, over 2.5" - wrong result
+    on the site, a wrongly settled slip, and a poisoned training row. In those matches the
+    90-minute score is ``regularTime``; if a payload lacks it, back the extra periods out.
+    """
+    score = score or {}
+    full = score.get("fullTime") or {}
+    home, away = full.get("home"), full.get("away")
+    if score.get("duration") in (None, "REGULAR"):
+        return home, away
+    regular = score.get("regularTime") or {}
+    if regular.get("home") is not None and regular.get("away") is not None:
+        return regular["home"], regular["away"]
+    if home is None or away is None:
+        return home, away
+    for period in ("extraTime", "penalties"):
+        extra = score.get(period) or {}
+        home -= extra.get("home") or 0
+        away -= extra.get("away") or 0
+    return max(home, 0), max(away, 0)
+
+
 def match_to_row(match: dict[str, Any], competition_id: int) -> dict[str, Any]:
     """Map a match. ``competition_id`` is threaded in because the per-competition matches
     endpoint omits it from each match object. Goals/winner are null until FINISHED."""
     season = match.get("season") or {}
     score = match.get("score") or {}
-    full_time = score.get("fullTime") or {}
+    home_goals, away_goals = ninety_minute_score(score)
     home_team = match.get("homeTeam") or {}
     away_team = match.get("awayTeam") or {}
     return {
@@ -56,8 +83,10 @@ def match_to_row(match: dict[str, Any], competition_id: int) -> dict[str, Any]:
         "matchday": match.get("matchday"),
         "home_team_id": home_team.get("id"),
         "away_team_id": away_team.get("id"),
-        "home_goals": full_time.get("home"),
-        "away_goals": full_time.get("away"),
+        # 90-minute score (see ninety_minute_score). ``winner`` stays the API value: in a cup
+        # tie it names who went through, which the bracket needs and the markets do not.
+        "home_goals": home_goals,
+        "away_goals": away_goals,
         "winner": score.get("winner"),
         # Tournament structure (null for league competitions); drives the bracket simulator.
         # 'group' is a SQL reserved word, so the column is group_name.

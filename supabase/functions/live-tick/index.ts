@@ -28,7 +28,34 @@ type FdMatch = {
   id: number
   status: string
   utcDate: string
-  score?: { winner?: string | null; fullTime?: { home?: number | null; away?: number | null } }
+  score?: {
+    winner?: string | null
+    duration?: string | null
+    fullTime?: Goals
+    regularTime?: Goals
+    extraTime?: Goals
+    penalties?: Goals
+  }
+}
+type Goals = { home?: number | null; away?: number | null }
+
+// Faithful port of pitchodds.ingest.mappers.ninety_minute_score - change one, change both.
+// football-data's fullTime is the FINAL score: after extra time or a shoot-out it includes
+// those goals, but 1X2 / Over-Under / BTTS all settle on 90 minutes.
+function ninetyMinuteScore(score: FdMatch['score']): [number | null, number | null] {
+  const full = score?.fullTime ?? {}
+  let home = full.home ?? null
+  let away = full.away ?? null
+  const duration = score?.duration ?? null
+  if (duration === null || duration === 'REGULAR') return [home, away]
+  const regular = score?.regularTime ?? {}
+  if (regular.home != null && regular.away != null) return [regular.home, regular.away]
+  if (home === null || away === null) return [home, away]
+  for (const extra of [score?.extraTime, score?.penalties]) {
+    home -= extra?.home ?? 0
+    away -= extra?.away ?? 0
+  }
+  return [Math.max(home, 0), Math.max(away, 0)]
 }
 
 function poissonPmf(lam: number, k: number): number {
@@ -74,8 +101,9 @@ function estimateMinute(elapsedMinutes: number, status: string): number {
 }
 
 function currentScore(m: FdMatch): [number, number] {
-  const ft = m.score?.fullTime ?? {}
-  return [ft.home ?? 0, ft.away ?? 0]
+  // A finished match shows its 90-minute score, the one every market settled on.
+  const [h, a] = m.status === 'FINISHED' ? ninetyMinuteScore(m.score) : [m.score?.fullTime?.home, m.score?.fullTime?.away]
+  return [h ?? 0, a ?? 0]
 }
 
 async function rest(
@@ -406,11 +434,12 @@ async function tick(base: string, key: string, fdKey: string, _req: Request): Pr
       updated_at: iso(now),
     })
     if (m.status === 'FINISHED') {
+      const [finalHome, finalAway] = ninetyMinuteScore(m.score)
       closed.push({
         id: m.id,
         status: 'FINISHED',
-        home_goals: m.score?.fullTime?.home ?? null,
-        away_goals: m.score?.fullTime?.away ?? null,
+        home_goals: finalHome,
+        away_goals: finalAway,
         winner: m.score?.winner ?? null,
       })
     }

@@ -24,6 +24,7 @@ from datetime import UTC, datetime, timedelta
 from pitchodds.config import Settings
 from pitchodds.db import make_client, upsert
 from pitchodds.ingest.client import FootballDataClient
+from pitchodds.ingest.mappers import ninety_minute_score
 from pitchodds.inplay import estimate_minute, inplay_1x2
 from pitchodds.live import final_state_rows, finished_match_rows
 
@@ -34,6 +35,10 @@ LIVE_STATUSES = {"IN_PLAY", "PAUSED"}
 
 def _score(m: dict) -> tuple[int, int]:
     """Current score from a v4 match payload (fullTime holds the running score in-play)."""
+    if m.get("status") == "FINISHED":
+        # Final view shows the 90-minute score - the one every market settled on.
+        h90, a90 = ninety_minute_score(m.get("score"))
+        return int(h90 or 0), int(a90 or 0)
     ft = (m.get("score") or {}).get("fullTime") or {}
     ht = (m.get("score") or {}).get("halfTime") or {}
     home = ft.get("home") if ft.get("home") is not None else ht.get("home")
