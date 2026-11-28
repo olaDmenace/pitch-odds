@@ -1,11 +1,11 @@
 import type { BookOdds } from '@/lib/queries'
-import Chip from './ui/Chip'
 import Label from './ui/Label'
 
 // What the books are paying, shown as CONTEXT next to our probabilities - never linked to a
-// bookmaker, never framed as value. Where more than one book prices an outcome, the highest
-// decimal price in that column carries a "Best price" chip: a plain fact about the snapshot
-// shown, not a recommendation. Odds are information about the market, in the info colour.
+// bookmaker, never framed as value. Where the books disagree on an outcome, the highest
+// decimal price in that column is highlighted as the best price: a plain fact about the
+// snapshot shown, not a recommendation. One legend explains the highlight, so the table stays
+// a table of numbers. Odds are information about the market, in the info colour.
 
 const BOOK_LABEL: Record<string, string> = {
   sportybet: 'SportyBet',
@@ -28,12 +28,15 @@ const COLS = [
 export default function BookmakerOdds({ odds }: { odds: BookOdds[] }) {
   if (odds.length === 0) return null
 
-  // Highest price per column, only where at least two books price that outcome. Compared at
-  // the two decimals shown, so prices that read the same are both marked.
+  // Highest price per column, only where the books actually differ on that outcome. Compared
+  // at the two decimals shown, so prices that read the same are both marked, and a column
+  // where every book reads the same is left unmarked (there is nothing to choose between).
   const best = COLS.map((c) => {
-    const prices = odds.map((b) => c.get(b)).filter((v): v is number => v != null)
-    return prices.length > 1 ? f2(Math.max(...prices)) : null
+    const prices = odds.map((b) => c.get(b)).filter((v): v is number => v != null).map(f2)
+    if (new Set(prices).size < 2) return null
+    return f2(Math.max(...prices.map(Number)))
   })
+  const anyBest = best.some((b) => b != null)
 
   return (
     <section aria-label="What the books are paying" className="rounded-md bg-bg p-4 sm:p-5">
@@ -67,13 +70,13 @@ export default function BookmakerOdds({ odds }: { odds: BookOdds[] }) {
                   const isBest = v != null && best[i] === f2(v)
                   return (
                     <td key={c.key} className="py-2.5 pl-2 text-right align-top tabular-nums">
-                      <span className={`block ${isBest ? 'font-bold text-ink' : v != null ? 'text-ink' : 'text-faint'}`}>
-                        {v != null ? f2(v) : '-'}
-                      </span>
-                      {isBest && (
-                        <Chip variant="info" size="sm" className="mt-1">
-                          Best price
-                        </Chip>
+                      {isBest ? (
+                        <span className="-mr-1.5 inline-block rounded-[6px] bg-info px-1.5 py-0.5 font-bold text-on-info">
+                          {f2(v)}
+                          <span className="sr-only"> (best price)</span>
+                        </span>
+                      ) : (
+                        <span className={v != null ? 'text-ink' : 'text-faint'}>{v != null ? f2(v) : '-'}</span>
                       )}
                     </td>
                   )
@@ -83,7 +86,13 @@ export default function BookmakerOdds({ odds }: { odds: BookOdds[] }) {
           </tbody>
         </table>
       </div>
-      <p className="t-body-sm mt-3 text-mut">
+      {anyBest && (
+        <p className="mt-3 flex items-center gap-2 text-[12.5px] text-mut">
+          <i aria-hidden="true" className="block h-3 w-5 rounded-[4px] bg-info" />
+          Best price for that outcome in this snapshot
+        </p>
+      )}
+      <p className="t-body-sm mt-2 text-mut">
         Market context only - compare with our probabilities above. Odds move; these are snapshots,
         not live prices. Not betting advice.
       </p>

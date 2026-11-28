@@ -10,8 +10,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 https://pitchodds.app (GitHub: `olaDmenace/pitch-odds`) and as an Expo iOS/Android app. For
 upcoming fixtures across the 12 free competitions on football-data.org, it shows calibrated
 probabilities for three markets (1X2, Over/Under 2.5, Both-Teams-To-Score), the most likely
-scorelines, and a short AI-written explanation, backed by a public calibration record. The
-product value is **shown reasoning + an honest track record**, not a claim to beat bookmakers.
+scorelines, and a short AI-written explanation, backed by a public calibration record.
+
+**Positioning (owner decision, 2026-11-28):** a guide for bettors who want to bet sharper. This
+supersedes the older "we are not a betting product" wording in PRD/ROADMAP. What the evidence
+supports, and therefore what copy may claim: confident picks land often, every result is
+scored in public, and the best bookmaker price is worth several points. What it does not
+support: beating the market, guaranteed wins, or "value bet" picks (they lose in our own
+walk-forward - see `docs/MODEL-CHANGELOG.md`). Never write those claims.
 
 All handover phases (0–4) are complete. On top of them the product has grown: auth + a paid
 Pro tier (Flutterwave on web in NGN with admin-set pricing; RevenueCat IAP on iOS), daily
@@ -183,8 +189,10 @@ football-data.org, Understat xG, odds-api.io
 - **Secrets boundary:** the service-role key is used by Python jobs, the Edge Function, and
   server-only web route handlers. It must never carry a `NEXT_PUBLIC_` prefix or be imported
   from a client component. Browsers and the mobile app use the anon key under RLS.
-- **Honesty contract:** every miss stays on the public record; no value bets, affiliates, or
-  tipster framing (see ROADMAP standing rejections); no provider branding on the site.
+- **Honesty contract:** every miss stays on the public record; no value-bet picks, no
+  affiliate links, no guaranteed-win claims; no provider branding on the site. Bookmaker odds
+  are context: the best price in a snapshot may be highlighted (`BookmakerOdds.tsx`), but
+  never linked to a bookmaker. Keep the "not betting advice" / "18+" lines (store compliance).
 
 ## Stack notes
 
