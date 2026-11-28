@@ -121,6 +121,14 @@ class UnderstatClient:
                 continue
             if resp.status_code >= 400:
                 raise RuntimeError(f"GET {path} failed: {resp.status_code}")
+            if resp.text.lstrip().startswith("<"):
+                # Understat answers 200 with an HTML page when it is down for maintenance
+                # ("We will come back soon", seen 2026-11-28). Say so plainly, and never
+                # cache it: a cached page would be re-read as data on every later run.
+                raise RuntimeError(
+                    f"GET {path}: Understat served an HTML page instead of data "
+                    "(site down or under maintenance)"
+                )
             if cache_file is not None:
                 cache_file.parent.mkdir(parents=True, exist_ok=True)
                 cache_file.write_text(resp.text, encoding="utf-8")

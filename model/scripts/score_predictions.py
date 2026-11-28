@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from supabase import Client
 
@@ -29,6 +29,13 @@ logger = logging.getLogger("pitchodds.scoring")
 
 _PAGE = 1000
 _CHUNK = 50
+
+# A prediction only counts toward the live record if it was written within this window before
+# kickoff. run_predict writes a row for every remaining fixture of the season, refreshed daily,
+# so in normal running the scored row is hours old. When the pipeline was down for ten weeks
+# (2026-09-21 to 2026-11-28) the only rows standing at kickoff were up to 110 days old: never
+# refreshed, never shown on a working site. Those matches are no-calls, not calls.
+MAX_PREDICTION_AGE = timedelta(days=7)
 
 
 def _parse_dt(value: str) -> datetime:
@@ -133,7 +140,8 @@ def main() -> None:
         m = finished.get(p["match_id"])
         if m is None:
             continue
-        if _parse_dt(p["created_at"]) >= _parse_dt(m["utc_date"]):
+        created, kickoff = _parse_dt(p["created_at"]), _parse_dt(m["utc_date"])
+        if created >= kickoff or kickoff - created > MAX_PREDICTION_AGE:
             continue
         cur = chosen.get(p["match_id"])
         if cur is None or _parse_dt(p["created_at"]) > _parse_dt(cur["created_at"]):

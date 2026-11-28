@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import httpx
+import pytest
 
 from pitchodds.ingest.understat import UnderstatClient, parse_league_data
 from pitchodds.ingest.xg_types import XgRow
@@ -56,3 +57,15 @@ def test_client_spaces_requests_and_parses():
     rows = c.league_season("EPL", 2024)
     assert clock.sleeps == [3.0]
     assert rows[0].home_team == "Manchester City"
+
+
+def test_client_rejects_and_never_caches_a_maintenance_page(tmp_path):
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text="<!DOCTYPE html><html>We will come back soon</html>")
+
+    client = UnderstatClient(
+        min_interval=0.0, cache_dir=tmp_path, transport=httpx.MockTransport(handler)
+    )
+    with pytest.raises(RuntimeError, match="HTML page instead of data"):
+        client.league_season("EPL", 2026)
+    assert list(tmp_path.iterdir()) == []
