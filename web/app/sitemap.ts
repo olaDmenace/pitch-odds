@@ -1,30 +1,33 @@
 import type { MetadataRoute } from 'next'
-import { getTournamentCodes, getUpcomingFixtures } from '@/lib/queries'
-
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitchodds.app').replace(/\/$/, '')
+import { getLastUpdated, getLiveTrackRecord, getTournamentCodes, getUpcomingFixtures } from '@/lib/queries'
+import { SITE_URL as SITE } from '@/lib/seo'
 
 export const revalidate = 3600
 
+// lastModified is only useful to a search engine if it is true, so every date here is a real
+// one: the last pipeline write for pages that change with the data, the prediction's own
+// timestamp for a match. Pages that rarely change carry no date at all.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date()
-  const [codes, fixtures] = await Promise.all([getTournamentCodes(), getUpcomingFixtures()])
+  const [codes, fixtures, updated, record] = await Promise.all([
+    getTournamentCodes(),
+    getUpcomingFixtures(),
+    getLastUpdated(),
+    getLiveTrackRecord().catch(() => null),
+  ])
+  const fresh = updated ? new Date(updated) : undefined
 
-  const statics: MetadataRoute.Sitemap = [
-    '',
-    '/teams',
-    '/scorers',
-    '/results',
-    '/calibration',
-    '/about',
-    '/mix',
-    '/slips',
-    '/terms',
-  ].map((p) => ({
+  const daily: MetadataRoute.Sitemap = ['', '/results', '/slips', '/scorers', '/calibration', '/mix'].map((p) => ({
     url: `${SITE}${p}`,
-    lastModified: now,
+    lastModified: fresh,
     changeFrequency: 'daily',
     priority: p === '' ? 1 : 0.7,
   }))
+  const evergreen: MetadataRoute.Sitemap = ['/about', '/teams', '/terms', '/privacy'].map((p) => ({
+    url: `${SITE}${p}`,
+    changeFrequency: 'monthly',
+    priority: p === '/about' ? 0.7 : 0.3,
+  }))
+
   // Team pages for sides with an upcoming fixture (the indexable, currently-relevant ones).
   const teamIds = new Set<number>()
   for (const { match } of fixtures) {
@@ -33,23 +36,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   const teamPages: MetadataRoute.Sitemap = [...teamIds].map((tid) => ({
     url: `${SITE}/team/${tid}`,
-    lastModified: now,
+    lastModified: fresh,
     changeFrequency: 'weekly',
     priority: 0.5,
   }))
   const competitions: MetadataRoute.Sitemap = codes.map((c) => ({
     url: `${SITE}/competition/${c}`,
-    lastModified: now,
+    lastModified: fresh,
     changeFrequency: 'daily',
     priority: 0.6,
   }))
   // Upcoming match pages are the freshest indexable content; cap to keep the sitemap sane.
-  const matches: MetadataRoute.Sitemap = fixtures.slice(0, 1000).map(({ match }) => ({
+  const matches: MetadataRoute.Sitemap = fixtures.slice(0, 1000).map(({ match, pred }) => ({
     url: `${SITE}/match/${match.id}`,
-    lastModified: now,
+    lastModified: new Date(pred.created_at),
     changeFrequency: 'daily',
-    priority: 0.5,
+    priority: 0.6,
   }))
+  // Just-finished matches: the page now shows the score beside every call we made, which is
+  // what people search for the day after ("X v Y result").
+  const upcomingIds = new Set(fixtures.map((f) => f.match.id))
+  const settled: MetadataRoute.Sitemap = (record?.recent ?? [])
+    .filter((r) => !upcomingIds.has(r.matchId))
+    .map((r) => ({ url: `${SITE}/match/${r.matchId}`, changeFrequency: 'monthly', priority: 0.4 }))
 
-  return [...statics, ...competitions, ...teamPages, ...matches]
+  return [...daily, ...evergreen, ...competitions, ...teamPages, ...matches, ...settled]
 }

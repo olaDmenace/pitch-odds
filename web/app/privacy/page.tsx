@@ -1,11 +1,14 @@
+import { pageMeta } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Label from '@/components/ui/Label'
 
 export const revalidate = 86400
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: 'Privacy',
-  description: 'What PitchOdds collects, what it never collects, and your choices.',
-}
+  description:
+    'What PitchOdds collects, what it never collects, and your choices.',
+  path: '/privacy',
+})
 
 // Store-submission requirement (Apple + Google both mandate a privacy policy URL) and the
 // honest thing to have anyway. Plain language over legalese; update alongside any data change.

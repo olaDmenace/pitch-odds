@@ -26,10 +26,20 @@ export default function MatchTabs({ panels }: { panels: Record<Tab, ReactNode> }
       <div className="no-scrollbar -mx-1 mt-1.5 overflow-x-auto p-1">
         <Segmented value={active} options={OPTIONS} onChange={setActive} />
       </div>
-      {/* Re-keyed on the active segment so the incoming panel rises in. */}
-      <section key={active} id={`panel-${slug(active)}`} aria-label={active} className="anim-rise pt-5">
-        {panels[active]}
-      </section>
+      {/* Every panel is in the HTML from the first render, so search and answer engines can read
+          the reasoning, the scorelines and the form, not only the open tab. Showing a panel
+          restarts its rise-in animation. */}
+      {OPTIONS.map(([tab]) => (
+        <section
+          key={tab}
+          id={`panel-${slug(tab)}`}
+          aria-label={tab}
+          hidden={tab !== active}
+          className="anim-rise pt-5"
+        >
+          {panels[tab]}
+        </section>
+      ))}
     </div>
   )
 }

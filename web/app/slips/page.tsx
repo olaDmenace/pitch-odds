@@ -1,3 +1,4 @@
+import { pageMeta } from '@/lib/seo'
 import type { CSSProperties } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -17,11 +18,12 @@ import Label from '@/components/ui/Label'
 import Numeral from '@/components/ui/Numeral'
 import Reveal from '@/components/ui/Reveal'
 
-export const metadata: Metadata = {
-  title: 'Daily Slips',
+export const metadata: Metadata = pageMeta({
+  title: 'Daily slips: Call of the Day, The Banker and accumulators',
   description:
-    'The Call of the Day — our single strongest call, which lands most days — plus The Banker and accumulators at 3 and 5 combined odds. Short slips win often and pay little; long ones the other way round. Every slip settles publicly, wins and losses alike.',
-}
+    'The Call of the Day is our single strongest pick; The Banker pairs two; the accumulators go longer. Short slips land often and pay little, long ones the other way round. Every slip is settled in public, wins and losses alike.',
+  path: '/slips',
+})
 
 // Ordered by how often each tier lands, most-frequent first: the Call of the Day (1 leg)
 // and The Banker (2 legs) are the tiers built to win most days, then the accumulators for

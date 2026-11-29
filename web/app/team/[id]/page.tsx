@@ -1,3 +1,5 @@
+import JsonLd from '@/components/JsonLd'
+import { abs, breadcrumbLd, pageMeta } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -34,10 +36,12 @@ export async function generateMetadata({
   const { id } = await params
   const teams = await getTeams()
   const team = teams.get(Number(id))
-  if (!team) return { title: 'Team' }
-  const title = `${team.name} — predictions & track record`
-  const description = `Upcoming ${team.name} fixtures with calibrated pre-match probabilities, plus how our calls for them have actually done.`
-  return { title, description, openGraph: { title, description }, twitter: { title, description } }
+  if (!team) return pageMeta({ title: 'Team not found', description: 'That team does not exist.', path: `/team/${id}`, index: false })
+  return pageMeta({
+    title: `${team.name} predictions, fixtures and record`,
+    description: `Upcoming ${team.name} fixtures with win, draw and goals probabilities, recent form, and how our predictions for ${team.short_name ?? team.name} have actually done.`,
+    path: `/team/${team.id}`,
+  })
 }
 
 export default async function TeamPage({ params }: { params: Promise<{ id: string }> }) {
@@ -61,6 +65,17 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="wrap pb-16 pt-8 lg:pt-12">
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'SportsTeam',
+          name: team.name,
+          sport: 'Association football',
+          url: abs(`/team/${team.id}`),
+          ...(team.crest_url ? { logo: team.crest_url } : {}),
+        }}
+      />
+      <JsonLd data={breadcrumbLd([['Teams', '/teams'], [team.name, `/team/${team.id}`]])} />
       <Label>Team</Label>
       <h1 className="t-display-lg anim-lines mt-2">
         <span>

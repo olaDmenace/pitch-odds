@@ -1,3 +1,5 @@
+import JsonLd from '@/components/JsonLd'
+import { breadcrumbLd, faqLd, pageMeta } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Button from '@/components/ui/Button'
@@ -6,11 +8,12 @@ import Reveal from '@/components/ui/Reveal'
 
 export const revalidate = 86400
 
-export const metadata: Metadata = {
-  title: 'How it works',
+export const metadata: Metadata = pageMeta({
+  title: 'How PitchOdds football predictions work',
   description:
-    'Our honesty contract: calibrated pre-match probabilities with shown reasoning and a public track record. We do not claim to beat bookmakers.',
-}
+    'How PitchOdds rates a football match: one Dixon-Coles model per competition, blended half and half with bookmaker prices, and every result scored in public. No promise of a win or a profit.',
+  path: '/about',
+})
 
 const LINK = 'text-signal-ink underline underline-offset-2'
 
@@ -33,9 +36,50 @@ const SHORT = [
   ],
 ] as const
 
+
+// Plain questions with direct answers: what people type into a search box or ask an assistant.
+// The same text is shown on the page and published as FAQPage structured data, so the two
+// can never disagree. Keep every answer true of the shipped product (see docs/ROADMAP.md).
+const FAQ = [
+  [
+    'How accurate are PitchOdds predictions?',
+    'Every prediction is scored against the real result and the full record is public on the Results page, hits and misses alike. The model is judged on calibration: when it says 60%, the outcome should happen about 60% of the time. The Calibration page shows how close it gets.',
+  ],
+  [
+    'How does PitchOdds predict a football match?',
+    'A Dixon-Coles statistical model, fitted separately for each competition, estimates how many goals each team is likely to score and turns that into a probability for every scoreline. Where bookmaker prices exist, the published numbers blend the model half and half with the market. Win, draw, over/under 2.5 goals and both-teams-to-score all come from the same scoreline grid.',
+  ],
+  [
+    'Can PitchOdds guarantee a winning bet?',
+    'No. Nobody can. A 70% pick still loses about three times in ten, and every one of those losses stays on the public record. PitchOdds is statistics and information, not betting advice.',
+  ],
+  [
+    'Does PitchOdds beat the bookmakers?',
+    'We do not claim to. On its own the model beats naive baselines and sits near the market, not above it. What PitchOdds offers is a clear rating for every match, the strongest picks first, a comparison with bookmaker prices, and an honest record.',
+  ],
+  [
+    'What do over 2.5 goals and both teams to score mean?',
+    'Over 2.5 goals means three or more goals are scored in the match in total; under 2.5 means two or fewer. Both teams to score (BTTS) means each side scores at least once. PitchOdds gives a probability for each.',
+  ],
+  [
+    'Which competitions does PitchOdds cover?',
+    'Twelve competitions, including the Premier League, the Championship, La Liga, the Bundesliga, Serie A, Ligue 1, the Eredivisie, the Primeira Liga, the Brazilian Série A, the Champions League, the World Cup and the European Championship.',
+  ],
+  [
+    'Is PitchOdds free?',
+    'Yes for the core: match predictions, the reasoning behind them and the full public record are free. A paid Pro membership adds the full scoreline board, the bookmaker price comparison and the daily slips before they settle.',
+  ],
+  [
+    'When are predictions published and updated?',
+    'Predictions are refreshed daily before matches and are never written or changed after kickoff. A fixture that was missed stays a visible no-call instead of getting a prediction after the fact.',
+  ],
+] as const
+
 export default function AboutPage() {
   return (
     <div className="pb-16 pt-8 lg:pt-12">
+      <JsonLd data={faqLd(FAQ)} />
+      <JsonLd data={breadcrumbLd([['Fixtures', '/'], ['How it works', '/about']])} />
       <div className="wrap">
         <Label>A guide for football bettors</Label>
         <h1 className="t-display-lg anim-lines mt-2">
@@ -234,6 +278,16 @@ export default function AboutPage() {
             </a>
             . Same numbers as the site.
           </p>
+        </Section>
+        <Section title="Questions people ask">
+          <dl className="grid gap-5">
+            {FAQ.map(([q, a]) => (
+              <div key={q}>
+                <dt className="font-semibold text-ink">{q}</dt>
+                <dd className="mt-1">{a}</dd>
+              </div>
+            ))}
+          </dl>
         </Section>
       </div>
 

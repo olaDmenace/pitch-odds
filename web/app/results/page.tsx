@@ -1,3 +1,4 @@
+import { pageMeta } from '@/lib/seo'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Metadata } from 'next'
 import { getCalibration, getLiveTrackRecord } from '@/lib/queries'
@@ -13,10 +14,19 @@ import Reveal from '@/components/ui/Reveal'
 
 export const revalidate = 3600
 
-export const metadata: Metadata = {
-  title: 'Results',
-  description:
-    'Our live track record: every published prediction scored against the real result, plus the walk-forward backtest that validates the method.',
+// The description quotes the live record itself, so a search result or an AI answer that
+// shows only this line still shows the real numbers - misses included.
+export async function generateMetadata(): Promise<Metadata> {
+  const live = await getLiveTrackRecord().catch(() => null)
+  const record =
+    live && live.n >= 30
+      ? `${live.n.toLocaleString('en-GB')} predictions scored so far: the match result called right ${pct(live.hitRate)} of the time, over/under 2.5 goals ${pct(live.ouHitRate)}, both teams to score ${pct(live.bttsHitRate)}. `
+      : ''
+  return pageMeta({
+    title: 'Prediction results and track record',
+    description: `${record}Every published PitchOdds prediction is scored against the real result, hits and misses alike.`,
+    path: '/results',
+  })
 }
 
 const f3 = (n: number) => n.toFixed(3)

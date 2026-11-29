@@ -1,4 +1,7 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import JsonLd from '@/components/JsonLd'
+import { breadcrumbLd, pageMeta } from '@/lib/seo'
 import { getTournament } from '@/lib/queries'
 import { pct } from '@/lib/format'
 import { pctInt } from '@/lib/ticks'
@@ -13,6 +16,20 @@ import TickBar from '@/components/ui/TickBar'
 
 export const revalidate = 3600
 
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
+  const { code } = await params
+  const path = `/competition/${code}`
+  const t = await getTournament(code)
+  if (!t) return pageMeta({ title: 'Competition not found', description: 'That competition does not exist.', path, index: false })
+  const fav = t.teams[0]
+  const lead = fav ? ` ${fav.name} lead the field at ${pct(fav.pWinner)}.` : ''
+  return pageMeta({
+    title: `${t.competition.name} winner odds: every team's chances`,
+    description: `Who will win the ${t.competition.name}? Title, final and knockout-stage chances for every team from ${t.nSims.toLocaleString('en-GB')} simulations.${lead} Low confidence by design: read it as a wide-open field.`,
+    path,
+  })
+}
+
 export default async function CompetitionPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params
   const t = await getTournament(code)
@@ -25,6 +42,7 @@ export default async function CompetitionPage({ params }: { params: Promise<{ co
 
   return (
     <div className="wrap pb-16 pt-8 lg:pt-12">
+      <JsonLd data={breadcrumbLd([['Fixtures', '/'], [t.competition.name, `/competition/${code}`]])} />
       <Label>Tournament · simulated {t.nSims.toLocaleString()} times</Label>
       <h1 className="t-display-lg anim-lines mt-2">
         <span>

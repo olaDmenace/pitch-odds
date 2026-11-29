@@ -6,6 +6,8 @@ import TopBar from '@/components/TopBar'
 import TelegramFloat from '@/components/TelegramFloat'
 import Tracker from '@/components/Tracker'
 import DataFreshness from '@/components/DataFreshness'
+import JsonLd from '@/components/JsonLd'
+import { SITE_NAME, SITE_URL, TELEGRAM_URL } from '@/lib/seo'
 import './globals.css'
 
 // Teko: headlines, numerals, buttons, chips. Archivo: everything else. Latin subset, swap.
@@ -17,7 +19,6 @@ const archivo = Archivo({
   display: 'swap',
 })
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitchodds.app'
 const DESCRIPTION =
   'Football predictions for bettors: every match rated by a statistical model and checked against bookmaker prices, the strongest picks first, and every result scored in public. 18+.'
 
@@ -34,7 +35,8 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'PitchOdds - football predictions, rated and scored',
+    // The search phrase first, the brand last: this is the line shown in a search result.
+    default: 'Football predictions today, rated and scored · PitchOdds',
     template: '%s · PitchOdds',
   },
   description: DESCRIPTION,
@@ -42,17 +44,36 @@ export const metadata: Metadata = {
   // Per-page canonical resolved against metadataBase — './' keeps it path-specific, so
   // /match/123 declares itself (not the homepage) as its canonical URL.
   alternates: { canonical: './' },
+  category: 'sports',
+  keywords: [
+    'football predictions',
+    'football predictions today',
+    'match predictions',
+    'over 2.5 goals predictions',
+    'both teams to score predictions',
+    'correct score predictions',
+  ],
+  // Pages set their own share title and URL through pageMeta (lib/seo.ts); this is the home
+  // page's set and the fallback for anything that forgets.
   openGraph: {
     type: 'website',
-    siteName: 'PitchOdds',
-    title: 'PitchOdds - football predictions, rated and scored',
+    siteName: SITE_NAME,
+    locale: 'en_GB',
+    title: 'Football predictions today, rated and scored',
     description: DESCRIPTION,
-    url: SITE_URL,
+    url: '/',
   },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'PitchOdds - football predictions, rated and scored',
-    description: DESCRIPTION,
+  // Title, description and image are filled from Open Graph, so X always matches the page.
+  twitter: { card: 'summary_large_image' },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 },
+  },
+  // Search Console / Bing Webmaster ownership tags: set the env var and redeploy.
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION,
+    other: process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : undefined,
   },
 }
 
@@ -72,9 +93,10 @@ const orgJsonLd = {
       '@id': `${SITE_URL}/#org`,
       name: 'PitchOdds',
       url: SITE_URL,
-      logo: `${SITE_URL}/icon.svg`,
+      logo: { '@type': 'ImageObject', url: `${SITE_URL}/brand/icon-512.png`, width: 512, height: 512 },
       description: DESCRIPTION,
-      sameAs: ['https://telegram.me/pitchOddsPredictions'],
+      sameAs: [TELEGRAM_URL],
+      knowsAbout: ['Association football', 'Football match prediction', 'Dixon-Coles model', 'Probability calibration'],
     },
     {
       '@type': 'WebSite',
@@ -82,6 +104,8 @@ const orgJsonLd = {
       name: 'PitchOdds',
       alternateName: 'Pitch Odds',
       url: SITE_URL,
+      inLanguage: 'en',
+      description: DESCRIPTION,
       publisher: { '@id': `${SITE_URL}/#org` },
     },
   ],
@@ -92,10 +116,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" data-theme="matchday" suppressHydrationWarning className={`${teko.variable} ${archivo.variable}`}>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
-        />
+        <JsonLd data={orgJsonLd} />
         <TopBar />
         <main className="anim-page">{children}</main>
         <footer className="wrap mt-16 border-t border-bd pb-10 pt-8 text-[13px] text-mut">

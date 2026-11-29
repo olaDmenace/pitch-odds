@@ -13,6 +13,8 @@ import TrackRecordStrip from '@/components/TrackRecordStrip'
 import SlipsTeaser from '@/components/SlipsTeaser'
 import LiveNowStrip from '@/components/LiveNowStrip'
 import TierComparison from '@/components/TierComparison'
+import JsonLd from '@/components/JsonLd'
+import { abs } from '@/lib/seo'
 import Label from '@/components/ui/Label'
 import Skeleton, { SkeletonGroup } from '@/components/ui/Skeleton'
 
@@ -55,12 +57,26 @@ export default async function FixturesPage() {
 
   return (
     <div className="wrap pb-16 pt-8 lg:pt-12">
+      {/* The next matches as a list search engines can read: each one links to its own page. */}
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'ItemList',
+          name: 'Upcoming football predictions',
+          itemListElement: items.slice(0, 20).map((it, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: `${it.home} vs ${it.away} prediction`,
+            url: abs(`/match/${it.id}`),
+          })),
+        }}
+      />
       <Label>
         {today} · {items.length} match{items.length === 1 ? '' : 'es'} rated
       </Label>
       <h1 className="t-display-lg anim-lines mt-2">
         <span>
-          <span>Fixtures</span>
+          <span>Football predictions</span>
         </span>
       </h1>
       <p className="t-body-lg mt-3 max-w-[58ch] text-mut">

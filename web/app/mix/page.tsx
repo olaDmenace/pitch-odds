@@ -1,3 +1,4 @@
+import { pageMeta } from '@/lib/seo'
 import type { CSSProperties } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -10,10 +11,12 @@ export const revalidate = 3600
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitchodds.app'
 
-export const metadata: Metadata = {
-  title: 'The Mix',
-  description: 'A random handful of upcoming fixtures with our calibrated read. Not betting advice.',
-}
+export const metadata: Metadata = pageMeta({
+  title: 'The Mix: build and share a slip of predictions',
+  description:
+    'Pick a handful of upcoming matches, see our rating for each, and share them as one link. Statistics and information, not betting advice.',
+  path: '/mix',
+})
 
 export default async function MixPage() {
   const [rows, teams, simIds] = await Promise.all([

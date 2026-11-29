@@ -1,11 +1,14 @@
+import { pageMeta } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Label from '@/components/ui/Label'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: 'Terms of Service',
-  description: 'The terms that govern your use of PitchOdds.',
-}
+  description:
+    'The terms that govern your use of PitchOdds.',
+  path: '/terms',
+})
 
 export const revalidate = 86400
 

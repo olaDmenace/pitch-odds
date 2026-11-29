@@ -530,7 +530,9 @@ export const getLastUpdated = cache(async (): Promise<string | null> => {
   const { data } = await supabase()
     .from('predictions')
     .select('created_at')
-    .order('created_at', { ascending: false })
+    // Newest row by primary key (ids are insert-ordered). Sorting by created_at has no index
+    // to use and hits the statement timeout on this table, which silently blanked the stamp.
+    .order('id', { ascending: false })
     .limit(1)
   return data?.[0]?.created_at ?? null
 })

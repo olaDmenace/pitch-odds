@@ -1,3 +1,4 @@
+import { pageMeta } from '@/lib/seo'
 import type { CSSProperties } from 'react'
 import type { Metadata } from 'next'
 import { getCalibration, getCalibrationHistory, type ReliabilityBin } from '@/lib/queries'
@@ -8,11 +9,12 @@ import Reveal from '@/components/ui/Reveal'
 
 export const revalidate = 3600
 
-export const metadata: Metadata = {
-  title: 'Calibration',
+export const metadata: Metadata = pageMeta({
+  title: 'How accurate are our football predictions? Calibration',
   description:
-    'Reliability diagrams and per-competition RPS/Brier from a walk-forward backtest. When we say 60%, how often does it actually happen?',
-}
+    'When PitchOdds says 60%, does it happen 60% of the time? Reliability charts and per-competition RPS and Brier scores from a walk-forward backtest that never sees the future.',
+  path: '/calibration',
+})
 
 function aggregate(rows: { reliability: ReliabilityBin[] }[]): ReliabilityBin[] {
   const byBin = new Map<number, { mp: number; ob: number; c: number }>()

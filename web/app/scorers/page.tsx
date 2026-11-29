@@ -1,3 +1,4 @@
+import { pageMeta } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getCompetitions, getTeams, getTopScorers } from '@/lib/queries'
@@ -11,16 +12,11 @@ import TickBar from '@/components/ui/TickBar'
 
 export const revalidate = 3600
 
-const title = 'Top scorers — every competition we cover'
+const title = 'Top scorers in every competition we cover'
 const description =
-  'Golden-boot races across the Premier League, Champions League, Brasileirão, World Cup and more — goals, penalties and assists, refreshed daily.'
+  'Golden-boot races across the Premier League, Champions League, Brasileirão, World Cup and more: goals, penalties and assists, refreshed daily.'
 
-export const metadata: Metadata = {
-  title,
-  description,
-  openGraph: { title, description },
-  twitter: { title, description },
-}
+export const metadata: Metadata = pageMeta({ title, description, path: '/scorers' })
 
 // League seasons span two years ("2025-26"); tournaments are a single year ("2026").
 function seasonLabel(year: number, compCode: string | undefined) {

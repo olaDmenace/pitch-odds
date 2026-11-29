@@ -15,7 +15,9 @@ import {
 import BookmakerOdds from '@/components/BookmakerOdds'
 import ModelVsMarket from '@/components/ModelVsMarket'
 import { isPro } from '@/lib/entitlement'
-import type { Team } from '@/lib/types'
+import type { Match, Prediction, Team } from '@/lib/types'
+import JsonLd from '@/components/JsonLd'
+import { breadcrumbLd, matchDescription, matchLd, matchTitle, pageMeta, type MatchSeo } from '@/lib/seo'
 import { lean1x2, leanExplanation, outcomeChar, pct } from '@/lib/format'
 import ProbBar from '@/components/ProbBar'
 import Heatmap from '@/components/Heatmap'
@@ -42,28 +44,55 @@ const plain = (s: string) => s.replace(/\s*\u2014\s*/g, ' - ')
 
 const nm = (t: Team | undefined, id: number | null) => t?.short_name ?? t?.name ?? `#${id}`
 
+// What search engines, answer engines and link previews read about this match.
+function seoOf(m: Match, p: Prediction | null, teams: Map<number, Team>, competition: string): MatchSeo {
+  return {
+    id: m.id,
+    home: nm(teams.get(m.home_team_id ?? -1), m.home_team_id),
+    away: nm(teams.get(m.away_team_id ?? -1), m.away_team_id),
+    competition,
+    utcDate: m.utc_date,
+    status: m.status,
+    homeGoals: m.home_goals,
+    awayGoals: m.away_goals,
+    pred: p && {
+      pHome: p.p_home,
+      pDraw: p.p_draw,
+      pAway: p.p_away,
+      pOver25: p.p_over_25,
+      pBttsYes: p.p_btts_yes,
+      topScore: p.top_scores?.[0] ?? null,
+    },
+  }
+}
+
+function MatchLd({ seo }: { seo: MatchSeo }) {
+  return (
+    <>
+      <JsonLd data={matchLd(seo)} />
+      <JsonLd
+        data={breadcrumbLd([
+          ['Fixtures', '/'],
+          [`${seo.home} vs ${seo.away}`, `/match/${seo.id}`],
+        ])}
+      />
+    </>
+  )
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
   const { id } = await params
+  const path = `/match/${Number(id)}`
   const row = await getMatchWithPrediction(Number(id))
-  if (!row) return { title: 'Match prediction' }
-  const teams = await getTeams()
-  const { match: m, pred: p } = row
-  const home = nm(teams.get(m.home_team_id ?? -1), m.home_team_id)
-  const away = nm(teams.get(m.away_team_id ?? -1), m.away_team_id)
-  const title = `${home} vs ${away} — prediction`
-  const description =
-    `Calibrated pre-match probabilities — ${home} ${pct(p.p_home)}, draw ${pct(p.p_draw)}, ` +
-    `${away} ${pct(p.p_away)}. Over 2.5 ${pct(p.p_over_25)}, both teams to score ${pct(p.p_btts_yes)}.`
-  return {
-    title,
-    description,
-    openGraph: { title, description, type: 'article' },
-    twitter: { title, description },
-  }
+  const m = row?.match ?? (await getMatchOnly(Number(id)))
+  if (!m) return pageMeta({ title: 'Match not found', description: 'That match does not exist.', path, index: false })
+  const [teams, comps] = await Promise.all([getTeams(), getCompetitions()])
+  const seo = seoOf(m, row?.pred ?? null, teams, comps.get(m.competition_id)?.name ?? 'Football')
+  return pageMeta({ title: matchTitle(seo), description: matchDescription(seo), path, type: 'article' })
 }
 
 export default async function MatchPage({ params }: { params: Promise<{ id: string }> }) {
@@ -150,27 +179,14 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
     ),
   }
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'SportsEvent',
-    name: `${home} vs ${away}`,
-    startDate: m.utc_date,
-    sport: 'Association football',
-    eventStatus: 'https://schema.org/EventScheduled',
-    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-    description: `${comp} — calibrated pre-match prediction.`,
-    competitor: [
-      { '@type': 'SportsTeam', name: home },
-      { '@type': 'SportsTeam', name: away },
-    ],
-  }
+  const seo = seoOf(m, p, teams, comp)
 
   const hasOdds = bookOdds.length > 0
   const hasMarketRead = bookOdds.some((b) => b.x1x2)
 
   return (
     <div className="wrap pb-16 pt-8 lg:pt-12">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <MatchLd seo={seo} />
       <header className="anim-rise">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Label>{comp}</Label>
@@ -318,7 +334,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
 
 // A fixture we never called: full match context, zero pretend numbers. Rendered for the
 // handful of pre-2026-08-22 debut-team matches the model used to skip.
-async function NoCallMatchPage({ m }: { m: import('@/lib/types').Match }) {
+async function NoCallMatchPage({ m }: { m: Match }) {
   const homeId = m.home_team_id ?? -1
   const awayId = m.away_team_id ?? -1
   const [teams, comps, homeForm, awayForm, h2h] = await Promise.all([
@@ -334,6 +350,7 @@ async function NoCallMatchPage({ m }: { m: import('@/lib/types').Match }) {
   const finished = m.status === 'FINISHED' && m.home_goals != null && m.away_goals != null
   return (
     <div className="wrap pb-16 pt-8 lg:pt-12">
+      <MatchLd seo={seoOf(m, null, teams, comp)} />
       <header className="anim-rise">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Label>{comp}</Label>

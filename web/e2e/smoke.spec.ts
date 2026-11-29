@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test'
 // widgets or data-dependent text, so the suite signals "did it load + not error", not flake.
 
 const PAGES: [path: string, heading: string][] = [
-  ['/', 'Fixtures'],
+  ['/', 'Football predictions'],
   ['/teams', 'Teams'],
   ['/results', 'Results'],
   ['/calibration', 'Calibration'],
@@ -39,4 +39,18 @@ test('a fixture opens its match page', async ({ page }) => {
     // The match page is dynamic (several Supabase reads); give a cold render room.
     await expect(page.getByText('vs', { exact: true }).first()).toBeVisible({ timeout: 20_000 })
   }
+})
+
+test('llms.txt is served and states the honesty limits', async ({ request }) => {
+  const res = await request.get('/llms.txt')
+  expect(res.ok()).toBeTruthy()
+  const text = await res.text()
+  expect(text).toContain('# PitchOdds')
+  expect(text).toContain('does not guarantee wins')
+})
+
+test('a page previews as itself, not as the home page', async ({ request }) => {
+  const html = await (await request.get('/results')).text()
+  expect(html).toContain('<link rel="canonical" href="https://pitchodds.app/results"')
+  expect(html).toMatch(/property="og:title" content="Prediction results and track record"/)
 })

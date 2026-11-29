@@ -1,3 +1,4 @@
+import { pageMeta } from '@/lib/seo'
 import type { CSSProperties } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -20,10 +21,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { set } = await params
   const n = parseSet(set).length
-  return {
-    title: 'The Mix',
-    description: `PitchOdds' calibrated read on ${n} ${n === 1 ? 'match' : 'matches'}. Not betting advice.`,
-  }
+  // A Mix is any combination of match ids, so there is no end to these URLs: they are made
+  // for sharing, not for search. Links on the page are still followed.
+  return pageMeta({
+    title: `The Mix: ${n} ${n === 1 ? 'match' : 'matches'} rated`,
+    description: `A shared PitchOdds Mix: our rating for ${n} ${n === 1 ? 'match' : 'matches'}, with the pick and its probability. Not betting advice.`,
+    path: `/mix/${set}`,
+    index: false,
+  })
 }
 
 export default async function SharedMixPage({ params }: { params: Promise<{ set: string }> }) {

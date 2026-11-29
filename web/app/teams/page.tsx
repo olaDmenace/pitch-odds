@@ -1,3 +1,4 @@
+import { pageMeta } from '@/lib/seo'
 import type { Metadata } from 'next'
 import { getTeams } from '@/lib/queries'
 import TeamSearch, { type TeamItem } from '@/components/TeamSearch'
@@ -5,11 +6,12 @@ import Label from '@/components/ui/Label'
 
 export const revalidate = 86400
 
-export const metadata: Metadata = {
-  title: 'Teams',
+export const metadata: Metadata = pageMeta({
+  title: 'Teams: predictions and record for every club',
   description:
-    'Find any team to see its upcoming fixtures with calibrated probabilities and how our calls for them have actually done.',
-}
+    'Find any team to see its upcoming fixtures with win, draw and goals probabilities, its recent form, and how our predictions for it have actually done.',
+  path: '/teams',
+})
 
 export default async function TeamsPage() {
   const teams = await getTeams()
