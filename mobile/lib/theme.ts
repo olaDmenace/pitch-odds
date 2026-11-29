@@ -166,10 +166,29 @@ export const font = {
   sansBold: 'Archivo_700Bold',
 } as const
 
+// Teko's own metrics (units per em 1000): ascent 0.958, descent 0.475, cap height 0.642.
+// React Native clips a line of text to its line box and hangs the baseline `descent` above
+// the bottom of that box, so any lineHeight under ~1.12em shaves the top off the capitals
+// (0.85em, the old numeral value, cut 40% of them; accented capitals need more room still).
+// So Teko always renders at its natural line height, where nothing is clipped on either
+// platform, and negative margins pull the layout box back in to the tight line the design
+// asks for, centred on the capitals. Never set lineHeight on Teko directly: use tekoBox.
+const TEKO = { ascent: 0.958, descent: 0.475, cap: 0.642 } as const
+
+/** Line box for Teko at `fontSize`, laid out as if its line height were `lh` em. */
+export const tekoBox = (fontSize: number, lh: number): TextStyle => {
+  const gap = (lh - TEKO.cap) / 2 // space wanted above and below the capitals
+  return {
+    fontSize,
+    lineHeight: Math.ceil(fontSize * (TEKO.ascent + TEKO.descent)),
+    marginTop: Math.round(fontSize * (gap - (TEKO.ascent - TEKO.cap))),
+    marginBottom: Math.round(fontSize * (gap - TEKO.descent)),
+  }
+}
+
 const teko = (fontFamily: string, fontSize: number, lh: number, extra?: TextStyle): TextStyle => ({
   fontFamily,
-  fontSize,
-  lineHeight: Math.round(fontSize * lh),
+  ...tekoBox(fontSize, lh),
   textTransform: 'uppercase',
   fontVariant: ['tabular-nums', 'lining-nums'],
   includeFontPadding: false,

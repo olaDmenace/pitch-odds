@@ -81,11 +81,14 @@ export function CountUp({
               position: 'absolute',
               left: 0,
               right: 0,
-              top: 0,
+              // Teko styles carry negative margins (see tekoBox): the static text sits that
+              // far above the wrapper's top edge, so the overlay must sit there too.
+              top: typeof style.marginTop === 'number' ? style.marginTop : 0,
               height: lineHeight,
               lineHeight,
               padding: 0,
-              margin: 0,
+              marginTop: 0,
+              marginBottom: 0,
               borderWidth: 0,
               includeFontPadding: false,
               textAlignVertical: 'center',

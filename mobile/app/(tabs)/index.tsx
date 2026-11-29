@@ -25,7 +25,7 @@ import { getFixturesFeed, type Fixture, type NextFixture } from '../../lib/api'
 import { lean1x2 } from '../../lib/lean'
 import { liveNow, type LiveNowItem } from '../../lib/live'
 import { seq } from '../../lib/motion'
-import { radius, size, space, themed, tick, type as typo, useTheme } from '../../lib/theme'
+import { radius, size, space, themed, tekoBox, tick, type as typo, useTheme } from '../../lib/theme'
 
 // Native fixtures: league chips filter, staggered entrances, pull-to-refresh, tap -> detail.
 export default function Fixtures() {
@@ -242,6 +242,6 @@ const useStyles = themed((T) => ({
     borderRadius: radius.sm + 2,
     paddingHorizontal: space[4],
   },
-  liveScore: { ...typo.numMd, fontSize: 22, lineHeight: 24, color: T.onInv },
+  liveScore: { ...typo.numMd, ...tekoBox(22, 1.1), color: T.onInv },
   heroTeams: { ...typo.displaySm },
 }))

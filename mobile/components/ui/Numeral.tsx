@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
 import { dur, ease, move, seq } from '../../lib/motion'
-import { radius, type as typo, useTheme } from '../../lib/theme'
+import { radius, tekoBox, type as typo, useTheme } from '../../lib/theme'
 import { CountUp } from './CountUp'
 
 const SIZES = {
@@ -88,8 +88,7 @@ export function Numeral({
         <Text
           style={{
             fontFamily: numStyle.fontFamily,
-            fontSize: unitSize,
-            lineHeight: unitSize,
+            ...tekoBox(unitSize, 1),
             includeFontPadding: false,
             textTransform: 'uppercase',
             color: unitColor ?? T.faint,

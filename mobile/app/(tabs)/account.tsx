@@ -618,7 +618,7 @@ const useStyles = themed((T) => ({
     color: T.ink,
     paddingHorizontal: space[4],
   },
-  codeInput: { ...typo.numMd, lineHeight: undefined, letterSpacing: space[1], textAlign: 'center' },
+  codeInput: { ...typo.numMd, lineHeight: undefined, marginTop: 0, marginBottom: 0, letterSpacing: space[1], textAlign: 'center' },
   dimLink: { ...typo.body, color: T.mut, textAlign: 'center', marginTop: space[1] },
   backRow: { alignSelf: 'flex-start', height: size.hit, justifyContent: 'center', paddingRight: space[3] },
   backText: { ...typo.button, color: T.ink },

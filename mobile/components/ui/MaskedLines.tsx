@@ -26,8 +26,8 @@ function Line({
 }) {
   const reduce = useReducedMotion()
   const lh = textStyle.lineHeight ?? textStyle.fontSize ?? 0
-  // A little headroom above and below so the mask never shaves the glyphs.
-  const pad = Math.ceil((textStyle.fontSize ?? lh) * 0.08)
+  // Headroom above and below so the mask never shaves the glyphs, accents included.
+  const pad = Math.ceil((textStyle.fontSize ?? lh) * 0.12)
   const t = useSharedValue(reduce ? 0 : 1)
   useEffect(() => {
     if (!play) return
@@ -38,9 +38,11 @@ function Line({
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: t.value * (lh + pad * 2) * 1.05 }] }))
   return (
     <View style={{ overflow: 'hidden', paddingTop: pad, paddingBottom: pad }}>
-      <Animated.Text numberOfLines={1} adjustsFontSizeToFit style={[textStyle, { color }, style]}>
+      {/* No adjustsFontSizeToFit: on iOS it rebuilt the string in the system font, so the
+          title lost Teko. Titles are short; each span also names the family explicitly. */}
+      <Animated.Text numberOfLines={1} style={[textStyle, { color }, style]}>
         {partsOf(line).map((p, i) => (
-          <Text key={i} style={p.color ? { color: p.color } : undefined}>
+          <Text key={i} style={{ fontFamily: textStyle.fontFamily, color: p.color ?? color }}>
             {p.text}
           </Text>
         ))}
