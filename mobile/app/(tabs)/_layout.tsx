@@ -79,6 +79,8 @@ const useStyles = themed((T) => ({
     borderTopColor: T.bd,
   },
   tab: { flex: 1, height: size.tabBar, alignItems: 'center', justifyContent: 'center', gap: space[1] },
-  label: { ...typo.tab },
+  // The label fills the tab and centres its own glyphs. Left to size itself, its box was
+  // measured wider than the Teko glyphs drawn in it, so the text sat left of the icon.
+  label: { ...typo.tab, alignSelf: 'stretch', textAlign: 'center' },
   dot: { width: size.tabDot, height: size.tabDot, borderRadius: radius.full, backgroundColor: T.signal },
 }))
