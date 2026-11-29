@@ -70,16 +70,19 @@ export default async function FixturesPage() {
 
       <LiveNowStrip />
 
-      {/* Main 8/12 + side rail 4/12 from 1024px; one column below. */}
-      <div className="mt-8 grid items-start gap-3 lg:grid-cols-12 lg:gap-6">
-        <div className="lg:col-span-8">
+      {/* Main 8/12 + side rail 4/12 from 1024px; one column below. The rail spans both rows
+          and the second row takes the slack (auto / 1fr), so the fixtures start right under
+          the hero instead of waiting for the taller rail to end. Source order is hero, rail,
+          fixtures: that is the reading order on a phone. */}
+      <div className="mt-8 grid items-start gap-3 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-6 lg:gap-y-0">
+        <div className="lg:col-span-8 lg:col-start-1 lg:row-start-1">
           {hero ? (
             <HeroCall f={hero} competition={comps.get(hero.compId)?.name ?? 'Competition'} />
           ) : (
             <SeasonBreakNote />
           )}
         </div>
-        <aside className="grid gap-3 lg:col-span-4">
+        <aside className="grid gap-3 [@media(min-height:940px)]:lg:sticky [@media(min-height:940px)]:lg:top-20 lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1">
           <Suspense fallback={null}>
             <TrackRecordStrip />
           </Suspense>
@@ -87,13 +90,14 @@ export default async function FixturesPage() {
             <SlipsTeaser />
           </Suspense>
         </aside>
+        {items.length > 0 && (
+          <div className="min-w-0 lg:col-span-8 lg:col-start-1 lg:row-start-2">
+            <Suspense fallback={<BoardSkeleton />}>
+              <FixturesBoard items={items} comps={compVMs} />
+            </Suspense>
+          </div>
+        )}
       </div>
-
-      {items.length > 0 && (
-        <Suspense fallback={<BoardSkeleton />}>
-          <FixturesBoard items={items} comps={compVMs} />
-        </Suspense>
-      )}
 
       <TierComparison />
     </div>

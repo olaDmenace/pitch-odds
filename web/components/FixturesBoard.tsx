@@ -99,7 +99,7 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
   }
 
   return (
-    <section aria-label="Fixtures" className="mt-10">
+    <section aria-label="Fixtures" className="mt-10 lg:mt-8">
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-x-visible sm:px-0">
         <FilterChip
           active={view.league === 'all' && !followingOnly}
