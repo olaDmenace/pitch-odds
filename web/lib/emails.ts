@@ -76,6 +76,26 @@ export const templates = {
        ${btn(`${SITE}/account`, 'See your account')}`
     ),
   }),
+  // Owner-only operational mail from the outage watchdog (app/api/cron/watchdog).
+  ops_alert: (details: string[], at: string) => ({
+    subject: 'PitchOdds is not updating',
+    html: shell(
+      'The data pipeline needs attention',
+      `<p>The hourly watchdog found a problem at ${at} (UTC):</p>
+       <ul>${details.map((d) => `<li style="margin-bottom:8px">${d}</li>`).join('')}</ul>
+       <p>Until this is fixed the site keeps showing its last numbers. This alert repeats
+       every 12 hours while the problem lasts, and you get one all-clear when it ends.</p>
+       ${btn(`${SITE}/api/v1/health`, 'Open the health check')}`
+    ),
+  }),
+  ops_recovered: (at: string) => ({
+    subject: 'PitchOdds is updating again',
+    html: shell(
+      'All clear',
+      `<p>As of ${at} (UTC) the database is reachable, predictions are fresh and finished
+       matches are being scored. No action needed.</p>`
+    ),
+  }),
 }
 
 export async function sendEmail(

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "outage-watchdog": {
+      "schedule": "7 * * * *",
+      "path": "/api/cron/watchdog",
+      "requestMethod": "GET"
+    }
+  }
+}
