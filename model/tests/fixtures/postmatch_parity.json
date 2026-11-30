@@ -1,0 +1,3356 @@
+{
+ "scoring": [
+  {
+   "pred": {
+    "p_home": 0.5,
+    "p_draw": 0.3,
+    "p_away": 0.2,
+    "p_over_25": 0.020553301513215327,
+    "p_btts_yes": 0.8794898411098364,
+    "top_scores": null
+   },
+   "home_goals": 0,
+   "away_goals": 0,
+   "expected": {
+    "outcome_1x2": "draw",
+    "rps": 0.145,
+    "brier_1x2": 0.78,
+    "brier_over25": 0.0008448764061862789,
+    "brier_btts": 1.5470047612308107,
+    "logloss_1x2": 1.2039728043259361,
+    "hit_1x2": false,
+    "top_score_hit": null,
+    "top3_score_hit": null,
+    "p_top_score": null
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.36,
+    "p_draw": 0.33,
+    "p_away": 0.31,
+    "p_over_25": 0.43224171314555204,
+    "p_btts_yes": 0.45541594912254624,
+    "top_scores": [
+     {
+      "home": 0,
+      "away": 0,
+      "prob": 0.0983
+     },
+     {
+      "home": 2,
+      "away": 0,
+      "prob": 0.1254
+     },
+     {
+      "home": 1,
+      "away": 1,
+      "prob": 0.0903
+     }
+    ]
+   },
+   "home_goals": 1,
+   "away_goals": 0,
+   "expected": {
+    "outcome_1x2": "home",
+    "rps": 0.25285,
+    "brier_1x2": 0.6146,
+    "brier_over25": 0.3736657971660034,
+    "brier_btts": 0.41480737343037927,
+    "logloss_1x2": 1.0216512475319814,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.0983
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.3,
+    "p_draw": 0.4,
+    "p_away": 0.3,
+    "p_over_25": 0.6721854018035219,
+    "p_btts_yes": 0.7999190589462886,
+    "top_scores": [
+     {
+      "home": 3,
+      "away": 0,
+      "prob": 0.0809
+     },
+     {
+      "home": 2,
+      "away": 1,
+      "prob": 0.1782
+     },
+     {
+      "home": 0,
+      "away": 4,
+      "prob": 0.1125
+     }
+    ]
+   },
+   "home_goals": 0,
+   "away_goals": 1,
+   "expected": {
+    "outcome_1x2": "away",
+    "rps": 0.29,
+    "brier_1x2": 0.74,
+    "brier_over25": 0.9036664287955245,
+    "brier_btts": 1.2797410017310318,
+    "logloss_1x2": 1.2039728043259361,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.0809
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.1,
+    "p_draw": 0.2,
+    "p_away": 0.7,
+    "p_over_25": 0.5730663860794415,
+    "p_btts_yes": 0.29213879098789175,
+    "top_scores": [
+     {
+      "home": 1,
+      "away": 2,
+      "prob": 0.0645
+     },
+     {
+      "home": 2,
+      "away": 2,
+      "prob": 0.0857
+     },
+     {
+      "home": 0,
+      "away": 4,
+      "prob": 0.0008
+     }
+    ]
+   },
+   "home_goals": 1,
+   "away_goals": 1,
+   "expected": {
+    "outcome_1x2": "draw",
+    "rps": 0.24999999999999997,
+    "brier_1x2": 1.1400000000000001,
+    "brier_over25": 0.656810165708303,
+    "brier_btts": 1.0021349824481671,
+    "logloss_1x2": 1.6094379124341003,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.0645
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.4,
+    "p_draw": 0.4,
+    "p_away": 0.2,
+    "p_over_25": 0.49344488641269657,
+    "p_btts_yes": 0.5052647316186027,
+    "top_scores": null
+   },
+   "home_goals": 2,
+   "away_goals": 0,
+   "expected": {
+    "outcome_1x2": "home",
+    "rps": 0.19999999999999998,
+    "brier_1x2": 0.56,
+    "brier_over25": 0.48697571185367805,
+    "brier_btts": 0.5105848980352373,
+    "logloss_1x2": 0.916290731874155,
+    "hit_1x2": false,
+    "top_score_hit": null,
+    "top3_score_hit": null,
+    "p_top_score": null
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.5426724558889293,
+    "p_draw": 0.41663445605383387,
+    "p_away": 0.04069308805723685,
+    "p_over_25": 0.46281699543799903,
+    "p_btts_yes": 0.3513748809647079,
+    "top_scores": [
+     {
+      "home": 1,
+      "away": 0,
+      "prob": 0.1834
+     },
+     {
+      "home": 3,
+      "away": 0,
+      "prob": 0.0309
+     },
+     {
+      "home": 2,
+      "away": 1,
+      "prob": 0.1547
+     }
+    ]
+   },
+   "home_goals": 2,
+   "away_goals": 1,
+   "expected": {
+    "outcome_1x2": "home",
+    "rps": 0.10540220500914867,
+    "brier_1x2": 0.3843886799895714,
+    "brier_over25": 0.5771311607805175,
+    "brier_btts": 0.8414290900870937,
+    "logloss_1x2": 0.6112493530446723,
+    "hit_1x2": true,
+    "top_score_hit": false,
+    "top3_score_hit": true,
+    "p_top_score": 0.1834
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.44902001512605066,
+    "p_draw": 0.5047806586393767,
+    "p_away": 0.04619932623457256,
+    "p_over_25": 0.5916511098246927,
+    "p_btts_yes": 0.8211295825209136,
+    "top_scores": [
+     {
+      "home": 0,
+      "away": 0,
+      "prob": 0.1466
+     },
+     {
+      "home": 2,
+      "away": 0,
+      "prob": 0.0624
+     },
+     {
+      "home": 2,
+      "away": 1,
+      "prob": 0.0541
+     }
+    ]
+   },
+   "home_goals": 1,
+   "away_goals": 2,
+   "expected": {
+    "outcome_1x2": "away",
+    "rps": 0.555677349629591,
+    "brier_1x2": 1.3661582125955851,
+    "brier_over25": 0.3334976322148103,
+    "brier_btts": 0.0639892524982853,
+    "logloss_1x2": 3.074790064668047,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.1466
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.29228948154441636,
+    "p_draw": 0.32386317178194357,
+    "p_away": 0.38384734667364007,
+    "p_over_25": 0.19175723434344216,
+    "p_btts_yes": 0.0649556257249918,
+    "top_scores": [
+     {
+      "home": 1,
+      "away": 0,
+      "prob": 0.135
+     },
+     {
+      "home": 1,
+      "away": 1,
+      "prob": 0.0417
+     },
+     {
+      "home": 3,
+      "away": 2,
+      "prob": 0.0977
+     }
+    ]
+   },
+   "home_goals": 3,
+   "away_goals": 0,
+   "expected": {
+    "outcome_1x2": "home",
+    "rps": 0.3240964817405323,
+    "brier_1x2": 0.7530803175177253,
+    "brier_over25": 1.306512736472323,
+    "brier_btts": 0.008438466626650435,
+    "logloss_1x2": 1.2300105926495493,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.135
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.4328362518366708,
+    "p_draw": 0.09118926820233793,
+    "p_away": 0.47597447996099124,
+    "p_over_25": 0.9976974089226025,
+    "p_btts_yes": 0.19837763177287537,
+    "top_scores": null
+   },
+   "home_goals": 2,
+   "away_goals": 2,
+   "expected": {
+    "outcome_1x2": "draw",
+    "rps": 0.20694946323907698,
+    "brier_1x2": 1.239835872708756,
+    "brier_over25": 1.060385133942114e-05,
+    "brier_btts": 1.2851968424841276,
+    "logloss_1x2": 2.3948180620458666,
+    "hit_1x2": true,
+    "top_score_hit": null,
+    "top3_score_hit": null,
+    "p_top_score": null
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.44017095128648576,
+    "p_draw": 0.06555859546997576,
+    "p_away": 0.4942704532435386,
+    "p_over_25": 0.4694359866167046,
+    "p_btts_yes": 0.4142902471476534,
+    "top_scores": [
+     {
+      "home": 0,
+      "away": 1,
+      "prob": 0.126
+     },
+     {
+      "home": 1,
+      "away": 1,
+      "prob": 0.097
+     },
+     {
+      "home": 0,
+      "away": 0,
+      "prob": 0.1872
+     }
+    ]
+   },
+   "home_goals": 3,
+   "away_goals": 2,
+   "expected": {
+    "outcome_1x2": "home",
+    "rps": 0.2788559223665256,
+    "brier_1x2": 0.5620097741730472,
+    "brier_over25": 0.5629963445947793,
+    "brier_btts": 0.6861118291727138,
+    "logloss_1x2": 0.8205921018752731,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.126
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.4670213278979583,
+    "p_draw": 0.18780067334244824,
+    "p_away": 0.34517799875959354,
+    "p_over_25": 0.8266303631904033,
+    "p_btts_yes": 0.784172852038962,
+    "top_scores": [
+     {
+      "home": 2,
+      "away": 0,
+      "prob": 0.1857
+     },
+     {
+      "home": 3,
+      "away": 0,
+      "prob": 0.1085
+     },
+     {
+      "home": 1,
+      "away": 2,
+      "prob": 0.1205
+     }
+    ]
+   },
+   "home_goals": 0,
+   "away_goals": 4,
+   "expected": {
+    "outcome_1x2": "away",
+    "rps": 0.32345038701003165,
+    "brier_1x2": 0.6821698669279401,
+    "brier_over25": 0.06011406193498295,
+    "brier_btts": 1.2298541237498397,
+    "logloss_1x2": 1.0636950565676446,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.1857
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.47939051605384814,
+    "p_draw": 0.12814040983858974,
+    "p_away": 0.3924690741075621,
+    "p_over_25": 0.9187168033190467,
+    "p_btts_yes": 0.42663838850268443,
+    "top_scores": [
+     {
+      "home": 1,
+      "away": 2,
+      "prob": 0.0625
+     },
+     {
+      "home": 2,
+      "away": 1,
+      "prob": 0.1675
+     },
+     {
+      "home": 2,
+      "away": 2,
+      "prob": 0.0998
+     }
+    ]
+   },
+   "home_goals": 0,
+   "away_goals": 0,
+   "expected": {
+    "outcome_1x2": "draw",
+    "rps": 0.191923620506611,
+    "brier_1x2": 1.1439863859696442,
+    "brier_over25": 1.6880811294015359,
+    "brier_btts": 0.364040629088335,
+    "logloss_1x2": 2.0546286644106067,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.0625
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.2743197954222397,
+    "p_draw": 0.2703188519349472,
+    "p_away": 0.45536135264281297,
+    "p_over_25": 0.5671369308157067,
+    "p_btts_yes": 0.9390359847791462,
+    "top_scores": null
+   },
+   "home_goals": 1,
+   "away_goals": 0,
+   "expected": {
+    "outcome_1x2": "home",
+    "rps": 0.3669828603983562,
+    "brier_1x2": 0.8070380025081402,
+    "brier_over25": 0.6432885965901194,
+    "brier_btts": 1.7635771614202818,
+    "logloss_1x2": 1.2934607165909475,
+    "hit_1x2": false,
+    "top_score_hit": null,
+    "top3_score_hit": null,
+    "p_top_score": null
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.09089051882389067,
+    "p_draw": 0.49752860055546066,
+    "p_away": 0.4115808806206487,
+    "p_over_25": 0.04430393272857158,
+    "p_btts_yes": 0.6456801764655028,
+    "top_scores": [
+     {
+      "home": 2,
+      "away": 1,
+      "prob": 0.0359
+     },
+     {
+      "home": 1,
+      "away": 0,
+      "prob": 0.0335
+     },
+     {
+      "home": 2,
+      "away": 0,
+      "prob": 0.1048
+     }
+    ]
+   },
+   "home_goals": 0,
+   "away_goals": 1,
+   "expected": {
+    "outcome_1x2": "away",
+    "rps": 0.17724907323162364,
+    "brier_1x2": 0.6020328548339224,
+    "brier_over25": 0.003925676910435593,
+    "brier_btts": 0.8338057805610457,
+    "logloss_1x2": 0.8877497274601085,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.0359
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.14801638374273016,
+    "p_draw": 0.6813574706223875,
+    "p_away": 0.17062614563488246,
+    "p_over_25": 0.6450538585909317,
+    "p_btts_yes": 0.6055767052268559,
+    "top_scores": [
+     {
+      "home": 0,
+      "away": 0,
+      "prob": 0.0234
+     },
+     {
+      "home": 2,
+      "away": 1,
+      "prob": 0.169
+     },
+     {
+      "home": 1,
+      "away": 2,
+      "prob": 0.0762
+     }
+    ]
+   },
+   "home_goals": 1,
+   "away_goals": 1,
+   "expected": {
+    "outcome_1x2": "draw",
+    "rps": 0.025511065715245612,
+    "brier_1x2": 0.1525551929586539,
+    "brier_over25": 0.8321889609660994,
+    "brier_btts": 0.311139470919405,
+    "logloss_1x2": 0.38366819040466466,
+    "hit_1x2": true,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.0234
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.262120902879601,
+    "p_draw": 0.07028730834314424,
+    "p_away": 0.6675917887772547,
+    "p_over_25": 0.48457888341892397,
+    "p_btts_yes": 0.6625709540294108,
+    "top_scores": [
+     {
+      "home": 2,
+      "away": 1,
+      "prob": 0.199
+     },
+     {
+      "home": 2,
+      "away": 0,
+      "prob": 0.1572
+     },
+     {
+      "home": 0,
+      "away": 0,
+      "prob": 0.1049
+     }
+    ]
+   },
+   "home_goals": 2,
+   "away_goals": 0,
+   "expected": {
+    "outcome_1x2": "home",
+    "rps": 0.495072179205015,
+    "brier_1x2": 0.995084664124154,
+    "brier_over25": 0.46963338851106223,
+    "brier_btts": 0.8780005382468872,
+    "logloss_1x2": 1.3389494202890724,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": true,
+    "p_top_score": 0.199
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.3843916308144282,
+    "p_draw": 0.35662973215116156,
+    "p_away": 0.25897863703441026,
+    "p_over_25": 0.8414737302203176,
+    "p_btts_yes": 0.1501942079161066,
+    "top_scores": null
+   },
+   "home_goals": 2,
+   "away_goals": 1,
+   "expected": {
+    "outcome_1x2": "home",
+    "rps": 0.22302179932576005,
+    "brier_1x2": 0.5732283645057293,
+    "brier_over25": 0.05026115642052131,
+    "brier_btts": 1.444339768518667,
+    "logloss_1x2": 0.9560933741978633,
+    "hit_1x2": false,
+    "top_score_hit": null,
+    "top3_score_hit": null,
+    "p_top_score": null
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.6770548955344078,
+    "p_draw": 0.21914218797150797,
+    "p_away": 0.10380291649408437,
+    "p_over_25": 0.20726201904559782,
+    "p_btts_yes": 0.15866597943606908,
+    "top_scores": [
+     {
+      "home": 0,
+      "away": 0,
+      "prob": 0.0967
+     },
+     {
+      "home": 1,
+      "away": 2,
+      "prob": 0.1482
+     },
+     {
+      "home": 2,
+      "away": 0,
+      "prob": 0.1271
+     }
+    ]
+   },
+   "home_goals": 1,
+   "away_goals": 2,
+   "expected": {
+    "outcome_1x2": "away",
+    "rps": 0.6307862720258086,
+    "brier_1x2": 1.3095958426005567,
+    "brier_over25": 1.2568670128953243,
+    "brier_btts": 1.4156858683165379,
+    "logloss_1x2": 2.265261211399555,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": true,
+    "p_top_score": 0.0967
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.039476127189849435,
+    "p_draw": 0.5716226706368588,
+    "p_away": 0.3889012021732919,
+    "p_over_25": 0.47160246896806024,
+    "p_btts_yes": 0.7106865630105668,
+    "top_scores": [
+     {
+      "home": 1,
+      "away": 0,
+      "prob": 0.1946
+     },
+     {
+      "home": 2,
+      "away": 0,
+      "prob": 0.0537
+     },
+     {
+      "home": 1,
+      "away": 1,
+      "prob": 0.0391
+     }
+    ]
+   },
+   "home_goals": 3,
+   "away_goals": 0,
+   "expected": {
+    "outcome_1x2": "home",
+    "rps": 0.536925127645021,
+    "brier_1x2": 1.4006027328760566,
+    "brier_over25": 0.5584079016012995,
+    "brier_btts": 1.0101507816875446,
+    "logloss_1x2": 3.2320591647237356,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.1946
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.25677876137763517,
+    "p_draw": 0.18518800871628902,
+    "p_away": 0.5580332299060758,
+    "p_over_25": 0.9683502425517477,
+    "p_btts_yes": 0.468476896853941,
+    "top_scores": [
+     {
+      "home": 0,
+      "away": 0,
+      "prob": 0.0255
+     },
+     {
+      "home": 0,
+      "away": 1,
+      "prob": 0.1903
+     },
+     {
+      "home": 3,
+      "away": 2,
+      "prob": 0.0902
+     }
+    ]
+   },
+   "home_goals": 2,
+   "away_goals": 2,
+   "expected": {
+    "outcome_1x2": "draw",
+    "rps": 0.1886682089870199,
+    "brier_1x2": 1.0412549991137658,
+    "brier_over25": 0.0020034142930664,
+    "brier_btts": 0.5650336183560322,
+    "logloss_1x2": 1.6863837066185035,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.0255
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.18477245664877243,
+    "p_draw": 0.577095872143705,
+    "p_away": 0.23813167120752254,
+    "p_over_25": 0.8053700192077217,
+    "p_btts_yes": 0.5555841929440801,
+    "top_scores": null
+   },
+   "home_goals": 3,
+   "away_goals": 2,
+   "expected": {
+    "outcome_1x2": "home",
+    "rps": 0.36065132013528267,
+    "brier_1x2": 1.0543422859158689,
+    "brier_over25": 0.07576165884640526,
+    "brier_btts": 0.3950108191223292,
+    "logloss_1x2": 1.6886301749911043,
+    "hit_1x2": false,
+    "top_score_hit": null,
+    "top3_score_hit": null,
+    "p_top_score": null
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.36178850533149665,
+    "p_draw": 0.36465212513347306,
+    "p_away": 0.27355936953503046,
+    "p_over_25": 0.2818699426095045,
+    "p_btts_yes": 0.9704167481860001,
+    "top_scores": [
+     {
+      "home": 3,
+      "away": 0,
+      "prob": 0.1786
+     },
+     {
+      "home": 0,
+      "away": 1,
+      "prob": 0.1389
+     },
+     {
+      "home": 2,
+      "away": 1,
+      "prob": 0.0112
+     }
+    ]
+   },
+   "home_goals": 0,
+   "away_goals": 4,
+   "expected": {
+    "outcome_1x2": "away",
+    "rps": 0.32930345609017053,
+    "brier_1x2": 0.7915780845446989,
+    "brier_over25": 1.0314215586553528,
+    "brier_btts": 1.8834173303197814,
+    "logloss_1x2": 1.2962366074228664,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.1786
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.12897688179530548,
+    "p_draw": 0.36014453054384055,
+    "p_away": 0.510878587660854,
+    "p_over_25": 0.4833202014778366,
+    "p_btts_yes": 0.6206131423552771,
+    "top_scores": [
+     {
+      "home": 1,
+      "away": 1,
+      "prob": 0.1331
+     },
+     {
+      "home": 1,
+      "away": 0,
+      "prob": 0.0798
+     },
+     {
+      "home": 2,
+      "away": 0,
+      "prob": 0.1056
+     }
+    ]
+   },
+   "home_goals": 0,
+   "away_goals": 0,
+   "expected": {
+    "outcome_1x2": "draw",
+    "rps": 0.1388159836839945,
+    "brier_1x2": 0.6870469891609513,
+    "brier_over25": 0.4671968343131531,
+    "brier_btts": 0.7703213449281828,
+    "logloss_1x2": 1.0212498543681066,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.1331
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.17245650563063547,
+    "p_draw": 0.6969730681924385,
+    "p_away": 0.13057042617692596,
+    "p_over_25": 0.8512224825667972,
+    "p_btts_yes": 0.1806261391329982,
+    "top_scores": [
+     {
+      "home": 0,
+      "away": 0,
+      "prob": 0.1343
+     },
+     {
+      "home": 3,
+      "away": 2,
+      "prob": 0.0479
+     },
+     {
+      "home": 1,
+      "away": 0,
+      "prob": 0.0035
+     }
+    ]
+   },
+   "home_goals": 1,
+   "away_goals": 0,
+   "expected": {
+    "outcome_1x2": "home",
+    "rps": 0.35093843563254123,
+    "brier_1x2": 1.187648329050664,
+    "brier_over25": 1.4491594296543628,
+    "brier_btts": 0.06525160427618644,
+    "logloss_1x2": 1.757610215575356,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": true,
+    "p_top_score": 0.1343
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.40410729118193256,
+    "p_draw": 0.5595469271832806,
+    "p_away": 0.03634578163478674,
+    "p_over_25": 0.311908425590122,
+    "p_btts_yes": 0.002540531569865667,
+    "top_scores": null
+   },
+   "home_goals": 0,
+   "away_goals": 1,
+   "expected": {
+    "outcome_1x2": "away",
+    "rps": 0.5459660776797346,
+    "brier_1x2": 1.4050249190797208,
+    "brier_over25": 0.19457373190821733,
+    "brier_btts": 1.2908601314968222e-05,
+    "logloss_1x2": 3.3146771302983393,
+    "hit_1x2": false,
+    "top_score_hit": null,
+    "top3_score_hit": null,
+    "p_top_score": null
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.40960222371378924,
+    "p_draw": 0.253776969398088,
+    "p_away": 0.3366208068881228,
+    "p_over_25": 0.6595426491983953,
+    "p_btts_yes": 0.10192199476799846,
+    "top_scores": [
+     {
+      "home": 0,
+      "away": 0,
+      "prob": 0.026
+     },
+     {
+      "home": 1,
+      "away": 0,
+      "prob": 0.0053
+     },
+     {
+      "home": 2,
+      "away": 2,
+      "prob": 0.11
+     }
+    ]
+   },
+   "home_goals": 1,
+   "away_goals": 1,
+   "expected": {
+    "outcome_1x2": "draw",
+    "rps": 0.1405437746506459,
+    "brier_1x2": 0.837936360701994,
+    "brier_over25": 0.8699930122232752,
+    "brier_btts": 1.613088206962982,
+    "logloss_1x2": 1.3712994709315953,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.026
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.1449369944303101,
+    "p_draw": 0.334645401949464,
+    "p_away": 0.5204176036202258,
+    "p_over_25": 0.888332229098582,
+    "p_btts_yes": 0.4764547154399087,
+    "top_scores": [
+     {
+      "home": 1,
+      "away": 0,
+      "prob": 0.1192
+     },
+     {
+      "home": 0,
+      "away": 1,
+      "prob": 0.0039
+     },
+     {
+      "home": 2,
+      "away": 2,
+      "prob": 0.115
+     }
+    ]
+   },
+   "home_goals": 2,
+   "away_goals": 0,
+   "expected": {
+    "outcome_1x2": "home",
+    "rps": 0.5009836128258451,
+    "brier_1x2": 1.1139547706976085,
+    "brier_over25": 1.5782682985105112,
+    "brier_btts": 0.45401819172984875,
+    "logloss_1x2": 1.9314561521635176,
+    "hit_1x2": false,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.1192
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.5358876891288455,
+    "p_draw": 0.12718582100600434,
+    "p_away": 0.33692648986515017,
+    "p_over_25": 0.6490916831719798,
+    "p_btts_yes": 0.07063275204293973,
+    "top_scores": [
+     {
+      "home": 0,
+      "away": 1,
+      "prob": 0.139
+     },
+     {
+      "home": 2,
+      "away": 1,
+      "prob": 0.0888
+     },
+     {
+      "home": 2,
+      "away": 2,
+      "prob": 0.0637
+     }
+    ]
+   },
+   "home_goals": 2,
+   "away_goals": 1,
+   "expected": {
+    "outcome_1x2": "home",
+    "rps": 0.1644598483375071,
+    "brier_1x2": 0.3450959297399856,
+    "brier_over25": 0.24627329363814834,
+    "brier_btts": 1.72744696315056,
+    "logloss_1x2": 0.6238306750742814,
+    "hit_1x2": true,
+    "top_score_hit": false,
+    "top3_score_hit": true,
+    "p_top_score": 0.139
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.7770560101259624,
+    "p_draw": 0.1762616872251308,
+    "p_away": 0.04668230264890685,
+    "p_over_25": 0.2574413256636001,
+    "p_btts_yes": 0.9878102024162072,
+    "top_scores": null
+   },
+   "home_goals": 1,
+   "away_goals": 2,
+   "expected": {
+    "outcome_1x2": "away",
+    "rps": 0.7563153374778351,
+    "brier_1x2": 1.5436988573391202,
+    "brier_over25": 1.102786769664463,
+    "brier_btts": 0.00029718233026768126,
+    "logloss_1x2": 3.0643901443976347,
+    "hit_1x2": false,
+    "top_score_hit": null,
+    "top3_score_hit": null,
+    "p_top_score": null
+   }
+  },
+  {
+   "pred": {
+    "p_home": 0.6657962861363351,
+    "p_draw": 0.11901232176762794,
+    "p_away": 0.215191392096037,
+    "p_over_25": 0.7422232575470635,
+    "p_btts_yes": 0.6391670464223597,
+    "top_scores": [
+     {
+      "home": 3,
+      "away": 2,
+      "prob": 0.181
+     },
+     {
+      "home": 1,
+      "away": 1,
+      "prob": 0.1337
+     },
+     {
+      "home": 1,
+      "away": 2,
+      "prob": 0.0628
+     }
+    ]
+   },
+   "home_goals": 3,
+   "away_goals": 0,
+   "expected": {
+    "outcome_1x2": "home",
+    "rps": 0.07899972879624834,
+    "brier_1x2": 0.17216339032501812,
+    "brier_over25": 0.13289769789929506,
+    "brier_btts": 0.8170690264645657,
+    "logloss_1x2": 0.4067715319037282,
+    "hit_1x2": true,
+    "top_score_hit": false,
+    "top3_score_hit": false,
+    "p_top_score": 0.181
+   }
+  }
+ ],
+ "slips": [
+  {
+   "slip": {
+    "id": 0,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     }
+    ]
+   },
+   "results": {
+    "105": [
+     2,
+     1
+    ],
+    "104": [
+     2,
+     1
+    ],
+    "100": [
+     2,
+     1
+    ],
+    "101": [
+     2,
+     1
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 2,
+    "status": "lost"
+   }
+  },
+  {
+   "slip": {
+    "id": 1,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     }
+    ]
+   },
+   "results": {
+    "101": [
+     0,
+     4
+    ],
+    "100": [
+     2,
+     2
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 0,
+    "status": "lost"
+   }
+  },
+  {
+   "slip": {
+    "id": 2,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     }
+    ]
+   },
+   "results": {
+    "101": [
+     0,
+     0
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ],
+    "legs_won": 1,
+    "status": "won"
+   }
+  },
+  {
+   "slip": {
+    "id": 3,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     }
+    ]
+   },
+   "results": {
+    "102": [
+     2,
+     0
+    ],
+    "101": [
+     0,
+     4
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 0,
+    "status": "lost"
+   }
+  },
+  {
+   "slip": {
+    "id": 4,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     }
+    ]
+   },
+   "results": {
+    "103": [
+     2,
+     2
+    ],
+    "104": [
+     1,
+     0
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ],
+    "legs_won": 2
+   }
+  },
+  {
+   "slip": {
+    "id": 5,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     }
+    ]
+   },
+   "results": {
+    "103": [
+     2,
+     0
+    ],
+    "101": [
+     3,
+     2
+    ],
+    "106": [
+     2,
+     1
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 0,
+    "status": "lost"
+   }
+  },
+  {
+   "slip": {
+    "id": 10,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ]
+   },
+   "results": {
+    "104": [
+     2,
+     2
+    ],
+    "102": [
+     2,
+     1
+    ],
+    "106": [
+     1,
+     1
+    ],
+    "100": [
+     1,
+     1
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 0,
+    "status": "lost"
+   }
+  },
+  {
+   "slip": {
+    "id": 11,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ]
+   },
+   "results": {
+    "101": [
+     0,
+     0
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ],
+    "legs_won": 1
+   }
+  },
+  {
+   "slip": {
+    "id": 12,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ]
+   },
+   "results": {
+    "103": [
+     1,
+     1
+    ],
+    "101": [
+     2,
+     1
+    ],
+    "105": [
+     0,
+     0
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 0,
+    "status": "lost"
+   }
+  },
+  {
+   "slip": {
+    "id": 13,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ]
+   },
+   "results": {
+    "104": [
+     3,
+     2
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 0,
+    "status": "lost"
+   }
+  },
+  {
+   "slip": {
+    "id": 14,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ]
+   },
+   "results": {
+    "100": [
+     2,
+     0
+    ],
+    "104": [
+     3,
+     2
+    ],
+    "101": [
+     2,
+     1
+    ],
+    "105": [
+     1,
+     1
+    ],
+    "102": [
+     2,
+     1
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 2,
+    "status": "lost"
+   }
+  },
+  {
+   "slip": {
+    "id": 15,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ]
+   },
+   "results": {},
+   "expected": null
+  },
+  {
+   "slip": {
+    "id": 20,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ]
+   },
+   "results": {
+    "100": [
+     2,
+     2
+    ],
+    "106": [
+     3,
+     0
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ],
+    "legs_won": 2,
+    "status": "lost"
+   }
+  },
+  {
+   "slip": {
+    "id": 21,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ]
+   },
+   "results": {},
+   "expected": {
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ],
+    "legs_won": 1,
+    "status": "won"
+   }
+  },
+  {
+   "slip": {
+    "id": 22,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ]
+   },
+   "results": {
+    "106": [
+     1,
+     2
+    ],
+    "101": [
+     0,
+     0
+    ],
+    "102": [
+     1,
+     2
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ],
+    "legs_won": 2,
+    "status": "lost"
+   }
+  },
+  {
+   "slip": {
+    "id": 23,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ]
+   },
+   "results": {
+    "101": [
+     0,
+     1
+    ],
+    "104": [
+     2,
+     1
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 0,
+    "status": "lost"
+   }
+  },
+  {
+   "slip": {
+    "id": 24,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ]
+   },
+   "results": {
+    "105": [
+     2,
+     0
+    ],
+    "106": [
+     0,
+     1
+    ],
+    "103": [
+     3,
+     0
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ],
+    "legs_won": 4,
+    "status": "lost"
+   }
+  },
+  {
+   "slip": {
+    "id": 25,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ]
+   },
+   "results": {},
+   "expected": {
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ],
+    "legs_won": 2,
+    "status": "won"
+   }
+  },
+  {
+   "slip": {
+    "id": 30,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     }
+    ]
+   },
+   "results": {
+    "105": [
+     2,
+     1
+    ],
+    "103": [
+     1,
+     2
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ],
+    "legs_won": 2
+   }
+  },
+  {
+   "slip": {
+    "id": 31,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ]
+   },
+   "results": {
+    "104": [
+     3,
+     2
+    ]
+   },
+   "expected": null
+  },
+  {
+   "slip": {
+    "id": 32,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     }
+    ]
+   },
+   "results": {
+    "104": [
+     0,
+     0
+    ],
+    "101": [
+     0,
+     1
+    ],
+    "103": [
+     1,
+     1
+    ],
+    "102": [
+     1,
+     0
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 1
+   }
+  },
+  {
+   "slip": {
+    "id": 33,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     }
+    ]
+   },
+   "results": {
+    "100": [
+     1,
+     2
+    ],
+    "106": [
+     0,
+     4
+    ],
+    "103": [
+     0,
+     0
+    ],
+    "101": [
+     1,
+     0
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 1
+   }
+  },
+  {
+   "slip": {
+    "id": 34,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ]
+   },
+   "results": {
+    "102": [
+     2,
+     0
+    ]
+   },
+   "expected": null
+  },
+  {
+   "slip": {
+    "id": 35,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ]
+   },
+   "results": {
+    "100": [
+     1,
+     2
+    ]
+   },
+   "expected": null
+  },
+  {
+   "slip": {
+    "id": 40,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ]
+   },
+   "results": {
+    "101": [
+     1,
+     0
+    ],
+    "103": [
+     1,
+     1
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 0
+   }
+  },
+  {
+   "slip": {
+    "id": 41,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ]
+   },
+   "results": {
+    "106": [
+     1,
+     1
+    ],
+    "101": [
+     2,
+     0
+    ],
+    "103": [
+     0,
+     0
+    ],
+    "105": [
+     1,
+     2
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ],
+    "legs_won": 1
+   }
+  },
+  {
+   "slip": {
+    "id": 42,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ]
+   },
+   "results": {
+    "102": [
+     2,
+     1
+    ]
+   },
+   "expected": null
+  },
+  {
+   "slip": {
+    "id": 43,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ]
+   },
+   "results": {
+    "102": [
+     3,
+     2
+    ],
+    "100": [
+     1,
+     1
+    ],
+    "104": [
+     3,
+     2
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ],
+    "legs_won": 0
+   }
+  },
+  {
+   "slip": {
+    "id": 44,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ]
+   },
+   "results": {},
+   "expected": null
+  },
+  {
+   "slip": {
+    "id": 45,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ]
+   },
+   "results": {
+    "105": [
+     3,
+     0
+    ],
+    "102": [
+     2,
+     1
+    ],
+    "100": [
+     2,
+     0
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ],
+    "legs_won": 1
+   }
+  },
+  {
+   "slip": {
+    "id": 50,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ]
+   },
+   "results": {
+    "106": [
+     0,
+     0
+    ],
+    "101": [
+     2,
+     2
+    ],
+    "105": [
+     1,
+     0
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 2
+   }
+  },
+  {
+   "slip": {
+    "id": 51,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ]
+   },
+   "results": {
+    "102": [
+     2,
+     0
+    ]
+   },
+   "expected": null
+  },
+  {
+   "slip": {
+    "id": 52,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ]
+   },
+   "results": {
+    "101": [
+     0,
+     4
+    ],
+    "104": [
+     0,
+     0
+    ],
+    "103": [
+     2,
+     1
+    ]
+   },
+   "expected": null
+  },
+  {
+   "slip": {
+    "id": 53,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ]
+   },
+   "results": {
+    "101": [
+     3,
+     2
+    ],
+    "103": [
+     0,
+     0
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 0
+   }
+  },
+  {
+   "slip": {
+    "id": 54,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ]
+   },
+   "results": {
+    "102": [
+     1,
+     2
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ],
+    "legs_won": 1
+   }
+  },
+  {
+   "slip": {
+    "id": 55,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ]
+   },
+   "results": {
+    "106": [
+     3,
+     0
+    ]
+   },
+   "expected": {
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ],
+    "legs_won": 2
+   }
+  }
+ ]
+}

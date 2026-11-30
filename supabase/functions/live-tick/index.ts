@@ -5,9 +5,12 @@
 //   2. Window: matches kicking off [now-3h, now+10m], plus laggards back to 12h, not FINISHED.
 //   3. One football-data /v4/matches?ids= call; live_state + live_probs updated; matches
 //      that reached FINISHED are closed (status/score/winner) immediately.
-//   4. If anything closed AND a GITHUB_DISPATCH_TOKEN secret exists, dispatch the `live`
-//      workflow so the heavy Python steps (scoring, slip settlement, Telegram receipts)
-//      run right away — Actions minutes are then spent only when there is work.
+//   4. Score the predictions and settle the slips for anything that finished (postmatch.ts),
+//      right here: the public record must not depend on GitHub being up. Runs whenever a
+//      match closed, and once an hour regardless to catch results that arrived another way.
+//   5. If anything closed AND a GITHUB_DISPATCH_TOKEN secret exists, dispatch the `live`
+//      workflow for what still lives in Python (Telegram receipts, result pushes). Its own
+//      scoring and settlement steps are then no-ops: both are idempotent.
 //
 // Config lives in Vault, read through public.get_config (service_role-only, migration 0031):
 //   tick_secret (required — pg_cron sends it as the x-tick-secret header),
@@ -15,6 +18,8 @@
 //   github_dispatch_token (optional — fine-grained PAT, actions:write, enables dispatch).
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected automatically. No dashboard
 // secrets to configure — everything ships via SQL.
+
+import { runPostMatch, type Db } from './postmatch.ts'
 
 const FULL_TIME = 90.0
 const MAX_GOALS = 10
@@ -332,6 +337,25 @@ async function tick(base: string, key: string, fdKey: string, _req: Request): Pr
   const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000)
   const log: string[] = []
 
+  const db: Db = {
+    select: (path) => select(base, key, path),
+    upsert: (table, onConflict, rows) => upsert(base, key, table, onConflict, rows),
+    patch: async (path, body) => {
+      const res = await rest(base, key, path, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify(body),
+      })
+      if (!res.ok) throw new Error(`patch ${path}: ${res.status} ${await res.text()}`)
+    },
+  }
+  // Scoring + slip settlement. Forced when this tick closed a match; otherwise only on the
+  // first tick of each hour, as a catch-up for results that arrived another way (the daily
+  // ingest, a manual run). Never throws: runPostMatch logs its own failures.
+  const postMatch = async (force: boolean) => {
+    if (force || now.getUTCMinutes() < 5) await runPostMatch(db, now, log)
+  }
+
   // 0. Kickoff alerts (must run every tick, before any early return).
   try {
     await kickoffAlerts(base, key, now, log)
@@ -388,6 +412,7 @@ async function tick(base: string, key: string, fdKey: string, _req: Request): Pr
   const seen = new Set(win.map((m) => m.id))
   const watch = [...win, ...lag.filter((m) => !seen.has(m.id))]
   if (watch.length === 0) {
+    await postMatch(false)
     return Response.json({ ok: true, note: 'no matches in window', log })
   }
 
@@ -397,7 +422,8 @@ async function tick(base: string, key: string, fdKey: string, _req: Request): Pr
     headers: { 'X-Auth-Token': fdKey },
   })
   if (!fdRes.ok) {
-    return Response.json({ ok: false, error: `football-data ${fdRes.status}` }, { status: 502 })
+    await postMatch(false)
+    return Response.json({ ok: false, error: `football-data ${fdRes.status}`, log }, { status: 502 })
   }
   const live = ((await fdRes.json()).matches ?? []) as FdMatch[]
 
@@ -477,8 +503,11 @@ async function tick(base: string, key: string, fdKey: string, _req: Request): Pr
     }
     log.push(`closed ${closed.length}: ${closed.map((c) => c.id).join(',')}`)
 
-    // 4. Something finished → dispatch the heavy Python steps (scoring, settlement,
-    // Telegram receipts) on GitHub. Optional: works only when the vault token exists.
+    // 4. Score and settle here, so the record never waits on GitHub.
+    await postMatch(true)
+
+    // 5. Dispatch what still lives in Python (Telegram receipts, result pushes) on GitHub.
+    // Optional: works only when the vault token exists.
     const gh = await config(base, key, 'github_dispatch_token')
     if (gh) {
       const dispatch = await fetch(
@@ -495,8 +524,10 @@ async function tick(base: string, key: string, fdKey: string, _req: Request): Pr
       )
       log.push(dispatch.status === 204 ? 'dispatched live.yml' : `dispatch failed ${dispatch.status}`)
     } else {
-      log.push('no GITHUB_DISPATCH_TOKEN — scoring waits for the 2-hourly refresh')
+      log.push('no GITHUB_DISPATCH_TOKEN — Telegram receipts wait for the 2-hourly refresh')
     }
+  } else {
+    await postMatch(false)
   }
 
   return Response.json({

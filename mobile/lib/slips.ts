@@ -5,8 +5,8 @@ import { supabase } from './supabaseMobile'
 
 export type SlipLeg = {
   match_id: number
-  market: '1x2' | 'ou25'
-  pick: 'home' | 'draw' | 'away' | 'over' | 'under'
+  market: '1x2' | 'ou25' | 'btts'
+  pick: 'home' | 'draw' | 'away' | 'over' | 'under' | 'yes' | 'no'
   model_p: number
   book_odds: number
   result: 'pending' | 'won' | 'lost'
@@ -73,5 +73,13 @@ export function legLabel(leg: SlipLeg, label: MatchLabel | undefined): string {
   if (leg.market === '1x2') {
     return leg.pick === 'home' ? `${home} to win` : leg.pick === 'away' ? `${away} to win` : 'Draw'
   }
-  return leg.pick === 'over' ? 'Over 2.5 goals' : 'Under 2.5 goals'
+  // Each market the slip builder can pick needs its own branch: BTTS legs used to fall through
+  // to the over/under wording and read "Under 2.5 goals" on a 3-2 game.
+  if (leg.market === 'btts') {
+    return leg.pick === 'yes' ? 'Both teams to score' : 'Both teams to score: no'
+  }
+  if (leg.market === 'ou25') {
+    return leg.pick === 'over' ? 'Over 2.5 goals' : 'Under 2.5 goals'
+  }
+  return `${String(leg.market)}: ${String(leg.pick)}`
 }

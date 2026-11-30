@@ -8,6 +8,7 @@ import { isPro } from '@/lib/entitlement'
 import { getNextFixture, getTeams } from '@/lib/queries'
 import { pct } from '@/lib/format'
 import { pctInt } from '@/lib/ticks'
+import { legLabel, type MatchLabel, type SlipLeg } from '@/lib/slipLabel'
 import CopySlipButton from '@/components/CopySlipButton'
 import ProPassButton from '@/components/ProPassButton'
 import TickGrid, { TickLegend } from '@/components/TickGrid'
@@ -45,15 +46,6 @@ function landsText(p: number): string {
   return 'practically never lands'
 }
 
-type SlipLeg = {
-  match_id: number
-  market: '1x2' | 'ou25'
-  pick: 'home' | 'draw' | 'away' | 'over' | 'under'
-  model_p: number
-  book_odds: number
-  result: 'pending' | 'won' | 'lost'
-}
-
 type Slip = {
   id: number
   slip_date: string
@@ -66,8 +58,6 @@ type Slip = {
   legs_won: number | null
   settled_at: string | null
 }
-
-type MatchLabel = { home: string; away: string }
 
 async function matchLabels(slips: Slip[]): Promise<Map<number, MatchLabel>> {
   const ids = [...new Set(slips.flatMap((s) => s.legs.map((l) => l.match_id)))]
@@ -102,15 +92,6 @@ async function slateStats(): Promise<{ fixtures: number; withOdds: number }> {
   if (ids.length === 0) return { fixtures: 0, withOdds: 0 }
   const { data: odds } = await db.from('odds').select('match_id').in('match_id', ids).limit(2000)
   return { fixtures: ids.length, withOdds: new Set((odds ?? []).map((o) => o.match_id)).size }
-}
-
-function legLabel(leg: SlipLeg, label: MatchLabel | undefined): string {
-  const home = label?.home ?? 'Home'
-  const away = label?.away ?? 'Away'
-  if (leg.market === '1x2') {
-    return leg.pick === 'home' ? `${home} to win` : leg.pick === 'away' ? `${away} to win` : 'Draw'
-  }
-  return leg.pick === 'over' ? 'Over 2.5 goals' : 'Under 2.5 goals'
 }
 
 export default async function SlipsPage() {

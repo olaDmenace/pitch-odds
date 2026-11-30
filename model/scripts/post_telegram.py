@@ -251,8 +251,13 @@ def _leg_line(leg: dict, names: dict[int, str]) -> str:
     label = names.get(leg["match_id"], f'Match #{leg["match_id"]}')
     if leg["market"] == "1x2":
         pick = {"home": "home win", "draw": "draw", "away": "away win"}[leg["pick"]]
-    else:
+    elif leg["market"] == "btts":
+        # Its own branch: BTTS legs used to fall through and post as "under 2.5 goals".
+        pick = "both teams to score" if leg["pick"] == "yes" else "both teams to score: no"
+    elif leg["market"] == "ou25":
         pick = "over 2.5 goals" if leg["pick"] == "over" else "under 2.5 goals"
+    else:
+        pick = f'{leg["market"]}: {leg["pick"]}'
     return f'• {label} — {pick} @{leg["book_odds"]:.2f} (model {round(leg["model_p"] * 100)}%)'
 
 

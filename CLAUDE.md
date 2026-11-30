@@ -122,6 +122,12 @@ football-data.org, Understat xG, odds-api.io
 - **`weekly.yml`** — Monday email digest + `pg_dump` backup artifact.
 - The in-play maths exists twice: `model/src/pitchodds/inplay.py` and a TypeScript port inside
   the Edge Function. **Change one, change the other.**
+- Scoring and slip settlement also exist twice, so the public record does not depend on
+  GitHub: `eval/scoring.py` + `slips.py`, and `supabase/functions/live-tick/postmatch.ts`
+  (runs when a match closes and hourly). `model/tests/fixtures/postmatch_parity.json` is the
+  contract; `tests/test_postmatch_parity.py` and `postmatch.test.ts` (run with `node --test`)
+  both check against it. A new slip market needs a branch in both, and in every leg label
+  (`web/lib/slipLabel.ts`, `mobile/lib/slips.ts`, `post_telegram.py`).
 
 ### Model (`model/src/pitchodds/`)
 - One **Dixon–Coles** model per competition (time-decayed Poisson with low-score correction)
