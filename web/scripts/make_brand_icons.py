@@ -92,6 +92,13 @@ def main() -> None:
     # Favicon: too small for the tick bar.
     save(flat(48, SIGNAL, INK, scale=1.25, radius=0.2, ticks=False), "mobile/assets/favicon.png")
 
+    # Web raster favicons, beside app/icon.svg. Crawlers that ignore <link rel="icon"> ask for
+    # /favicon.ico directly, and search engines want a raster in a multiple of 48px.
+    save(flat(96, SIGNAL, INK, radius=0.22), "web/app/icon1.png")
+    ico = flat(48, SIGNAL, INK, scale=1.25, radius=0.2, ticks=False)
+    ico.save(ROOT / "web/app/favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
+    print("wrote web/app/favicon.ico (16, 32, 48)")
+
 
 if __name__ == "__main__":
     main()
