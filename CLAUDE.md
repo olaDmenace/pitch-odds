@@ -199,6 +199,8 @@ football-data.org, Understat xG, odds-api.io
   affiliate links, no guaranteed-win claims; no provider branding on the site. Bookmaker odds
   are context: the best price in a snapshot may be highlighted (`BookmakerOdds.tsx`), but
   never linked to a bookmaker. Keep the "not betting advice" / "18+" lines (store compliance).
+  One exception (owner, 2026-12-02): labelled sponsored articles under `/sponsored`, web only.
+  Their rules are in `docs/ROADMAP.md` §3.2a and enforced by `web/lib/sponsored.ts`.
 
 ## Stack notes
 

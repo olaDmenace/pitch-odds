@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import Link from 'next/link'
 import { Archivo, Teko } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { Suspense } from 'react'
@@ -8,6 +9,7 @@ import Tracker from '@/components/Tracker'
 import DataFreshness from '@/components/DataFreshness'
 import JsonLd from '@/components/JsonLd'
 import { SITE_NAME, SITE_URL, TELEGRAM_URL } from '@/lib/seo'
+import { published as sponsoredArticles } from '@/lib/sponsored'
 import './globals.css'
 
 // Teko: headlines, numerals, buttons, chips. Archivo: everything else. Latin subset, swap.
@@ -132,6 +134,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <a href="/calibration" className="hover:text-ink">Calibration</a>
               <a href="/privacy" className="hover:text-ink">Privacy</a>
               <a href="/terms" className="hover:text-ink">Terms</a>
+              {/* Shown only while there is something to read. */}
+              {sponsoredArticles().length > 0 && (
+                <Link href="/sponsored" className="hover:text-ink">Sponsored</Link>
+              )}
             </nav>
           </div>
           <p className="mt-4 max-w-[70ch]">

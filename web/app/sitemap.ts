@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { getLastUpdated, getLiveTrackRecord, getTournamentCodes, getUpcomingFixtures } from '@/lib/queries'
 import { SITE_URL as SITE } from '@/lib/seo'
+import { published as sponsoredArticles } from '@/lib/sponsored'
 
 export const revalidate = 3600
 
@@ -60,5 +61,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((r) => !upcomingIds.has(r.matchId))
     .map((r) => ({ url: `${SITE}/match/${r.matchId}`, changeFrequency: 'monthly', priority: 0.4 }))
 
-  return [...daily, ...evergreen, ...competitions, ...teamPages, ...matches, ...settled]
+  // Paid articles, and their index only while it has something on it.
+  const paid = sponsoredArticles()
+  const sponsored: MetadataRoute.Sitemap = [
+    ...(paid.length ? [{ url: `${SITE}/sponsored`, changeFrequency: 'monthly' as const, priority: 0.2 }] : []),
+    ...paid.map((a) => ({
+      url: `${SITE}/sponsored/${a.slug}`,
+      lastModified: new Date(a.publishedAt),
+      changeFrequency: 'yearly' as const,
+      priority: 0.2,
+    })),
+  ]
+
+  return [...daily, ...evergreen, ...competitions, ...teamPages, ...matches, ...settled, ...sponsored]
 }

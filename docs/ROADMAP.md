@@ -190,7 +190,24 @@ engagement in analytics.
 ### 3.2 Bookmaker affiliate revenue
 Affiliates pay us when our users lose money betting. That incentive is visible to users and
 poisons a trust brand — same reasoning as the standing "no ads" decision. Revenue stays
-subscription-only.
+subscription-only, with the one exception in §3.2a.
+
+### 3.2a Exception: labelled sponsored articles (owner decision, 2026-12-02)
+Paid articles are accepted, on the website only. This is a deliberate narrowing of the "no
+ads" decision, taken by the owner in response to an inbound enquiry (Tips.gg); the rest of
+§3.2 stands. It is not affiliate revenue: the fee is flat and paid in advance, and nothing we
+earn depends on what a reader does afterwards.
+- **Where:** `/sponsored` and `/sponsored/<slug>` only. Never inside match pages, slips,
+  the record, `/api/v1` or the mobile apps (store posture: statistics and information).
+- **Disclosure:** every article names its sponsor and carries the "Sponsored" notice; every
+  link is `rel="sponsored nofollow"`. An unmarked paid link breaks Google's spam policy and
+  is not for sale at any price.
+- **Content:** links go to the sponsor's own domain only. No bookmaker links, bonus, promo
+  or booking codes, and none of the language in §3.3. We may edit for accuracy.
+- **Enforced in code:** `web/lib/sponsored.ts` checks every rule above and fails the build
+  on a breach. Change the rule there and here together.
+- **Still rejected:** bookmaker affiliate links, display advertising, paid mentions inside
+  existing pages, and any sponsor influence over predictions or the record.
 
 ### 3.3 Tipster language and framing
 "Sure odds", "banker", "drops", "guaranteed", "tips" — never, anywhere, including paid
