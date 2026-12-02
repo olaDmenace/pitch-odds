@@ -7,7 +7,7 @@ import { configureIap, getProOffers, iapAvailable, localProActive, restorePurcha
 import { getPassState, isProUser, redeemProPass, type PassState } from '../../lib/pro'
 import { pushEnabled, registerForPush, unregisterPush } from '../../lib/push'
 import { supabase } from '../../lib/supabaseMobile'
-import { Block, Button, Hairline, Label, PressScale, Rise, ScaleIn, ScreenHeader, Segmented, toneOf } from '../../components/ui'
+import { Block, Button, Field, Hairline, Label, PressScale, Rise, ScaleIn, ScreenHeader, Segmented, toneOf } from '../../components/ui'
 import { seq } from '../../lib/motion'
 import { alpha, radius, setThemePref, size, space, THEME_PREFS, themed, type as typo, useTheme, useThemePref } from '../../lib/theme'
 
@@ -180,14 +180,13 @@ function SignIn({ guestPro, onPurchased }: { guestPro: boolean; onPurchased: () 
             Optional — predictions, the track record and membership all work without an
             account. Sign in to carry your membership to your other devices.
           </Text>
-          <TextInput
+          <Field
             value={email}
             onChangeText={setEmail}
             placeholder="you@example.com"
-            placeholderTextColor={T.mut}
             keyboardType="email-address"
             autoCapitalize="none"
-            style={s.input}
+            autoCorrect={false}
           />
           <Button
             variant="signal"

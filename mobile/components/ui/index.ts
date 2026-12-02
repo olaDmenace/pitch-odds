@@ -14,3 +14,4 @@ export { CardSkeletons, Crest, EmptyState, ErrorState, Hairline, ScreenHeader, S
 export { Segmented } from './Segmented'
 export { Skeleton } from './Skeleton'
 export { TickBar, Ticks } from './TickBar'
+export { Field } from './Field'

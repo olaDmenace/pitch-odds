@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ScrollView, Text, TextInput, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { FixtureRow } from '../../components/FixtureCard'
 import {
+  Field,
   Block,
   Button,
   CardSkeletons,
@@ -109,12 +110,11 @@ export default function Fixtures() {
               title={[[{ text: 'Pitch' }, { text: 'Odds', color: T.signal }]]}
               sub="Calibrated probabilities · never betting advice"
             />
-            <TextInput
+            <Field
               value={query}
               onChangeText={setQuery}
               placeholder="Search teams or leagues…"
-              placeholderTextColor={T.mut}
-              style={s.search}
+              fontSize={14}
               autoCorrect={false}
             />
             {live.length > 0 && (
@@ -218,22 +218,6 @@ const useStyles = themed((T) => ({
   root: { flex: 1, backgroundColor: T.page },
   list: { padding: space[4], gap: space[3] },
   head: { gap: space[3], paddingTop: space[2] },
-  search: {
-    ...typo.body,
-    lineHeight: undefined,
-    height: size.button,
-    // Centre the text and placeholder in the fixed-height box on both platforms: without
-    // these Android keeps its own vertical padding and font padding and the text sits low.
-    paddingVertical: 0,
-    textAlignVertical: 'center',
-    includeFontPadding: false,
-    backgroundColor: T.surface,
-    borderColor: T.bd,
-    borderWidth: size.hairline,
-    borderRadius: radius.sm,
-    color: T.ink,
-    paddingHorizontal: space[4],
-  },
   // Horizontal scrollers run edge to edge, past the list's 16px margin.
   bleed: { marginHorizontal: -space[4] },
   chips: { gap: space[2], paddingHorizontal: space[4], paddingVertical: space[2], alignItems: 'center' },
