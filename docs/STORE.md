@@ -65,6 +65,9 @@ it before any future submission, on either store.
    (`pitchodds-review@yopmail.com`, code readable at yopmail.com) and the signed-out Account
    tab shows membership prices without an account. Gating the only purchase surface behind
    OTP sign-in is the most likely reason the first two 3.1.1 rejections happened at all.
+   Since 2026-12-02 the demo account also has a **fixed code** that does not depend on email:
+   it is that account's Supabase password, typed into the code box ("I already have a code").
+   Quote it in the App Review notes; never write it in this repo (the repo is public).
 6. **Never write "managed on our website"** in app or store copy now that IAP exists — false,
    and reads as steering.
 7. **Terms of Use, Privacy Policy and Restore are shown on the purchase screen even when the

@@ -141,11 +141,20 @@ function SignIn({ guestPro, onPurchased }: { guestPro: boolean; onPurchased: () 
       token: code.trim(),
       type: 'email',
     })
-    setBusy(false)
     if (error) {
-      setMsg('That code did not match — try again or resend.')
-      return
+      // Fixed-code fallback. The App Review demo account carries a fixed numeric code (set
+      // as its password in Supabase, quoted in the review notes, never in this repo) so a
+      // reviewer can sign in even when the email is slow, filtered or never sent - which
+      // has cost a 2.1(a) rejection. Ordinary accounts have no password, so for them this
+      // simply fails and the message below is shown.
+      const fixed = await supabase.auth.signInWithPassword({ email: email.trim(), password: code.trim() })
+      if (fixed.error) {
+        setBusy(false)
+        setMsg('That code did not match — try again or resend.')
+        return
+      }
     }
+    setBusy(false)
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     // Alias any anonymous StoreKit purchase onto the account that just signed in, so the
     // RevenueCat webhook re-fires and grants the membership server-side (which is what
@@ -186,6 +195,17 @@ function SignIn({ guestPro, onPurchased }: { guestPro: boolean; onPurchased: () 
             onPress={sendCode}
             label={busy ? 'Sending…' : cooldown > 0 ? `Try again in ${cooldown}s` : 'Email me a code'}
           />
+          {/* A way past a failed or delayed send: someone holding a code must never be
+              stuck on this step because a second email could not go out. */}
+          <Pressable
+            disabled={busy || !email.includes('@')}
+            onPress={() => {
+              setMsg(null)
+              setStage('code')
+            }}
+          >
+            <Text style={s.dimLink}>I already have a code</Text>
+          </Pressable>
         </>
       ) : (
         <>
@@ -203,6 +223,7 @@ function SignIn({ guestPro, onPurchased }: { guestPro: boolean; onPurchased: () 
             <Text style={s.backText}>← Back</Text>
           </Pressable>
           <Text style={s.label}>Enter the one-time code we emailed to {email.trim()}</Text>
+          <Text style={s.fine}>It can take a minute. If it is not in your inbox, check spam or junk.</Text>
           <TextInput
             value={code}
             onChangeText={setCode}
