@@ -222,6 +222,11 @@ const useStyles = themed((T) => ({
     ...typo.body,
     lineHeight: undefined,
     height: size.button,
+    // Centre the text and placeholder in the fixed-height box on both platforms: without
+    // these Android keeps its own vertical padding and font padding and the text sits low.
+    paddingVertical: 0,
+    textAlignVertical: 'center',
+    includeFontPadding: false,
     backgroundColor: T.surface,
     borderColor: T.bd,
     borderWidth: size.hairline,

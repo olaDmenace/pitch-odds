@@ -67,3 +67,8 @@ it before any future submission, on either store.
    OTP sign-in is the most likely reason the first two 3.1.1 rejections happened at all.
 6. **Never write "managed on our website"** in app or store copy now that IAP exists — false,
    and reads as steering.
+7. **Terms of Use, Privacy Policy and Restore are shown on the purchase screen even when the
+   store returns no products** (3.1.2(c)). If the products are not attached to the version,
+   they do not load for the reviewer; the links must not disappear with the buttons. Every
+   "Pro feature" line elsewhere in the app links to the Account tab and says no account is
+   needed (5.1.1(v)).

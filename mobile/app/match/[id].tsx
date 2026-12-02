@@ -273,8 +273,8 @@ function Detail({ m }: { m: MatchDetail }) {
               </>
             ) : !pro ? (
               <Text style={s.fine}>
-                Win probabilities re-adjust live as the score changes — a Pro feature. Membership
-                is managed on the website.
+                Win probabilities re-adjust live as the score changes — a Pro feature.{' '}
+                <MembershipLink />
               </Text>
             ) : null}
           </Block>
@@ -335,8 +335,8 @@ function Detail({ m }: { m: MatchDetail }) {
             </View>
             {!pro && (
               <Text style={s.fine}>
-                The full scoreline board — the model&apos;s top eight scores — is a Pro feature.
-                Membership is managed on the website.
+                The full scoreline board — the model&apos;s top eight scores — is a Pro feature.{' '}
+                <MembershipLink />
               </Text>
             )}
           </Block>
@@ -414,13 +414,26 @@ function Detail({ m }: { m: MatchDetail }) {
             <SectionTitle>Model vs Market · Pro</SectionTitle>
             <Text style={s.fine}>
               Members see the de-vigged market read beside our numbers, bookmaker snapshots, and
-              kickoff alerts for followed teams. Membership is managed on the website.
+              kickoff alerts for followed teams. <MembershipLink />
             </Text>
           </Block>
         </Rise>
       )}
 
     </>
+  )
+}
+
+// Every "this is a Pro feature" line points at the in-app purchase screen. Never send the
+// reader to the website for membership (App Review 3.1.1 steering; docs/STORE.md rule 6), and
+// never imply an account is needed first (5.1.1(v)).
+function MembershipLink() {
+  const s = useStyles()
+  const router = useRouter()
+  return (
+    <Text style={s.fineLink} accessibilityRole="link" onPress={() => router.push('/account')}>
+      See membership on the Account tab — no account needed.
+    </Text>
   )
 }
 
@@ -607,4 +620,5 @@ const useStyles = themed((T) => ({
   mark: { fontFamily: font.sansBold },
   mutText: { color: T.mut },
   fine: { ...typo.bodySm, color: T.mut },
+  fineLink: { ...typo.bodySm, color: T.ink, textDecorationLine: 'underline' },
 }))

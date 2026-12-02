@@ -11,7 +11,8 @@ import { seq, stagger } from '../../lib/motion'
 import { font, size, space, themed, type as typo, useTheme } from '../../lib/theme'
 
 // Daily Slips: today's open slips (Pro — RLS returns none otherwise) + the public settled
-// record, wins and losses alike. No purchase surface (Netflix model).
+// record, wins and losses alike. Membership is bought on the Account tab (StoreKit); this
+// screen only points there, and must never imply an account is required to buy (5.1.1(v)).
 export default function Slips() {
   const s = useStyles()
   const T = useTheme()
@@ -121,7 +122,7 @@ export default function Slips() {
                     The next call is the mystery — the past calls are the proof, and the proof is
                     free: every slip ever published settles below, wins and losses alike. Members
                     get tomorrow&apos;s slips and The Banker before kickoff. Unlock membership
-                    from the Account tab.
+                    from the Account tab — no account needed.
                   </Text>
                   {pass.signedIn && pass.passes > 0 && (
                     <Button
@@ -139,8 +140,8 @@ export default function Slips() {
                   )}
                   {!pass.signedIn && (
                     <Text style={s.fine}>
-                      New accounts get 3 free Pro passes — sign in from the Account tab to use
-                      yours.
+                      Optional: new accounts get 3 free Pro passes — sign in from the Account
+                      tab to use yours.
                     </Text>
                   )}
                 </Block>

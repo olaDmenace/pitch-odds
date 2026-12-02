@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
@@ -82,6 +82,13 @@ function rateLimitSeconds(error: unknown): number | null {
   return m ? Number(m[1]) : 60
 }
 
+// supabase-js reports a request that never got an answer (offline, DNS, timeout) as an
+// AuthRetryableFetchError with no HTTP status; anything with a status came from the server.
+function isNetworkFailure(error: unknown): boolean {
+  const e = (error ?? {}) as { status?: number; name?: string }
+  return e.name === 'AuthRetryableFetchError' || !e.status
+}
+
 function SignIn({ guestPro, onPurchased }: { guestPro: boolean; onPurchased: () => void }) {
   const s = useStyles()
   const T = useTheme()
@@ -117,8 +124,12 @@ function SignIn({ guestPro, onPurchased }: { guestPro: boolean; onPurchased: () 
     if (wait !== null) {
       setCooldown(wait)
       setMsg(`Too many code requests. You can ask for another in ${wait} seconds.`)
+    } else if (isNetworkFailure(error)) {
+      setMsg('Could not reach PitchOdds — check your connection and try again.')
     } else {
-      setMsg('Could not send the code just now — check your connection and try again.')
+      // The server answered and refused. Blaming the reader's connection here sends them
+      // (and App Review) looking in the wrong place, so say it is on our side.
+      setMsg('Our sign-in service could not send the code just now. Please try again in a minute.')
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
   }
@@ -282,21 +293,38 @@ function GoPro({ onDone, passActive = false }: { onDone: () => void; passActive?
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
 
-  useEffect(() => {
-    let stop = false
-    ;(async () => {
-      if (!iapAvailable()) return
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
-      await configureIap(user?.id ?? null)
-      const o = await getProOffers()
-      if (!stop) setOffers(o)
-    })()
-    return () => {
-      stop = true
+  const [loading, setLoading] = useState(true)
+  const alive = useRef(true)
+
+  // The account lookup must never stand between the reader and the prices: if it fails
+  // (offline, auth service down) the store is still asked, anonymously.
+  const loadOffers = useCallback(async () => {
+    if (!iapAvailable()) {
+      setLoading(false)
+      return
     }
+    setLoading(true)
+    let userId: string | null = null
+    try {
+      const { data } = await supabase.auth.getSession()
+      userId = data.session?.user.id ?? null
+    } catch {
+      /* signed-out purchase path */
+    }
+    await configureIap(userId)
+    const o = await getProOffers()
+    if (!alive.current) return
+    setOffers(o)
+    setLoading(false)
   }, [])
+
+  useEffect(() => {
+    alive.current = true
+    loadOffers()
+    return () => {
+      alive.current = false
+    }
+  }, [loadOffers])
 
   // Poll entitlement briefly so the UI flips without a manual refresh. isProUser() answers
   // for both shapes of buyer: signed in (the webhook grants server-side moments after the
@@ -341,14 +369,41 @@ function GoPro({ onDone, passActive = false }: { onDone: () => void; passActive?
     setBusy(false)
   }
 
+  // Restore, Terms of Use and Privacy Policy. Rendered in BOTH states below: App Review
+  // 3.1.2(c) wants the legal links on the purchase screen, and when the store returned no
+  // products the old screen dropped them along with the buttons — so a reviewer whose
+  // products failed to load saw a paywall with no links at all.
+  const links = (
+    <View style={s.links}>
+      <Pressable onPress={restore} disabled={busy}>
+        <Text style={s.linkText}>Restore purchases</Text>
+      </Pressable>
+      <Pressable onPress={() => Linking.openURL('https://pitchodds.app/terms')}>
+        <Text style={s.linkText}>Terms of Use</Text>
+      </Pressable>
+      <Pressable onPress={() => Linking.openURL('https://pitchodds.app/privacy')}>
+        <Text style={s.linkText}>Privacy Policy</Text>
+      </Pressable>
+    </View>
+  )
+
   if (!offers) {
     // Never mention outside purchase paths here (3.1.1): if the store can't be reached,
     // say so neutrally — a reviewer reading "manage membership elsewhere" with no buy
     // button sees a steering violation (exactly what happened 2026-08-17).
     return (
-      <Text style={s.fine}>
-        Membership options aren&apos;t loading right now — please check back shortly.
-      </Text>
+      <View style={s.goPro}>
+        <Text style={s.fine}>
+          {loading
+            ? 'Loading membership options…'
+            : 'Membership options aren’t loading right now.'}
+        </Text>
+        {!loading && (
+          <Button variant="ghost" small full={false} haptic={false} label="Try again" onPress={loadOffers} />
+        )}
+        {links}
+        {note && <Text style={s.fine}>{note}</Text>}
+      </View>
     )
   }
   return (
@@ -402,17 +457,7 @@ function GoPro({ onDone, passActive = false }: { onDone: () => void; passActive?
         All three unlock today&apos;s slips, The Banker, live win probabilities, the full
         scoreline board and kickoff alerts.
       </Text>
-      <View style={s.links}>
-        <Pressable onPress={restore} disabled={busy}>
-          <Text style={s.linkText}>Restore purchases</Text>
-        </Pressable>
-        <Pressable onPress={() => Linking.openURL('https://pitchodds.app/terms')}>
-          <Text style={s.linkText}>Terms of Use</Text>
-        </Pressable>
-        <Pressable onPress={() => Linking.openURL('https://pitchodds.app/privacy')}>
-          <Text style={s.linkText}>Privacy Policy</Text>
-        </Pressable>
-      </View>
+      {links}
       {note && <Text style={s.fine}>{note}</Text>}
     </View>
   )
@@ -611,6 +656,11 @@ const useStyles = themed((T) => ({
     ...typo.bodyLg,
     lineHeight: undefined,
     height: size.button,
+    // Centre the text and placeholder in the fixed-height box on both platforms: without
+    // these Android keeps its own vertical padding and font padding and the text sits low.
+    paddingVertical: 0,
+    textAlignVertical: 'center',
+    includeFontPadding: false,
     backgroundColor: T.surface,
     borderColor: T.bd,
     borderWidth: size.hairline,
