@@ -24,6 +24,7 @@ import { getMatch, type Fixture, type MatchDetail } from '../../lib/api'
 import { pickOf, type Pick } from '../../lib/lean'
 import { followedTeams, toggleFollow } from '../../lib/push'
 import { getMatchOdds, getTopScores, isProUser, marketView, type BookOdds, type Scoreline } from '../../lib/pro'
+import { iapAvailable } from '../../lib/iap'
 import { liveForMatch, type LiveProbs, type LiveState } from '../../lib/live'
 import { seq, spring, stagger } from '../../lib/motion'
 import { font, radius, size, space, themed, tick, type as typo, useTheme } from '../../lib/theme'
@@ -432,7 +433,10 @@ function MembershipLink() {
   const router = useRouter()
   return (
     <Text style={s.fineLink} accessibilityRole="link" onPress={() => router.push('/account')}>
-      See membership on the Account tab — no account needed.
+      {/* Where the app sells nothing (Android), point at the free passes, never at buying. */}
+      {iapAvailable()
+        ? 'See membership on the Account tab — no account needed.'
+        : 'New accounts get 3 free Pro passes — sign in on the Account tab.'}
     </Text>
   )
 }

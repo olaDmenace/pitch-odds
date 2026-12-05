@@ -7,6 +7,7 @@ import * as Clipboard from 'expo-clipboard'
 import { Block, Button, Chip, Hairline, Label, Numeral, PullRefreshList, Rise, ScaleIn, ScreenHeader, SectionTitle, toneOf } from '../../components/ui'
 import { getSlips, legLabel, slipLabels, type MatchLabel, type Slip } from '../../lib/slips'
 import { getPassState, isProUser, redeemProPass, type PassState } from '../../lib/pro'
+import { iapAvailable } from '../../lib/iap'
 import { seq, stagger } from '../../lib/motion'
 import { font, size, space, themed, type as typo, useTheme } from '../../lib/theme'
 
@@ -121,8 +122,11 @@ export default function Slips() {
                     </Text>{' '}
                     The next call is the mystery — the past calls are the proof, and the proof is
                     free: every slip ever published settles below, wins and losses alike. Members
-                    get tomorrow&apos;s slips and The Banker before kickoff. Unlock membership
-                    from the Account tab — no account needed.
+                    get tomorrow&apos;s slips and The Banker before kickoff.
+                    {/* Only where the store sells it (iOS). Elsewhere there is nothing to buy
+                        in the app, so the line would be a dead end - and pointing at the
+                        website to pay is not allowed on Google Play. */}
+                    {iapAvailable() && ' Unlock membership from the Account tab — no account needed.'}
                   </Text>
                   {pass.signedIn && pass.passes > 0 && (
                     <Button
@@ -140,8 +144,8 @@ export default function Slips() {
                   )}
                   {!pass.signedIn && (
                     <Text style={s.fine}>
-                      Optional: new accounts get 3 free Pro passes — sign in from the Account
-                      tab to use yours.
+                      {iapAvailable() ? 'Optional: new' : 'New'} accounts get 3 free Pro passes —
+                      sign in from the Account tab to use yours.
                     </Text>
                   )}
                 </Block>
