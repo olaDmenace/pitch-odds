@@ -75,3 +75,28 @@ it before any future submission, on either store.
    they do not load for the reviewer; the links must not disappear with the buttons. Every
    "Pro feature" line elsewhere in the app links to the Account tab and says no account is
    needed (5.1.1(v)).
+
+## Google Play (first listing, 2026-12-05)
+
+Package `app.pitchodds.mobile`, type App, free. A new personal developer account must run a
+closed test before it can apply for production.
+
+- **The Android app sells nothing.** In-app purchase is iOS only (`iapAvailable()` in
+  `mobile/lib/iap.ts`). Declare no in-app purchases, and keep subscription prices and renewal
+  terms out of the Play description. Where the app sells nothing, locked Pro features mention
+  the 3 free Pro passes only: never a purchase, and never the website as a place to pay
+  (Play's payments policy forbids steering).
+- **Play has its own review account**, separate from Apple's so that Apple's reviewer still
+  sees the buy buttons after signing in: `pitchodds-play-review@yopmail.com`. It has a fixed
+  code (its Supabase password, typed into the code box after "I already have a code") and Pro
+  until 2027-12-31 through `profiles.pro_pass_until`; it has no subscription row. Extend the
+  date before it lapses. The code goes in Play Console's App access form only, never in this
+  repo.
+- **App access:** "some functionality is restricted" (Pro features), with that account.
+- **Account deletion URL:** https://pitchodds.app/delete-account (Data safety form).
+- **Data safety:** email (optional account), followed teams, push token. No ads, no analytics
+  or crash-reporting SDK, no advertising ID. The privacy policy must keep matching this.
+- **Push does not work on Android yet** (no Firebase credentials, see Build/submit above).
+  Leave kickoff alerts out of the Play description until it does.
+- **Content rating:** no real-money or simulated gambling, but the app references betting
+  odds. Target audience 18+.
