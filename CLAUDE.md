@@ -138,7 +138,7 @@ football-data.org, Understat xG, odds-api.io
   fit kwargs from it, so the track record always describes the shipped model. Don't put fit
   settings anywhere else. Tuned values live in `model/data/*.json` (e.g. `xi_weights.json`).
 - **Market blend:** where bookmaker prices exist for a fixture, `run_predict` mixes the model's
-  expected goals 50/50 with the market's (`model/market.py`, weight in `shipconfig.MARKET_BLEND_W`,
+  expected goals with the market's, 80% market since 2026-12-05 (`model/market.py`, weight in `shipconfig.MARKET_BLEND_W`,
   off with `PITCHODDS_MARKET_BLEND_W=0`) and rebuilds the matrix. The backtest still measures
   the pure model; the live record measures what shipped.
 - **Model changes are evidence-gated:** each ships only after a leak-free walk-forward

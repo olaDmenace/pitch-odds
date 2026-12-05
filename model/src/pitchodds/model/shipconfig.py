@@ -40,12 +40,15 @@ NEWCOMER_L2 = 5.0
 # Market blend: each published prediction is mixed, in expected-goals space, with the bookmakers'
 # de-vigged consensus when prices exist for the fixture (model/market.py). Evidence:
 # scripts/experiment_offline_market.py, 2,895 out-of-sample matches - RPS 0.2050 model,
-# 0.2006 at w=0.5, 0.1985 pure market, every weight significant. 0.5 is a FIXED, pre-registered
-# weight (nothing fitted): it takes about two thirds of the available gain while keeping the
-# model a real input, so a stale or thin odds snapshot cannot swing a number on its own.
+# 0.2006 at w=0.5, 0.1991 at w=0.8, 0.1985 pure market, every weight significant.
+# 0.8 since 2026-12-05 (owner decision; was 0.5 from 2026-11-28): it beats 0.5 on the same
+# matches (z -5.1), in both halves of the season, and every league's best weight is 0.8-1.0.
+# It is a round, fixed weight, not the optimiser's: the last step to 1.0 is worth 0.0006 RPS and
+# would leave the model no say at all. The cost is that a stale or thin odds snapshot now moves
+# a number more than it did at 0.5. See docs/MODEL-CHANGELOG.md, 2026-12-05.
 # A fixture with no captured price ships the pure model. PITCHODDS_MARKET_BLEND_W overrides
 # (0 switches the blend off) without a code change.
-MARKET_BLEND_W = 0.5
+MARKET_BLEND_W = 0.8
 
 
 def market_blend_w() -> float:

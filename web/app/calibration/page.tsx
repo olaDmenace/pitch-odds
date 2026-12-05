@@ -63,9 +63,9 @@ export default async function CalibrationPage() {
         className="anim-wipe mt-4 max-w-[68ch] rounded-r-[12px] border-l-[3px] border-info bg-bg px-4 py-3.5 text-[13.5px] leading-relaxed text-mut"
         style={{ '--delay': '120ms' } as CSSProperties}
       >
-        What we publish today blends this model with bookmaker prices, half and half, wherever a
-        price exists for the match - on 2,895 test matches that blend forecast better than the
-        model alone. The backtest on this page measures the model on its own; the live record on
+        What we publish today blends this model with bookmaker prices, four parts prices to one
+        part model, wherever a price exists for the match - on 2,895 test matches that blend
+        forecast better than the model alone. The backtest on this page measures the model on its own; the live record on
         the Results page measures exactly what was published.
       </p>
 

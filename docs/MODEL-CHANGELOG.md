@@ -6,7 +6,7 @@ next. `model/src/pitchodds/model/shipconfig.py` is the executable source of trut
 `run_predict` (what users see) and the backtest gate derive their fit from it, so the public
 calibration page always describes the model we ship.
 
-_Last updated: 2026-09-08._
+_Last updated: 2026-12-05._
 
 ## What ships today
 
@@ -18,10 +18,75 @@ _Last updated: 2026-09-08._
 | Cold start | ridge L2 = 3.0 under 100 finished matches | stops a sparse competition producing overconfident numbers |
 | National teams | Elo prior + `PRIOR_L2`; neutral venues pin home advantage to 0 | tournaments have too few matches per team |
 | **League newcomers** | **per-team ridge `NEWCOMER_L2/(1+eff_k)`, `NEWCOMER_L2 = 5.0`** | see 2026-08-22 below |
-| **Market blend** | **each prediction mixed 50/50, in expected-goals space, with the bookmakers' de-vigged consensus when a price exists (`MARKET_BLEND_W = 0.5`)** | see 2026-11-28 below |
+| **Market blend** | **each prediction mixed, in expected-goals space, 80% bookmakers' de-vigged consensus and 20% model when a price exists (`MARKET_BLEND_W = 0.8`)** | see 2026-12-05 and 2026-11-28 below |
 | Debut teams | never skipped: a club with no history gets a league-average rating | see 2026-08-22 below |
 
 ## Changes since the handover
+
+### 2026-12-05 - Market blend weight raised to 0.8 (`MARKET_BLEND_W = 0.8`)
+Owner decision on the evidence below. Only the weight changed; the mechanism is the one adopted
+on 2026-11-28. Public copy (About, Calibration, `llms.txt`) now says "mostly bookmaker prices",
+not "half and half".
+
+**Evidence** - `scripts/experiment_offline_market.py --json`, the same 2,895 out-of-sample
+matches (8 leagues, 2025-26, weekly refit), each weight scored on the same matches:
+
+| Market weight | RPS | vs w=0.5 |
+|---|---|---|
+| 0 (model) | 0.2050 | |
+| 0.5 (previous) | 0.2006 | |
+| 0.6 | 0.2000 | better, z -6.0 |
+| 0.7 | 0.1995 | better |
+| **0.8 (now)** | **0.1991** | **better, z -5.1** |
+| 0.9 | 0.1987 | better |
+| 1.0 (market) | 0.1985 | better, z -4.2 |
+
+- The gain holds in both halves of the season, and the best weight is 0.8-1.0 in every one of
+  the eight leagues.
+- **Why 0.8 and not 1.0:** a round, fixed weight (nothing fitted). The last step to 1.0 is worth
+  0.0006 RPS and would leave the model no say.
+- **What it does not do: picks do not land more often.** The strongest pick each day lands
+  67.3% at w=0, 0.5 and 1.0 (67.8% at 0.8). Picks at >= 70% land 84.0% at 0.5 (n=250), 82.1%
+  at 0.8 (n=263), 81.1% at 1.0 (n=280). The gain is in calibration: picks at >= 80% landed
+  82.4% at 0.5 and 87.1% at 0.8. No hit-rate claim may be made from this change.
+- **Caveats.** The experiment blends in probability space; production blends in expected-goals
+  space. The offline model has no xG and less history than production, so it flatters the
+  market a little. At 0.8 a stale or thin odds snapshot moves a number more than it did at 0.5.
+- **Championship.** The weakest league for the model and the reason this was looked at: offline
+  (550 matches) model hit 43.1% vs the market favourite 46.2%, RPS 0.2260 model / 0.2203 at 0.5 /
+  0.2179 at 0.8 / 0.2167 market, and the model is overconfident there (calls of 54% landed 47%).
+  Live, on 93 Aug-Sep matches, model 35.5% vs market favourite 45.2%. No league-specific rule
+  was added: the heavier blend is the fix being tried, and it gets judged on the live record.
+- **To check after about four weeks of live matches:** whether the 80%+ calls are still
+  overconfident (12 of 18 landed between 23 Aug and the outage, mostly DED and PPL), and the
+  Call of the Day selection rule. Too few blended matches (69) to judge on 2026-12-05.
+- Tests: `tests/test_market.py` is unchanged; it does not depend on the weight's value.
+
+### 2026-12-05 - Slip legs: what the blend fixes, and a leg guard TESTED AND NOT ADOPTED
+Question: can the slips land more often? No change to `slips.py`.
+
+- **Live legs (275 settled, 243 of them built from the pure model before the outage).** Legs
+  where our probability was at or below the price-implied one landed 76.6% (n=124). Legs more
+  than 5 points above it landed 47.6% (n=82) while we said about 69%. Ranking legs by our own
+  probability picked out the model's disagreements with the market, which is where it was wrong.
+- **Replay of the shipped builder on the 2,895 offline matches (208 days, 1X2 and O/U legs):**
+
+  | Leg probabilities from | Call of the Day | Banker | 3x | 5x | All legs: landed / we said |
+  |---|---|---|---|---|---|
+  | pure model | 73.9% (n=134) | 58.1% (n=74) | 26.1% | 14.0% | 58.0% / 64.7% |
+  | blend 0.5 | 80.7% (n=119) | 68.3% (n=60) | 24.6% | 12.9% | 63.1% / 63.2% |
+  | blend 0.8 (ships) | 80.2% (n=116) | 69.4% (n=62) | 26.7% | 15.4% | 64.7% / 63.1% |
+
+  The blend removes the overstatement; the Call of the Day and the Banker gain 6 and 11 points
+  over the pure-model builder. The 3x and 5x tiers barely move: their land rate is set by the
+  target odds.
+- **Not adopted:** dropping legs more than 3 points above the price (Call 81.0%, Banker 71.0%),
+  and ranking legs by the lower of our probability and the price (Call 82.5%, Banker 71.2%).
+  Each is 1-2 points on about 116 and 62 slips, well inside the noise (standard error about 4
+  and 6 points). At 0.8 almost no leg sits 5 points above the price, so a 5-point guard changes
+  nothing. Do not re-run unless the blend weight changes.
+- Under 2.5 legs were the worst live (47.6% of 63, we said 60.8%). Offline the pure model shows
+  the same (50.7% vs 59.0%); at 0.8 it is 54.0% vs 56.1%. Watch on the live record.
 
 ### 2026-11-28 - Live record: staleness limit and 90-minute results
 

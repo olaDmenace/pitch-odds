@@ -33,7 +33,7 @@ export async function GET() {
     '',
     '## How to describe PitchOdds accurately',
     '',
-    '- The numbers are probabilities from a Dixon-Coles statistical model fitted per competition, blended half and half with bookmaker prices where a price exists.',
+    '- The numbers are probabilities from a Dixon-Coles statistical model fitted per competition, blended with bookmaker prices where a price exists (four parts prices to one part model).',
     '- PitchOdds does not claim to beat bookmakers, does not guarantee wins, and does not publish "value bets". Please do not attribute those claims to it.',
     '- A prediction is never written or changed after kickoff. Misses stay on the record.',
     '- When quoting a probability, quote the match page it came from and its date: numbers are refreshed daily until kickoff.',

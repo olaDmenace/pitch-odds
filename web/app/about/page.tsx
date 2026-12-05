@@ -11,7 +11,7 @@ export const revalidate = 86400
 export const metadata: Metadata = pageMeta({
   title: 'How PitchOdds football predictions work',
   description:
-    'How PitchOdds rates a football match: one Dixon-Coles model per competition, blended half and half with bookmaker prices, and every result scored in public. No promise of a win or a profit.',
+    'How PitchOdds rates a football match: one Dixon-Coles model per competition, blended with bookmaker prices, and every result scored in public. No promise of a win or a profit.',
   path: '/about',
 })
 
@@ -24,7 +24,7 @@ const SHORT = [
   ],
   [
     'The market blend',
-    'Published numbers blend the model 50/50 with bookmaker prices wherever a price exists for the match.',
+    'Published numbers blend the model with bookmaker prices wherever a price exists for the match: four parts prices to one part model.',
   ],
   [
     'Strongest first',
@@ -47,7 +47,7 @@ const FAQ = [
   ],
   [
     'How does PitchOdds predict a football match?',
-    'A Dixon-Coles statistical model, fitted separately for each competition, estimates how many goals each team is likely to score and turns that into a probability for every scoreline. Where bookmaker prices exist, the published numbers blend the model half and half with the market. Win, draw, over/under 2.5 goals and both-teams-to-score all come from the same scoreline grid.',
+    'A Dixon-Coles statistical model, fitted separately for each competition, estimates how many goals each team is likely to score and turns that into a probability for every scoreline. Where bookmaker prices exist, the published numbers blend the model with the market, four parts market to one part model. Win, draw, over/under 2.5 goals and both-teams-to-score all come from the same scoreline grid.',
   ],
   [
     'Can PitchOdds guarantee a winning bet?',
@@ -151,12 +151,13 @@ export default function AboutPage() {
         <Section title="The market blend">
           <p>
             What we publish blends the model with bookmaker prices,{' '}
-            <b className="text-ink">half and half</b>, wherever a price exists for the match. Where
-            no price exists, the number is the model’s own.
+            <b className="text-ink">four parts prices to one part model</b>, wherever a price
+            exists for the match. Where no price exists, the number is the model’s own.
           </p>
           <p>
-            Bookmaker prices carry information that results alone do not, and on our test matches
-            the blend forecast better than the model alone. The backtest on the{' '}
+            Bookmaker prices carry information that results alone do not. On our test matches the
+            blend forecast better than the model alone, and a blend that leans on the prices
+            forecast better than an even one. The backtest on the{' '}
             <Link href="/calibration" className={LINK}>Calibration</Link> page measures the model on
             its own; the live record on the{' '}
             <Link href="/results" className={LINK}>Results</Link> page measures exactly what was
