@@ -23,7 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: 'daily',
     priority: p === '' ? 1 : 0.7,
   }))
-  const evergreen: MetadataRoute.Sitemap = ['/about', '/teams', '/terms', '/privacy'].map((p) => ({
+  const evergreen: MetadataRoute.Sitemap = ['/about', '/teams', '/terms', '/privacy', '/delete-account'].map((p) => ({
     url: `${SITE}${p}`,
     changeFrequency: 'monthly',
     priority: p === '/about' ? 0.7 : 0.3,
