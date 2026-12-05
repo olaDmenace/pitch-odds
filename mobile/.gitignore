@@ -1,2 +1,5 @@
 node_modules
 .expo
+google-services.json
+*-firebase-adminsdk-*.json
+fcm-service-account.json

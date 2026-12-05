@@ -309,6 +309,10 @@ def main() -> None:
     # Themed (monochrome) icon: Android tints it, only the alpha channel matters.
     save(mark(432, scale=0.72, mono=WHITE), "mobile/assets/android-icon-monochrome.png")
 
+    # Android notification icon: the ball alone. Android draws it from the alpha channel only
+    # and tints it with the colour set beside it in app.json.
+    save(mark(96, scale=1.2, ticks=False, mono=WHITE), "mobile/assets/notification-icon.png")
+
     # Splash: a white tile with the mark, shown on the app's own background colour.
     save(flat(512, WHITE, scale=0.9, radius=0.22), "mobile/assets/splash-icon.png")
     # Favicon: too small for the tick bar.

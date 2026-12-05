@@ -41,7 +41,7 @@
     },
     "plugins": [
       "expo-router",
-      "expo-notifications",
+      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#FF4B1F" }],
       "expo-font",
       "expo-secure-store",
       "expo-status-bar"
