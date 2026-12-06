@@ -5,6 +5,7 @@ from __future__ import annotations
 from pitchodds.ingest.oddshistory import (
     NameResolver,
     crosswalk_season,
+    crosswalk_xg,
     normalize,
     season_code,
 )
@@ -66,3 +67,29 @@ def test_crosswalk_tolerates_unknown_and_missing():
     csv_bad = CSV + "E0,17/08/2025,15:00,Ghost Town,Man City,1,1,2.0,3.0,4.0,,,,,,,\n"
     rows, resolved, total = crosswalk_season(csv_bad, MATCHES, ROSTER)
     assert total == 3 and resolved == 2  # ghost row dropped, real rows unaffected
+
+
+XG_MATCHES = [
+    {"id": 1, "home_team_id": 66, "away_team_id": 65, "utc_date": "2026-11-01T15:00:00Z"},
+    {"id": 2, "home_team_id": 351, "away_team_id": 563, "utc_date": "2026-11-02T15:00:00Z"},
+    {"id": 3, "home_team_id": 65, "away_team_id": 563, "utc_date": "2026-11-08T15:00:00Z"},
+]
+
+
+def test_crosswalk_xg_reads_the_xg_columns_and_skips_blanks():
+    text = (
+        "Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,HxG,AxG\n"
+        "E0,01/11/2026,Man United,Man City,1,2,0.84,2.10\n"
+        "E0,02/11/2026,Nott'm Forest,West Ham,0,0,,1.20\n"  # blank xG: skipped, not guessed
+        "E0,08/11/2026,Man City,West Ham,3,0,2.55,0.31\n"
+        "E0,09/11/2026,Real Madrid,West Ham,1,0,1.00,1.00\n"  # not our team
+    )
+    rows, resolved, total = crosswalk_xg(text, XG_MATCHES, ROSTER)
+    assert (resolved, total) == (3, 4)
+    assert [(r.match_id, r.xg_home, r.xg_away) for r in rows] == [(1, 0.84, 2.10), (3, 2.55, 0.31)]
+
+
+def test_crosswalk_xg_is_empty_for_seasons_without_xg_columns():
+    text = "Div,Date,HomeTeam,AwayTeam,FTHG,FTAG\nE0,01/11/2026,Man United,Man City,1,2\n"
+    rows, resolved, total = crosswalk_xg(text, XG_MATCHES, ROSTER)
+    assert rows == [] and (resolved, total) == (1, 1)

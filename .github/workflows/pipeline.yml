@@ -96,6 +96,11 @@ jobs:
         # Understat hiccup must not block the prediction pipeline.
         run: uv run python scripts/run_ingest_xg.py --seasons 1 || echo "xG refresh failed; continuing with existing match_xg"
 
+      - name: Fill xG gaps (football-data.co.uk season files -> match_xg)
+        # Second xG source for when Understat is down or does not cover a league. Only writes
+        # matches that have no xG from another source. Must run after the Understat step.
+        run: uv run python scripts/run_ingest_fd_xg.py || echo "xG gap fill failed; continuing with existing match_xg"
+
       - name: Refresh top scorers (12 throttled calls, daily is plenty)
         run: uv run python scripts/run_ingest_scorers.py || echo "scorers refresh failed; continuing"
 

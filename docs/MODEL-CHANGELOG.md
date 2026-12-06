@@ -23,6 +23,38 @@ _Last updated: 2026-12-06._
 
 ## Changes since the handover
 
+### 2026-12-06 - Second xG source: football-data.co.uk season files (SHIPPED)
+Found while building the shot stand-in below: from 2026-27 the season files we already read
+for historical odds carry xG per match (`HxG`/`AxG`) for all eight leagues they cover,
+including the three that never had xG. Earlier seasons' files do not.
+
+- **Same thing as Understat?** On the 332 team-matches this season where we hold both:
+  correlation 0.94, mean absolute difference 0.28. The files run lower (mean 1.55 vs 1.69),
+  and sit closer to actual goals (league means within 0.1 in the top five).
+- **Does filling the gap harm?** `scripts/experiment_fd_xg.py`, read-only: the five leagues
+  that ship an xG blend, 405 matches played since the gap opened (2026-09-20), weekly refit,
+  shipped weight/decay/newcomer guard, fit strictly before each match. Rule set beforehand:
+  fill unless clearly worse (z > +2), since this restores an input the shipped model already
+  uses and changes no setting.
+
+  | | RPS now (goals fallback) | RPS filled | diff | z |
+  |---|---|---|---|---|
+  | All five (n=405) | 0.2016 | 0.1991 | -0.0025 | -1.3 |
+  | BL1 / PD / FL1 / SA / PL | | | -0.0100 / -0.0005 / -0.0031 / +0.0008 / -0.0008 | |
+
+  Not worse; O/U Brier 0.2405 -> 0.2386. Too few matches to call it a proven gain.
+- **What it changed.** First run 2026-12-06: `scripts/run_ingest_fd_xg.py` wrote 442 top-five rows
+  (and 449 for Championship, Eredivisie and Primeira Liga, unused while their xG weight
+  is 0) into `match_xg` with `source='football-data.co.uk'`. It never overwrites another
+  source's row, and Understat's ingest replaces these rows when it catches up
+  (`run_ingest_xg.py` now names its source). Pipeline step added after the Understat step,
+  best-effort. No `shipconfig` or weight change.
+- **Caveat.** Two providers now feed one fit; the newer runs about 9% lower. The files lag
+  results by a few days, so the most recent round still falls back to goals.
+- **Shot stand-in (below): on hold.** With real xG now arriving for all eight leagues, shots
+  would only backfill past seasons of the three leagues where its evidence was weakest. The
+  better follow-up is the xG-weight experiment for those three once a season of xG exists.
+
 ### 2026-12-06 - xG source down; a shot-based stand-in PASSES OFFLINE, not shipped yet
 **The gap.** Understat, our only xG source (top-5 leagues), has served a maintenance page since
 early November 2026 with no return date. `match_xg` holds nothing after 2026-09-19: about 470
@@ -223,7 +255,8 @@ scored ~0.22, the 14-day average is now **0.2060** against a 0.2360 base rate, b
 | 4 | Per-team home advantage (shrunk) | **Shelved.** Cheap; do it after rest days so attribution stays clean. |
 | 5 | Confirmed lineups ~1h pre-kickoff | **Shelved — blocked on data.** Needs a lineup source we don't have; medium effort. Revisit if a free feed appears. |
 | 6 | Monthly Platt recalibration | **Shelved — TESTED AND REJECTED 2026-09-07.** See below. |
-| 7 | Shot-based stand-in where xG is missing | **Passed offline 2026-12-06; not shipped.** Needs a shots ingest and the production walk-forward. See 2026-12-06 above. |
+| 7 | Shot-based stand-in where xG is missing | **Passed offline 2026-12-06; on hold.** Superseded for now by real xG from the football-data.co.uk season files. See 2026-12-06 above. |
+| 8 | xG weight for Championship, Eredivisie, Primeira Liga | **Waiting on data.** They have xG from 2026-27 only; rerun `experiment_xg.py` for them after a full season. |
 
 ### 1. Market-anchored shrinkage — proven, decision pending
 

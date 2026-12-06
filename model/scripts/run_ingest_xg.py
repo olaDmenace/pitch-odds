@@ -86,6 +86,9 @@ def main() -> None:
                         s.away_team,
                         s.date,
                     )
+            # Name the source on every row: an upsert that omits it would leave a stand-in
+            # source's label (run_ingest_fd_xg.py) on a row whose values are now Understat's.
+            rows = [{**r, "source": "understat"} for r in rows]
             n = upsert(db, "match_xg", rows, on_conflict="match_id")
             logger.info(
                 "comp %d (%s): upserted %d xG rows (%d unmatched)", cid, league, n, unmatched_total

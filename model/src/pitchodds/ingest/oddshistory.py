@@ -226,6 +226,64 @@ def fetch_season_csv(
             client.close()
 
 
+def _joined(
+    text: str, matches: list[dict], roster: dict[int, list[str]]
+) -> tuple[list[tuple[dict, dict]], int]:
+    """Join CSV rows to our matches: [(csv_row, match)], and how many CSV rows there were.
+
+    A CSV row joins when both names resolve and a match with those teams exists within
+    +/-1 day of the CSV date."""
+    resolver = NameResolver(roster)
+    by_key: dict[tuple[int, int, str], dict] = {}
+    for m in matches:
+        day = m["utc_date"][:10]
+        for delta in (-1, 0, 1):
+            d = (datetime.fromisoformat(day) + timedelta(days=delta)).date().isoformat()
+            by_key.setdefault((m["home_team_id"], m["away_team_id"], d), m)
+
+    out: list[tuple[dict, dict]] = []
+    total = 0
+    for row in csv.DictReader(io.StringIO(text.lstrip("﻿"))):
+        if not (row.get("HomeTeam") or "").strip():
+            continue
+        total += 1
+        date = _parse_date(row)
+        hid = resolver.resolve(row["HomeTeam"])
+        aid = resolver.resolve(row["AwayTeam"])
+        if date is None or hid is None or aid is None:
+            continue
+        m = by_key.get((hid, aid, date.date().isoformat()))
+        if m is not None:
+            out.append((row, m))
+    return out, total
+
+
+@dataclass(frozen=True)
+class XgRow:
+    """One match's expected goals as published in the season CSV (2026-27 onwards)."""
+
+    match_id: int
+    xg_home: float
+    xg_away: float
+
+
+def crosswalk_xg(
+    text: str, matches: list[dict], roster: dict[int, list[str]]
+) -> tuple[list[XgRow], int, int]:
+    """Join one season CSV's HxG/AxG columns to our matches.
+
+    Returns (xg_rows, resolved_rows, csv_rows). Seasons before 2026-27 have no xG columns and
+    return no rows; a joined row with a blank or unparseable xG is skipped, never guessed."""
+    joined, total = _joined(text, matches, roster)
+    out: list[XgRow] = []
+    for row, m in joined:
+        xh, xa = _fnum(row, "HxG"), _fnum(row, "AxG")
+        if xh is None or xa is None or xh < 0 or xa < 0:
+            continue
+        out.append(XgRow(m["id"], xh, xa))
+    return out, len(joined), total
+
+
 def crosswalk_season(
     text: str,
     matches: list[dict],
@@ -237,29 +295,9 @@ def crosswalk_season(
     utc_date ISO). A CSV row joins when both names resolve and a match with those teams exists
     within +/-1 day of the CSV date.
     """
-    resolver = NameResolver(roster)
-    by_key: dict[tuple[int, int, str], dict] = {}
-    for m in matches:
-        day = m["utc_date"][:10]
-        for delta in (-1, 0, 1):
-            d = (datetime.fromisoformat(day) + timedelta(days=delta)).date().isoformat()
-            by_key.setdefault((m["home_team_id"], m["away_team_id"], d), m)
-
+    joined, total = _joined(text, matches, roster)
     out: list[OddsRow] = []
-    resolved = total = 0
-    for row in csv.DictReader(io.StringIO(text.lstrip("﻿"))):
-        if not (row.get("HomeTeam") or "").strip():
-            continue
-        total += 1
-        date = _parse_date(row)
-        hid = resolver.resolve(row["HomeTeam"])
-        aid = resolver.resolve(row["AwayTeam"])
-        if date is None or hid is None or aid is None:
-            continue
-        m = by_key.get((hid, aid, date.date().isoformat()))
-        if m is None:
-            continue
-        resolved += 1
+    for row, m in joined:
         kickoff = datetime.fromisoformat(m["utc_date"].replace("Z", "+00:00"))
         b365 = OddsRow(
             m["id"],
@@ -284,4 +322,4 @@ def crosswalk_season(
         for r in (b365, ps):
             if r.h or r.over:  # keep a bookmaker's row only if it priced something
                 out.append(r)
-    return out, resolved, total
+    return out, len(joined), total
