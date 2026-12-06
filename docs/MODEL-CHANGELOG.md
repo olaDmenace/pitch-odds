@@ -6,7 +6,7 @@ next. `model/src/pitchodds/model/shipconfig.py` is the executable source of trut
 `run_predict` (what users see) and the backtest gate derive their fit from it, so the public
 calibration page always describes the model we ship.
 
-_Last updated: 2026-12-05._
+_Last updated: 2026-12-06._
 
 ## What ships today
 
@@ -22,6 +22,41 @@ _Last updated: 2026-12-05._
 | Debut teams | never skipped: a club with no history gets a league-average rating | see 2026-08-22 below |
 
 ## Changes since the handover
+
+### 2026-12-06 - xG source down; a shot-based stand-in PASSES OFFLINE, not shipped yet
+**The gap.** Understat, our only xG source (top-5 leagues), has served a maintenance page since
+early November 2026 with no return date. `match_xg` holds nothing after 2026-09-19: about 470
+finished top-5 matches this season have no xG, so the fit has quietly fallen back to goals for
+them. Championship, Eredivisie and Primeira Liga never had xG. Free alternatives checked on
+2026-12-06: FBref lost its xG feed in January 2026; FotMob and SofaScore are unofficial
+scrapers (FotMob was returning 401); a reliable feed is paid.
+
+**Test** - `scripts/experiment_shots_proxy.py`: the football-data.co.uk files we already cache
+for odds carry shots and shots on target for every match. Stand-in = goals per shot on target
+(about 0.34; the off-target coefficient fitted to zero in every league), fitted per league on
+earlier seasons only, then blended into the fit targets exactly as xG is. Same 2,895
+out-of-sample matches as the market tests (8 leagues, 2025-26, weekly refit, fit strictly
+before each match). Pre-registered rule: RPS better by at least 0.001 and O/U Brier not worse
+by more than 0.0005.
+
+| Stand-in weight | RPS | vs goals only | z | O/U Brier | vs goals only |
+|---|---|---|---|---|---|
+| 0 (goals only) | 0.2050 | | | 0.2498 | |
+| 0.25 | 0.2038 | -0.0013 | -4.5 | 0.2469 | -0.0028 |
+| **0.5** | **0.2032** | **-0.0018** | **-3.3** | 0.2454 | -0.0044 |
+| 0.75 | 0.2034 | -0.0017 | -2.0 | 0.2451 | -0.0047 |
+
+- **Passes the rule** at every weight. Top-5 leagues: -0.0023 at 0.5 (z -3.0). The three
+  leagues with no xG source: -0.0010 at 0.5 (z -1.3), -0.0008 at 0.25 (z -2.0). Better or
+  level in seven of eight leagues; Primeira Liga is flat to slightly worse (+0.0001 at 0.5).
+- **What this does not show.** It compares the stand-in with goals only, not with real xG, so
+  it says nothing about replacing xG where we have it. The offline model has less history than
+  production. And with the market blend at 0.8 the model is a fifth of a published number
+  where a price exists, so the visible effect is about a fifth of these figures.
+- **Not shipped.** Production needs a weekly shots ingest (team names mapped as
+  `ingest_odds_history.py` already does), shots used only for matches with no xG, and then the
+  production walk-forward (`run_backtest.py` through `shipconfig`) as the actual gate. The
+  weight to carry into that test is 0.5, chosen here, not re-tuned there.
 
 ### 2026-12-05 - Market blend weight raised to 0.8 (`MARKET_BLEND_W = 0.8`)
 Owner decision on the evidence below. Only the weight changed; the mechanism is the one adopted
@@ -188,6 +223,7 @@ scored ~0.22, the 14-day average is now **0.2060** against a 0.2360 base rate, b
 | 4 | Per-team home advantage (shrunk) | **Shelved.** Cheap; do it after rest days so attribution stays clean. |
 | 5 | Confirmed lineups ~1h pre-kickoff | **Shelved — blocked on data.** Needs a lineup source we don't have; medium effort. Revisit if a free feed appears. |
 | 6 | Monthly Platt recalibration | **Shelved — TESTED AND REJECTED 2026-09-07.** See below. |
+| 7 | Shot-based stand-in where xG is missing | **Passed offline 2026-12-06; not shipped.** Needs a shots ingest and the production walk-forward. See 2026-12-06 above. |
 
 ### 1. Market-anchored shrinkage — proven, decision pending
 

@@ -1,0 +1,68 @@
+name: blend-review
+
+# One-off follow-up to the 2026-12-05 move to an 80% market blend (docs/MODEL-CHANGELOG.md):
+# after about four weeks of matches, report whether the 80%+ calls are still overconfident and
+# whether the Call of the Day rule still picks out our disagreements with the price.
+# Read-only against the database; the report is posted as a GitHub issue. Scheduled on three
+# consecutive mornings because GitHub's cron sometimes skips; the issue is only opened once.
+# Delete this workflow once the review is recorded in the changelog.
+
+on:
+  schedule:
+    - cron: "30 8 4-6 1 *" # 4, 5 and 6 January, 08:30 UTC
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "First match date to include (YYYY-MM-DD)"
+        default: "2026-12-06"
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+    steps:
+      - name: Skip if the review was already posted
+        id: existing
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const found = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo, state: 'all', labels: 'blend-review',
+            });
+            const manual = context.eventName === 'workflow_dispatch';
+            core.setOutput('skip', !manual && found.data.length > 0 ? 'true' : 'false');
+      - uses: actions/checkout@v4
+        if: steps.existing.outputs.skip != 'true'
+      - name: Install uv
+        if: steps.existing.outputs.skip != 'true'
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Build the report
+        if: steps.existing.outputs.skip != 'true'
+        working-directory: model
+        env:
+          SINCE: ${{ github.event.inputs.since || '2026-12-06' }}
+        run: |
+          uv sync
+          uv run python scripts/review_blend.py "$SINCE" > "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md"
+      - name: Post it as an issue
+        if: steps.existing.outputs.skip != 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync(`${process.env.RUNNER_TEMP}/report.md`, 'utf8');
+            await github.rest.issues.create({
+              owner: context.repo.owner, repo: context.repo.repo,
+              title: 'Four-week review of the 80% market blend',
+              body, labels: ['blend-review'],
+            });
