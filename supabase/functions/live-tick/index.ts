@@ -8,6 +8,8 @@
 //   4. Score the predictions and settle the slips for anything that finished (postmatch.ts),
 //      right here: the public record must not depend on GitHub being up. Runs whenever a
 //      match closed, and once an hour regardless to catch results that arrived another way.
+//   0b. Daily self-heal (daily.ts): past 08:00 UTC with no model run today means GitHub's
+//      cron skipped the daily pipeline, so dispatch pipeline.yml (needs the vault token).
 //   5. If anything closed AND a GITHUB_DISPATCH_TOKEN secret exists, dispatch the `live`
 //      workflow for what still lives in Python (Telegram receipts, result pushes). Its own
 //      scoring and settlement steps are then no-ops: both are idempotent.
@@ -19,6 +21,7 @@
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected automatically. No dashboard
 // secrets to configure — everything ships via SQL.
 
+import { HEAL_STATE_KEY, nextHealState, shouldHealDaily, utcDay, type HealState } from './daily.ts'
 import { runPostMatch, type Db } from './postmatch.ts'
 
 const FULL_TIME = 90.0
@@ -309,6 +312,49 @@ async function kickoffAlerts(base: string, key: string, now: Date, log: string[]
   }
 }
 
+// Dispatch the full pipeline when the daily run never happened. See daily.ts for the rule.
+async function healDaily(base: string, key: string, now: Date, log: string[]): Promise<void> {
+  if (now.getUTCHours() < 8) return // cheap exit before any query
+  const ran = await select<{ id: number }>(
+    base,
+    key,
+    `model_runs?select=id&run_at=gte.${utcDay(now)}T00:00:00Z&limit=1`
+  )
+  const stored = await select<{ value: HealState }>(
+    base,
+    key,
+    `ops_state?select=value&key=eq.${HEAL_STATE_KEY}`
+  )
+  const state = stored[0]?.value ?? null
+  if (!shouldHealDaily(now, ran.length > 0, state)) return
+  const gh = await config(base, key, 'github_dispatch_token')
+  if (!gh) {
+    log.push('daily run missing, but no github_dispatch_token to dispatch it')
+    return
+  }
+  const res = await fetch(
+    `https://api.github.com/repos/${GITHUB_REPO}/actions/workflows/pipeline.yml/dispatches`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${gh}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ref: 'main' }),
+    }
+  )
+  if (res.status !== 204) {
+    log.push(`daily heal: dispatch failed ${res.status}`) // not recorded, so the next tick retries
+    return
+  }
+  const next = nextHealState(now, state)
+  await upsert(base, key, 'ops_state', 'key', [
+    { key: HEAL_STATE_KEY, value: next, updated_at: now.toISOString() },
+  ])
+  log.push(`daily run missing: dispatched pipeline.yml (attempt ${next.count} today)`)
+}
+
 Deno.serve(async (req: Request) => {
   const base = Deno.env.get('SUPABASE_URL')!
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -361,6 +407,13 @@ async function tick(base: string, key: string, fdKey: string, _req: Request): Pr
     await kickoffAlerts(base, key, now, log)
   } catch (e) {
     log.push(`kickoff alerts failed: ${e}`)
+  }
+
+  // 0b. Daily self-heal (every tick, before any early return). Best-effort like the alerts.
+  try {
+    await healDaily(base, key, now, log)
+  } catch (e) {
+    log.push(`daily heal failed: ${e}`)
   }
 
   // 1. Sweep: finalize live_state rows whose match already FINISHED in `matches`.

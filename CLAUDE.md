@@ -119,6 +119,10 @@ football-data.org, Understat xG, odds-api.io
   `pg_cron` → `supabase/functions/live-tick` (migration 0030; config in Vault via
   `get_config`, migration 0031). It updates `live_state`/`live_probs`, closes finished matches,
   and dispatches `live.yml` only when something finished (scoring, slip settlement, receipts).
+  It also carries the daily self-heal (`daily.ts`): past 08:00 UTC with no `model_runs` row today,
+  it dispatches `pipeline.yml`, at most hourly and four times a day. Deploy the function with
+  `npx supabase functions deploy live-tick --project-ref cakudffxumjeqfefhtme --no-verify-jwt`
+  (it authenticates by `x-tick-secret`, not a JWT).
 - **`weekly.yml`** — Monday email digest + `pg_dump` backup artifact.
 - The in-play maths exists twice: `model/src/pitchodds/inplay.py` and a TypeScript port inside
   the Edge Function. **Change one, change the other.**
