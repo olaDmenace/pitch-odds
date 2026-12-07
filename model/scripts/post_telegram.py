@@ -21,6 +21,7 @@ import httpx
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client
+from pitchodds.eval.scoring import lean_1x2
 from pitchodds.slips import lands_text
 
 logger = logging.getLogger("pitchodds.telegram")
@@ -201,12 +202,19 @@ def _results_message(results: list[dict]) -> str:
     for r in results:
         s = r["s"]
         probs = {"home": s["p_home"], "draw": s["p_draw"], "away": s["p_away"]}
-        call = max(probs, key=probs.get)  # type: ignore[arg-type]
-        call_label = {"home": r["home"], "draw": "Draw", "away": r["away"]}[call]
+        # The call that was shown and scored, not the bare top side: with no clear favourite it
+        # was "too close to call", which counts as landed on a draw. Naming the top side made a
+        # 0-0 read as a correct call that the away team would win.
+        call, kind = lean_1x2(s["p_home"], s["p_draw"], s["p_away"])
+        if kind == "tight":
+            said = "too close to call"
+        else:
+            call_label = {"home": r["home"], "draw": "Draw", "away": r["away"]}[call]
+            said = f"{call_label} {round(probs[call] * 100)}%"
         mark = "✅" if s["hit_1x2"] else "❌"
         lines.append(
             f"{mark} <b>{r['home']} {s['home_goals']}-{s['away_goals']} {r['away']}</b>\n"
-            f"   model said {call_label} {round(probs[call] * 100)}% "
+            f"   model said {said} "
             f'· <a href="{SITE}/match/{r["id"]}">the full read</a>'
         )
     lines.append(

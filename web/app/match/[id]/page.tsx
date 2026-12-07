@@ -525,7 +525,11 @@ function FullTimeVerdict({
   topScore: { home: number; away: number; prob: number } | null
 }) {
   const actual1x2 = hg > ag ? 'home' : hg < ag ? 'away' : 'draw'
-  const called1x2 = lean1x2(pHome, pDraw, pAway).side
+  // Same call the record scores (eval/scoring.py): no clear favourite is "too close to call",
+  // which lands on a draw. Naming the bare top side here disagreed with the public record.
+  const lean = lean1x2(pHome, pDraw, pAway)
+  const called1x2 = lean.side
+  const tight = lean.kind === 'tight'
   const label = (o: 'home' | 'draw' | 'away') =>
     o === 'home' ? `${home} win` : o === 'away' ? `${away} win` : 'Draw'
   const probOf = { home: pHome, draw: pDraw, away: pAway }
@@ -534,9 +538,9 @@ function FullTimeVerdict({
   const rows = [
     {
       market: 'Match result',
-      call: `${label(called1x2)} (${pct(probOf[called1x2])})`,
+      call: tight ? 'Too close to call' : `${label(called1x2)} (${pct(probOf[called1x2])})`,
       result: label(actual1x2),
-      hit: called1x2 === actual1x2,
+      hit: tight ? actual1x2 === 'draw' : called1x2 === actual1x2,
       gave: probOf[actual1x2],
     },
     {

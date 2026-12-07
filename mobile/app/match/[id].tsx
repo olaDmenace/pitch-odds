@@ -21,7 +21,7 @@ import {
   TickBar,
 } from '../../components/ui'
 import { getMatch, type Fixture, type MatchDetail } from '../../lib/api'
-import { pickOf, type Pick } from '../../lib/lean'
+import { lean1x2, pickOf, type Pick } from '../../lib/lean'
 import { followedTeams, toggleFollow } from '../../lib/push'
 import { getMatchOdds, getTopScores, isProUser, marketView, type BookOdds, type Scoreline } from '../../lib/pro'
 import { iapAvailable } from '../../lib/iap'
@@ -492,7 +492,9 @@ function FullTimeVerdict({ m, score }: { m: MatchDetail; score: { home: number; 
   const ag = score.away
   const pctf = (x: number) => `${Math.round(x * 100)}%`
   const actual = hg > ag ? 'home' : hg < ag ? 'away' : 'draw'
-  const called = p.home >= p.draw && p.home >= p.away ? 'home' : p.away >= p.draw ? 'away' : 'draw'
+  // Same call the record scores: no clear favourite is "too close to call", which lands on a draw.
+  const lean = lean1x2(p.home, p.draw, p.away)
+  const called = lean.side
   const label = (o: 'home' | 'draw' | 'away') =>
     o === 'home' ? `${m.home} win` : o === 'away' ? `${m.away} win` : 'Draw'
   const probOf = { home: p.home, draw: p.draw, away: p.away }
@@ -504,9 +506,9 @@ function FullTimeVerdict({ m, score }: { m: MatchDetail; score: { home: number; 
   const rows = [
     {
       k: 'Match result',
-      call: `${label(called)} (${pctf(probOf[called])})`,
+      call: lean.tight ? 'Too close to call' : `${label(called)} (${pctf(probOf[called])})`,
       res: label(actual),
-      hit: called === actual,
+      hit: lean.tight ? actual === 'draw' : called === actual,
     },
     {
       k: 'Over/Under 2.5',

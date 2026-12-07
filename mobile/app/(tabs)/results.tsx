@@ -16,6 +16,7 @@ import {
   ScreenHeader,
   toneOf,
 } from '../../components/ui'
+import { lean1x2 } from '../../lib/lean'
 import { dur, seq } from '../../lib/motion'
 import { supabase } from '../../lib/supabaseMobile'
 import { size, space, themed, tick, type as typo, useTheme } from '../../lib/theme'
@@ -204,8 +205,11 @@ function Call({ label, ok }: { label: string; ok: boolean }) {
 
 function ResultCard({ r }: { r: Row }) {
   const s = useStyles()
-  const picked =
-    r.p_home >= r.p_draw && r.p_home >= r.p_away ? r.home : r.p_away >= r.p_draw ? r.away : 'Draw'
+  // The call that was shown and scored: with no clear favourite it was "too close to call",
+  // which the record counts as landed when the match is drawn. Naming the bare top side here
+  // made a 0-0 read as a correct call that the away team would win.
+  const lean = lean1x2(r.p_home, r.p_draw, r.p_away)
+  const picked = lean.side === 'home' ? r.home : lean.side === 'away' ? r.away : 'Draw'
   const total = r.home_goals + r.away_goals
   const overCalled = r.p_over_25 >= 0.5
   const overHit = overCalled ? total >= 3 : total < 3
@@ -232,12 +236,17 @@ function ResultCard({ r }: { r: Row }) {
         <Numeral value={`${r.home_goals}–${r.away_goals}`} size="display" label={`${r.home} ${r.home_goals}, ${r.away} ${r.away_goals}`} />
       </View>
       <Text style={s.pick} numberOfLines={1}>
-        PitchOdds called {picked} ({Math.round(Math.max(r.p_home, r.p_draw, r.p_away) * 100)}%)
+        {lean.tight
+          ? 'PitchOdds called it too close to call'
+          : `PitchOdds called ${picked} (${Math.round(lean.p * 100)}%)`}
       </Text>
       {/* One verdict chip per market — a wrong 1X2 call must not read as "missed everything"
           when the goals calls landed (real tester feedback). */}
       <View style={s.callsRow}>
-        <Call label={picked === 'Draw' ? 'Draw' : `${picked} win`} ok={r.hit_1x2} />
+        <Call
+          label={lean.tight ? 'Too close to call' : picked === 'Draw' ? 'Draw' : `${picked} win`}
+          ok={r.hit_1x2}
+        />
         <Call label={overCalled ? 'Over 2.5' : 'Under 2.5'} ok={overHit} />
         <Call label={bttsCalled ? 'BTTS yes' : 'BTTS no'} ok={bttsHit} />
       </View>
