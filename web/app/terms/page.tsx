@@ -83,7 +83,9 @@ export default function TermsPage() {
         <Section title="4. The honest-record promise">
           <p>
             Every prediction and every Daily Slip we publish is scored publicly after the
-            matches finish, wins and losses alike. We never claim guaranteed outcomes, and any
+            matches finish, wins and losses alike. If a match on a slip is postponed, cancelled
+            or otherwise not played, that leg is void: it stays on the slip, marked as void, and
+            the slip settles on the matches that were played, at their combined odds. We never claim guaranteed outcomes, and any
             member content presented as “sure” would violate our own rules - if you
             ever see language like that from us, something has gone wrong and we want to know.
           </p>

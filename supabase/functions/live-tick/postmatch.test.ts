@@ -4,7 +4,15 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { legResult, resettlePatch, scorePrediction, standingPrediction, type Pred } from './postmatch.ts'
+import {
+  legIsVoid,
+  legResult,
+  resettlePatch,
+  scorePrediction,
+  standingPrediction,
+  voidIds,
+  type Pred,
+} from './postmatch.ts'
 
 const fixture = JSON.parse(
   readFileSync(new URL('../../../model/tests/fixtures/postmatch_parity.json', import.meta.url), 'utf8')
@@ -28,8 +36,42 @@ test('slip settlement matches the Python fixture', () => {
     const results = new Map<number, [number, number]>(
       Object.entries(c.results).map(([id, s]) => [Number(id), s as [number, number]])
     )
-    assert.deepEqual(resettlePatch(c.slip, results), c.expected, `slip ${c.slip.id}`)
+    const voided = new Set<number>(c.void ?? [])
+    assert.deepEqual(resettlePatch(c.slip, results, voided), c.expected, `slip ${c.slip.id}`)
   }
+})
+
+test('voiding matches the Python fixture', () => {
+  assert.ok(fixture.voiding.length > 20)
+  for (const c of fixture.voiding) {
+    assert.equal(legIsVoid(c.leg, c.match ?? undefined, new Date(c.now)), c.expected, JSON.stringify(c))
+  }
+})
+
+// The ticket that led here (2026-12-06): three legs won, the fourth match was postponed. The
+// leg is void and the slip is a win at the odds of the three that were played.
+test('a postponed last leg voids and the slip wins at reduced odds', () => {
+  const leg = (match_id: number, book_odds: number, result: string) => ({
+    match_id,
+    market: 'btts',
+    pick: 'yes',
+    model_p: 0.6,
+    book_odds,
+    utc_date: '2026-12-06T15:45:00+00:00',
+    result,
+  })
+  const slip = {
+    id: 1,
+    status: 'pending',
+    legs: [leg(1, 1.51, 'won'), leg(2, 1.42, 'won'), leg(3, 1.54, 'won'), leg(4, 1.54, 'pending')],
+  }
+  const matches = new Map([[4, { status: 'POSTPONED', utc_date: '2026-12-06T00:00:00+00:00' }]])
+  const voided = voidIds(slip.legs, matches, new Date('2026-12-07T08:00:00Z'))
+  const patch = resettlePatch(slip, new Map(), voided)
+  assert.equal(patch?.status, 'won')
+  assert.equal(patch?.legs_won, 3)
+  assert.equal(patch?.combined_odds, 3.3)
+  assert.equal(patch?.legs[3].result, 'void')
 })
 
 // The bug report that led here: a 3-2 game is a winning "both teams to score" leg and a

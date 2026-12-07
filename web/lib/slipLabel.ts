@@ -8,7 +8,8 @@ export type SlipLeg = {
   pick: 'home' | 'draw' | 'away' | 'over' | 'under' | 'yes' | 'no'
   model_p: number
   book_odds: number
-  result: 'pending' | 'won' | 'lost'
+  // 'void': the match was not played, so the leg dropped out and the slip settled on the rest.
+  result: 'pending' | 'won' | 'lost' | 'void'
 }
 
 export type MatchLabel = { home: string; away: string }

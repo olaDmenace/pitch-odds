@@ -377,6 +377,9 @@ Deno.serve(async (req: Request) => {
   }
 })
 
+// Statuses that mean a match is not being played as scheduled.
+const OFF_STATUSES = new Set(['POSTPONED', 'CANCELLED', 'SUSPENDED', 'AWARDED'])
+
 async function tick(base: string, key: string, fdKey: string, _req: Request): Promise<Response> {
   const now = new Date()
   const iso = (d: Date) => d.toISOString()
@@ -499,6 +502,10 @@ async function tick(base: string, key: string, fdKey: string, _req: Request): Pr
   const states = []
   const probs = []
   const closed = []
+  // Matches the feed now reports as not being played. `matches.status` has to say so, because
+  // slip settlement voids their legs from it (postmatch.ts legIsVoid).
+  const was = new Map(watch.map((w) => [w.id, w.status]))
+  const calledOff: { id: number; status: string }[] = []
   for (const m of live) {
     const [hg, ag] = currentScore(m)
     const elapsed = (now.getTime() - new Date(m.utcDate).getTime()) / 60_000
@@ -512,6 +519,9 @@ async function tick(base: string, key: string, fdKey: string, _req: Request): Pr
       away_goals: ag,
       updated_at: iso(now),
     })
+    if (OFF_STATUSES.has(m.status) && was.get(m.id) !== m.status) {
+      calledOff.push({ id: m.id, status: m.status })
+    }
     if (m.status === 'FINISHED') {
       const [finalHome, finalAway] = ninetyMinuteScore(m.score)
       closed.push({
@@ -537,6 +547,12 @@ async function tick(base: string, key: string, fdKey: string, _req: Request): Pr
 
   await upsert(base, key, 'live_state', 'match_id', states)
   await upsert(base, key, 'live_probs', 'match_id', probs)
+  for (const c of calledOff) {
+    await db.patch(`matches?id=eq.${c.id}`, { status: c.status })
+  }
+  if (calledOff.length > 0) {
+    log.push(`called off: ${calledOff.map((c) => `${c.id} ${c.status}`).join(', ')}`)
+  }
   if (closed.length > 0) {
     // UPDATE, not upsert: a partial upsert trips the NOT NULL columns on the insert path
     // (23502 on season_year — the crash that silently 500'd every tick of 2026-07-26's
@@ -580,7 +596,8 @@ async function tick(base: string, key: string, fdKey: string, _req: Request): Pr
       log.push('no GITHUB_DISPATCH_TOKEN — Telegram receipts wait for the 2-hourly refresh')
     }
   } else {
-    await postMatch(false)
+    // A match called off this tick voids its slip legs now, not at the top of the hour.
+    await postMatch(calledOff.length > 0)
   }
 
   return Response.json({

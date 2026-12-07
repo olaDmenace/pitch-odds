@@ -13,13 +13,14 @@ from __future__ import annotations
 import itertools
 import json
 import random
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from pitchodds.eval.scoring import score_prediction
-from pitchodds.slips import resettle_patch
+from pitchodds.slips import leg_is_void, resettle_patch
 
 FIXTURE = Path(__file__).parent / "fixtures" / "postmatch_parity.json"
 _PICKS = {"1x2": ("home", "draw", "away"), "ou25": ("over", "under"), "btts": ("yes", "no")}
@@ -82,7 +83,63 @@ def _cases() -> dict[str, Any]:
                     "expected": resettle_patch(slip, results),
                 }
             )
-    return {"scoring": scoring, "slips": slips}
+    # Void legs (2026-12-07): a match that is not played drops out of its slip. Appended after
+    # the cases above so those keep their random draws.
+    for n, status in enumerate(("pending", "lost")):
+        for k in range(10):
+            legs = [dict(leg) for leg in rng.sample(legs_all, rng.randint(1, 5))]
+            for leg in legs:
+                prior = rng.choice((None, "pending", "won", "void"))
+                if prior is not None:
+                    leg["result"] = prior
+            if status == "lost":
+                legs[0]["result"] = "lost"
+            results = {leg["match_id"]: rng.choice(_SCORES) for leg in legs if rng.random() < 0.6}
+            void = sorted(leg["match_id"] for leg in legs if rng.random() < 0.4)
+            slip = {"id": 100 + n * 10 + k, "status": status, "legs": legs}
+            slips.append(
+                {
+                    "slip": slip,
+                    "results": {str(mid): list(sc) for mid, sc in results.items()},
+                    "void": void,
+                    "expected": resettle_patch(slip, results, void),
+                }
+            )
+
+    voiding = []
+    kickoff = "2026-12-06T15:45:00+00:00"
+    for match_status in (
+        "TIMED",
+        "SCHEDULED",
+        "IN_PLAY",
+        "FINISHED",
+        "SUSPENDED",
+        "POSTPONED",
+        "CANCELLED",
+        "AWARDED",
+    ):
+        for match_date in (kickoff, "2026-12-06T00:00:00+00:00", "2026-12-07T15:45:00+00:00"):
+            for moved in (match_date, "2026-12-07T15:45:01+00:00", "2026-12-20T15:45:00Z"):
+                for now in ("2026-12-07T15:44:59+00:00", "2026-12-07T15:45:00+00:00"):
+                    for leg in ({"match_id": 1, "utc_date": kickoff}, {"match_id": 1}):
+                        match = {"status": match_status, "utc_date": moved}
+                        voiding.append(
+                            {
+                                "leg": leg,
+                                "match": match,
+                                "now": now,
+                                "expected": leg_is_void(leg, match, datetime.fromisoformat(now)),
+                            }
+                        )
+    voiding.append(
+        {
+            "leg": {"match_id": 1, "utc_date": kickoff},
+            "match": None,
+            "now": kickoff,
+            "expected": leg_is_void({"match_id": 1, "utc_date": kickoff}, None, datetime.now(UTC)),
+        }
+    )
+    return {"scoring": scoring, "slips": slips, "voiding": voiding}
 
 
 def _load() -> dict[str, Any]:
@@ -106,7 +163,15 @@ def test_scoring_matches_fixture() -> None:
 def test_settlement_matches_fixture() -> None:
     for c in _load()["slips"]:
         results = {int(mid): (sc[0], sc[1]) for mid, sc in c["results"].items()}
-        assert resettle_patch(c["slip"], results) == c["expected"]
+        assert resettle_patch(c["slip"], results, c.get("void", [])) == c["expected"]
+
+
+def test_voiding_matches_fixture() -> None:
+    cases = _load()["voiding"]
+    assert {c["expected"] for c in cases} == {True, False}
+    for c in cases:
+        now = datetime.fromisoformat(c["now"])
+        assert leg_is_void(c["leg"], c["match"], now) is c["expected"], c
 
 
 if __name__ == "__main__":

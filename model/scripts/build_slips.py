@@ -7,7 +7,8 @@ build  — once per day (daily pipeline): assemble 3x/5x slips (up to two per ti
          the whole slip landing. A slip already built for today is never rebuilt — the published
          slip is immutable (odds move; the record must reflect what was actually published).
 settle — hourly (refresh job): resolve pending slips against finished results. One lost leg
-         loses the slip. Wins AND losses land in the public record.
+         loses the slip. A leg whose match was not played is void and the slip settles on the
+         rest at reduced odds. Wins AND losses land in the public record.
 
 Requires bookmaker odds in the odds table (capture_odds.py) — no odds, no slips, and that's
 logged rather than faked.
@@ -36,6 +37,7 @@ from pitchodds.slips import (
     leg_candidates,
     resettle_patch,
     slip_key,
+    void_ids,
 )
 
 logger = logging.getLogger("pitchodds.slips")
@@ -250,33 +252,36 @@ def _settle(db: Client) -> None:
         logger.info("No pending slips.")
         return
     match_ids = sorted({leg["match_id"] for s in pending for leg in s["legs"]})
-    finished = (
+    rows = (
         db.table("matches")
-        .select("id, home_goals, away_goals")
+        .select("id, status, utc_date, home_goals, away_goals")
         .in_("id", match_ids)
-        .eq("status", "FINISHED")
         .execute()
         .data
     )
+    matches = {m["id"]: m for m in rows}
     results = {
         m["id"]: (m["home_goals"], m["away_goals"])
-        for m in finished
-        if m["home_goals"] is not None and m["away_goals"] is not None
+        for m in rows
+        if m["status"] == "FINISHED" and m["home_goals"] is not None and m["away_goals"] is not None
     }
+    now = datetime.now(UTC)
     for s in pending:
-        patch = resettle_patch(s, results)
+        # A leg whose match was not played is void and the slip settles on the rest.
+        patch = resettle_patch(s, results, void_ids(s["legs"], matches, now))
         if patch is None:
             continue
         if "status" in patch:
             patch["settled_at"] = datetime.now(UTC).isoformat()
             logger.info(
-                "Slip %s (%sx, %s) settled: %s — %d/%d legs won.",
+                "Slip %s (%sx, %s) settled: %s — %d/%d legs won, %d void.",
                 s["id"],
                 s["target_odds"],
                 s["slip_date"],
                 patch["status"].upper(),
                 patch["legs_won"],
                 len(patch["legs"]),
+                sum(leg["result"] == "void" for leg in patch["legs"]),
             )
         else:
             logger.info(

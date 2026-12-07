@@ -3351,6 +3351,4536 @@
     ],
     "legs_won": 2
    }
+  },
+  {
+   "slip": {
+    "id": 100,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     }
+    ]
+   },
+   "results": {
+    "105": [
+     1,
+     1
+    ]
+   },
+   "void": [
+    105
+   ],
+   "expected": {
+    "legs": [
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     }
+    ],
+    "legs_won": 0,
+    "status": "void",
+    "combined_odds": 1.0,
+    "model_prob": 1.0
+   }
+  },
+  {
+   "slip": {
+    "id": 101,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     }
+    ]
+   },
+   "results": {
+    "104": [
+     2,
+     0
+    ]
+   },
+   "void": [],
+   "expected": {
+    "legs": [
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ],
+    "legs_won": 1,
+    "status": "won"
+   }
+  },
+  {
+   "slip": {
+    "id": 102,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     }
+    ]
+   },
+   "results": {
+    "101": [
+     2,
+     2
+    ],
+    "102": [
+     1,
+     0
+    ],
+    "104": [
+     1,
+     0
+    ]
+   },
+   "void": [],
+   "expected": {
+    "legs": [
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ],
+    "legs_won": 2,
+    "status": "lost"
+   }
+  },
+  {
+   "slip": {
+    "id": 103,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     }
+    ]
+   },
+   "results": {},
+   "void": [],
+   "expected": {
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ],
+    "legs_won": 0
+   }
+  },
+  {
+   "slip": {
+    "id": 104,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ]
+   },
+   "results": {
+    "106": [
+     1,
+     0
+    ],
+    "101": [
+     3,
+     0
+    ]
+   },
+   "void": [
+    106
+   ],
+   "expected": {
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 1,
+    "status": "lost",
+    "combined_odds": 2.25,
+    "model_prob": 0.36
+   }
+  },
+  {
+   "slip": {
+    "id": 105,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     }
+    ]
+   },
+   "results": {
+    "103": [
+     1,
+     1
+    ],
+    "100": [
+     1,
+     1
+    ],
+    "101": [
+     2,
+     2
+    ],
+    "106": [
+     0,
+     1
+    ]
+   },
+   "void": [
+    100,
+    104,
+    106
+   ],
+   "expected": {
+    "legs": [
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     }
+    ],
+    "legs_won": 0,
+    "status": "lost",
+    "combined_odds": 1.5,
+    "model_prob": 0.6
+   }
+  },
+  {
+   "slip": {
+    "id": 106,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ]
+   },
+   "results": {
+    "103": [
+     3,
+     0
+    ]
+   },
+   "void": [
+    102,
+    103
+   ],
+   "expected": {
+    "legs": [
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     }
+    ],
+    "legs_won": 0,
+    "status": "void",
+    "combined_odds": 1.0,
+    "model_prob": 1.0
+   }
+  },
+  {
+   "slip": {
+    "id": 107,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     }
+    ]
+   },
+   "results": {
+    "100": [
+     0,
+     4
+    ]
+   },
+   "void": [],
+   "expected": {
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ],
+    "legs_won": 0,
+    "status": "lost"
+   }
+  },
+  {
+   "slip": {
+    "id": 108,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ]
+   },
+   "results": {
+    "100": [
+     1,
+     0
+    ],
+    "106": [
+     3,
+     2
+    ],
+    "103": [
+     1,
+     2
+    ],
+    "102": [
+     2,
+     2
+    ],
+    "105": [
+     3,
+     0
+    ]
+   },
+   "void": [
+    100,
+    102
+   ],
+   "expected": {
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 1,
+    "status": "lost",
+    "combined_odds": 3.38,
+    "model_prob": 0.216
+   }
+  },
+  {
+   "slip": {
+    "id": 109,
+    "status": "pending",
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     }
+    ]
+   },
+   "results": {
+    "106": [
+     0,
+     1
+    ]
+   },
+   "void": [],
+   "expected": {
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ],
+    "legs_won": 1,
+    "status": "won"
+   }
+  },
+  {
+   "slip": {
+    "id": 110,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ]
+   },
+   "results": {},
+   "void": [],
+   "expected": null
+  },
+  {
+   "slip": {
+    "id": 111,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ]
+   },
+   "results": {},
+   "void": [],
+   "expected": null
+  },
+  {
+   "slip": {
+    "id": 112,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     }
+    ]
+   },
+   "results": {
+    "101": [
+     0,
+     4
+    ],
+    "104": [
+     2,
+     0
+    ],
+    "105": [
+     2,
+     1
+    ]
+   },
+   "void": [
+    101,
+    104
+   ],
+   "expected": {
+    "legs": [
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ],
+    "legs_won": 1
+   }
+  },
+  {
+   "slip": {
+    "id": 113,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ]
+   },
+   "results": {
+    "104": [
+     3,
+     0
+    ],
+    "100": [
+     1,
+     0
+    ]
+   },
+   "void": [],
+   "expected": {
+    "legs": [
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 104,
+      "market": "ou25",
+      "pick": "under",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ],
+    "legs_won": 1
+   }
+  },
+  {
+   "slip": {
+    "id": 114,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ]
+   },
+   "results": {
+    "100": [
+     2,
+     1
+    ],
+    "101": [
+     1,
+     2
+    ]
+   },
+   "void": [],
+   "expected": {
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 103,
+      "market": "ou25",
+      "pick": "over",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 1
+   }
+  },
+  {
+   "slip": {
+    "id": 115,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ]
+   },
+   "results": {
+    "101": [
+     3,
+     0
+    ]
+   },
+   "void": [],
+   "expected": null
+  },
+  {
+   "slip": {
+    "id": 116,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     }
+    ]
+   },
+   "results": {
+    "100": [
+     2,
+     1
+    ],
+    "101": [
+     0,
+     4
+    ]
+   },
+   "void": [],
+   "expected": {
+    "legs": [
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ],
+    "legs_won": 1
+   }
+  },
+  {
+   "slip": {
+    "id": 117,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     }
+    ]
+   },
+   "results": {
+    "102": [
+     0,
+     0
+    ]
+   },
+   "void": [
+    102
+   ],
+   "expected": {
+    "legs": [
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     }
+    ],
+    "legs_won": 0
+   }
+  },
+  {
+   "slip": {
+    "id": 118,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 106,
+      "market": "btts",
+      "pick": "no",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     }
+    ]
+   },
+   "results": {
+    "105": [
+     0,
+     4
+    ],
+    "106": [
+     2,
+     0
+    ]
+   },
+   "void": [],
+   "expected": null
+  },
+  {
+   "slip": {
+    "id": 119,
+    "status": "lost",
+    "legs": [
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "pending"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "won"
+     }
+    ]
+   },
+   "results": {
+    "101": [
+     3,
+     2
+    ],
+    "100": [
+     0,
+     4
+    ],
+    "105": [
+     3,
+     0
+    ]
+   },
+   "void": [
+    102,
+    105
+   ],
+   "expected": {
+    "legs": [
+     {
+      "match_id": 101,
+      "market": "1x2",
+      "pick": "draw",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 100,
+      "market": "1x2",
+      "pick": "home",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "lost"
+     },
+     {
+      "match_id": 102,
+      "market": "1x2",
+      "pick": "away",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     },
+     {
+      "match_id": 105,
+      "market": "btts",
+      "pick": "yes",
+      "model_p": 0.6,
+      "book_odds": 1.5,
+      "result": "void"
+     }
+    ],
+    "legs_won": 0
+   }
+  }
+ ],
+ "voiding": [
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "TIMED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SCHEDULED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "IN_PLAY",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "FINISHED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "SUSPENDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": false
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "POSTPONED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "CANCELLED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-06T00:00:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-07T15:45:00+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-07T15:45:01+00:00"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:44:59+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1
+   },
+   "match": {
+    "status": "AWARDED",
+    "utc_date": "2026-12-20T15:45:00Z"
+   },
+   "now": "2026-12-07T15:45:00+00:00",
+   "expected": true
+  },
+  {
+   "leg": {
+    "match_id": 1,
+    "utc_date": "2026-12-06T15:45:00+00:00"
+   },
+   "match": null,
+   "now": "2026-12-06T15:45:00+00:00",
+   "expected": false
   }
  ]
 }

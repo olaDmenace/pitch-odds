@@ -71,7 +71,8 @@ export default function Slips() {
                   combined odds. How often a slip lands is decided by its odds, not by how clever
                   we are: short slips win often and pay little, long ones the other way round. We
                   show the trade and you pick. Members see them before kickoff; every slip settles
-                  publicly below. Never betting advice.
+                  publicly below. If a match is postponed or called off, that leg is void and
+                  the slip settles on the rest. Never betting advice.
                 </>
               }
             />
@@ -233,7 +234,11 @@ function SlipCard({ slip, labels, hero = false }: { slip: Slip; labels: Map<numb
       ? ({ text: 'WON', tone: 'hit' } as const)
       : slip.status === 'lost'
         ? ({ text: 'LOST', tone: 'miss' } as const)
-        : ({ text: 'OPEN', tone: hero ? 'onFill' : 'pending' } as const)
+        : slip.status === 'void'
+          ? ({ text: 'VOID', tone: 'pending' } as const)
+          : ({ text: 'OPEN', tone: hero ? 'onFill' : 'pending' } as const)
+  // A leg whose match was not played is void: the slip settles on the legs that were played.
+  const voidLegs = slip.legs.filter((l) => l.result === 'void').length
   return (
     <Block tone={hero ? 'hero' : 'card'} r={hero ? 'lg' : 'md'}>
       <View style={s.cardHead}>
@@ -260,7 +265,7 @@ function SlipCard({ slip, labels, hero = false }: { slip: Slip; labels: Map<numb
       <View>
         {slip.legs.map((leg, i) => {
           const lb = labels.get(leg.match_id)
-          const mark = leg.result === 'won' ? '✓' : leg.result === 'lost' ? '✗' : '·'
+          const mark = leg.result === 'won' ? '✓' : leg.result === 'lost' ? '✗' : leg.result === 'void' ? '–' : '·'
           const markColor = hero ? c.fg : leg.result === 'won' ? T.hit : leg.result === 'lost' ? T.miss : T.mut
           return (
             <Pressable
@@ -271,7 +276,11 @@ function SlipCard({ slip, labels, hero = false }: { slip: Slip; labels: Map<numb
               <Text style={[s.legText, { color: c.fg }]} numberOfLines={1}>
                 <Text style={[s.mark, { color: markColor }]}>{mark} </Text>
                 {lb ? `${lb.home} v ${lb.away}` : `Match #${leg.match_id}`}
-                <Text style={{ color: c.mut }}> — {legLabel(leg, lb)}</Text>
+                <Text style={{ color: c.mut }}>
+                  {' '}
+                  — {legLabel(leg, lb)}
+                  {leg.result === 'void' ? ' (void)' : ''}
+                </Text>
               </Text>
               <Text style={[s.legOdds, { color: c.mut }]}>
                 @{leg.book_odds.toFixed(2)} · {Math.round(leg.model_p * 100)}%
@@ -281,6 +290,13 @@ function SlipCard({ slip, labels, hero = false }: { slip: Slip; labels: Map<numb
         })}
       </View>
       <Hairline color={c.bd} />
+      {voidLegs > 0 && (
+        <Text style={[s.fine, { color: c.mut }]}>
+          {voidLegs === 1 ? 'One match was' : `${voidLegs} matches were`} not played, so{' '}
+          {voidLegs === 1 ? 'that leg is' : 'those legs are'} void and the slip settles on the
+          rest, at their odds.
+        </Text>
+      )}
       <Text style={[s.fine, { color: c.mut }]}>
         Model probability this slip lands: {Math.round(slip.model_prob * 100)}% · that it
         doesn&apos;t: {Math.round((1 - slip.model_prob) * 100)}% · a slip like this{' '}

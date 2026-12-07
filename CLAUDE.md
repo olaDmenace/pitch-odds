@@ -132,6 +132,11 @@ football-data.org, Understat xG, odds-api.io
   contract; `tests/test_postmatch_parity.py` and `postmatch.test.ts` (run with `node --test`)
   both check against it. A new slip market needs a branch in both, and in every leg label
   (`web/lib/slipLabel.ts`, `mobile/lib/slips.ts`, `post_telegram.py`).
+- **Void legs** (owner, 2026-12-07; `docs/ROADMAP.md` §1.3f): a leg whose match is not played
+  (postponed, cancelled, awarded, moved by more than 24 h, or suspended for 24 h) is `void`,
+  and the slip settles on the legs that were played, with `combined_odds` and `model_prob`
+  restated over them. A slip with no leg played is `void`. Anything that counts slips or
+  legs must treat `void` as neither a win nor a loss.
 
 ### Model (`model/src/pitchodds/`)
 - One **Dixon–Coles** model per competition (time-decayed Poisson with low-score correction)
@@ -154,7 +159,7 @@ football-data.org, Understat xG, odds-api.io
   explanation forward only if every quotable number is unchanged at display precision. Model
   id defaults to `claude-haiku-4-5`, overridable via `REASONING_MODEL`.
 - Slips (`slips.py`): legs are always the model's most likely outcome, one leg per match, and
-  every slip is settled publicly. Tier constants and their rationale are in the module header.
+  every slip is settled publicly (a leg whose match is not played is void, see Scheduling). Tier constants and their rationale are in the module header.
 
 ### Web (`web/`)
 - Public pages are Server Components, statically rendered with ISR (`export const revalidate`,

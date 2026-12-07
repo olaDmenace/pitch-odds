@@ -172,7 +172,8 @@ export default async function SlipsPage() {
         ones win often and pay little, the long ones the other way round. We show you the
         trade and let you pick. Members see them{' '}
         <b className="text-ink">before kickoff</b>; everyone sees how they ended, wins and
-        losses alike, below. Statistics and information -{' '}
+        losses alike, below. If a match is postponed or called off, that leg is void and the
+        slip settles on the rest at their odds. Statistics and information -{' '}
         <b className="text-ink">not betting advice</b>.
       </p>
 
@@ -386,6 +387,7 @@ const LEG_STATUS: Record<SlipLeg['result'], { variant: ChipVariant; text: string
   won: { variant: 'hit', text: 'Hit' },
   lost: { variant: 'miss', text: 'Miss' },
   pending: { variant: 'pending', text: 'Pending' },
+  void: { variant: 'outline', text: 'Void' },
 }
 
 // One slip: title, legs with a result chip each (hit, miss and pending at the same size and
@@ -402,6 +404,8 @@ function SlipCard({
 }) {
   const status = SLIP_STATUS[slip.status] ?? SLIP_STATUS.pending
   const title = `${slipTitle(slip.target_odds)}${slip.variant === 2 ? ' · B' : ''}`
+  // A leg whose match was not played is void: the slip settles on the legs that were played.
+  const voidLegs = slip.legs.filter((l) => l.result === 'void').length
   const mut = hero ? 'text-on-hero/75' : 'text-mut'
   const strong = hero ? 'text-on-hero' : 'text-ink'
   const rule = hero ? 'border-on-hero/20' : 'border-bd'
@@ -459,7 +463,7 @@ function SlipCard({
       <div className="mt-auto pt-4">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <Label>Combined odds</Label>
+            <Label>{voidLegs > 0 ? 'Combined odds, void legs removed' : 'Combined odds'}</Label>
             <Numeral
               value={slip.combined_odds.toFixed(2)}
               unit="x"
@@ -469,6 +473,13 @@ function SlipCard({
           </div>
           <CopySlipButton text={slipCopyText(slip, labels)} tone={hero ? 'hero' : 'default'} />
         </div>
+        {voidLegs > 0 && (
+          <p className={`mt-3 text-[13px] leading-relaxed ${mut}`}>
+            {voidLegs === 1 ? 'One match was' : `${voidLegs} matches were`} not played, so{' '}
+            {voidLegs === 1 ? 'that leg is' : 'those legs are'} void and the slip settles on the
+            rest, at their odds.
+          </p>
+        )}
         <p className={`mt-3 text-[13px] leading-relaxed ${mut}`}>
           Model probability this slip lands: <b className={strong}>{pct(slip.model_prob)}</b> ·
           probability it doesn’t: <b className={strong}>{pct(1 - slip.model_prob)}</b> · a slip

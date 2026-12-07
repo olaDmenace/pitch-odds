@@ -4,7 +4,8 @@
 // finishing. It now runs on the same Supabase clock that closes the matches.
 //
 // THE MATHS EXISTS TWICE - CHANGE ONE, CHANGE THE OTHER:
-//   legResult / settleSlip / resettlePatch  <->  model/src/pitchodds/slips.py
+//   legResult / legIsVoid / voidIds / liveTerms / settleSlip / resettlePatch
+//                                           <->  model/src/pitchodds/slips.py
 //   lean1x2 / scorePrediction               <->  model/src/pitchodds/eval/scoring.py (+ metrics.py)
 // model/tests/fixtures/postmatch_parity.json holds cases both sides must reproduce:
 // model/tests/test_postmatch_parity.py checks Python, postmatch.test.ts checks this file.
@@ -34,44 +35,93 @@ export function legResult(leg: Leg, homeGoals: number, awayGoals: number): 'won'
   return (leg.pick === 'over' ? total >= 3 : total <= 2) ? 'won' : 'lost'
 }
 
-/** Port of slips.settle_slip: one lost leg loses the slip; won only when every leg has won. */
+// A leg whose match is not played is VOID: it drops out and the slip settles on the legs that
+// were played, at the product of their odds. The rule and its reasons are in slips.py above
+// leg_is_void; these are the same constants.
+export const VOID_STATUSES = new Set(['POSTPONED', 'CANCELLED', 'AWARDED'])
+export const VOID_AFTER_HOURS = 24
+export type MatchInfo = { status?: string | null; utc_date?: string | null }
+
+/** Port of slips.leg_is_void. */
+export function legIsVoid(leg: Leg, match: MatchInfo | undefined, now: Date): boolean {
+  if (!match) return false
+  if (match.status && VOID_STATUSES.has(match.status)) return true
+  if (!leg.utc_date) return false
+  const deadline = new Date(String(leg.utc_date)).getTime() + VOID_AFTER_HOURS * 3_600_000
+  if (match.utc_date && new Date(match.utc_date).getTime() > deadline) return true
+  return match.status === 'SUSPENDED' && now.getTime() >= deadline
+}
+
+/** Port of slips.void_ids. */
+export function voidIds(legs: Leg[], matches: Map<number, MatchInfo>, now: Date): Set<number> {
+  return new Set(legs.filter((l) => legIsVoid(l, matches.get(l.match_id), now)).map((l) => l.match_id))
+}
+
+/** Port of slips.live_terms: [combined odds, model probability] over the legs that are not void. */
+export function liveTerms(legs: Leg[]): [number, number] {
+  let odds = 1
+  let prob = 1
+  for (const leg of legs) {
+    if (leg.result === 'void') continue
+    odds *= Number(leg.book_odds)
+    prob *= Number(leg.model_p)
+  }
+  return [Number(odds.toFixed(2)), Number(prob.toFixed(4))]
+}
+
+/**
+ * Port of slips.settle_slip: one lost leg loses the slip; it stays pending until every leg is
+ * resolved; then won if any leg was played (and all played legs won), void if none was.
+ */
 export function settleSlip(
   legs: Leg[],
-  results: Results
-): { status: 'won' | 'lost' | 'pending'; legs: Leg[]; won: number } {
+  results: Results,
+  voided: Set<number> = new Set()
+): { status: 'won' | 'lost' | 'pending' | 'void'; legs: Leg[]; won: number } {
   const settled: Leg[] = []
   let lost = false
   let won = 0
   let pending = 0
   for (const leg of legs) {
+    const prior = leg.result ?? 'pending'
     const res = results.get(leg.match_id)
-    const r = res ? legResult(leg, res[0], res[1]) : (leg.result ?? 'pending')
+    const r = prior === 'void' || voided.has(leg.match_id) ? 'void' : res ? legResult(leg, res[0], res[1]) : prior
     settled.push({ ...leg, result: r })
     if (r === 'pending') pending += 1
     else if (r === 'won') won += 1
-    else lost = true
+    else if (r === 'lost') lost = true
   }
-  const status = lost ? 'lost' : pending === 0 ? 'won' : 'pending'
+  const status = lost ? 'lost' : pending > 0 ? 'pending' : won > 0 ? 'won' : 'void'
   return { status, legs: settled, won }
 }
 
 export type SlipRow = { id: number; status: string; legs: Leg[] }
-export type SlipPatch = { legs: Leg[]; legs_won: number; status?: string }
+export type SlipPatch = {
+  legs: Leg[]
+  legs_won: number
+  status?: string
+  combined_odds?: number
+  model_prob?: number
+}
 
 /**
  * Port of slips.resettle_patch: the update a slip needs, or null when nothing changed. A
  * published verdict is never rewritten - an already-settled slip only gets its leg detail
- * and legs_won backfilled.
+ * and legs_won backfilled. A slip still open when a leg went void also gets its combined odds
+ * and model probability restated over the legs that were played.
  */
-export function resettlePatch(slip: SlipRow, results: Results): SlipPatch | null {
-  const { status, legs, won } = settleSlip(slip.legs, results)
+export function resettlePatch(slip: SlipRow, results: Results, voided: Set<number> = new Set()): SlipPatch | null {
+  const { status, legs, won } = settleSlip(slip.legs, results, voided)
   const was = slip.status ?? 'pending'
   const same =
     legs.length === slip.legs.length &&
     legs.every((l, i) => (slip.legs[i].result ?? null) === (l.result ?? null) && 'result' in slip.legs[i])
   if (same && (status === was || was !== 'pending')) return null
   const patch: SlipPatch = { legs, legs_won: won }
-  if (was === 'pending' && status !== 'pending') patch.status = status
+  if (was === 'pending') {
+    if (status !== 'pending') patch.status = status
+    if (legs.some((l) => l.result === 'void')) [patch.combined_odds, patch.model_prob] = liveTerms(legs)
+  }
   return patch
 }
 
@@ -255,15 +305,20 @@ async function settleSlips(db: Db, now: Date, log: string[]): Promise<void> {
   const slips = [...pending, ...stale]
   if (slips.length === 0) return
   const ids = [...new Set(slips.flatMap((s) => s.legs.map((l) => l.match_id)))]
-  const finished = await db.select<Finished>(
-    `matches?select=id,home_goals,away_goals&id=in.(${ids.join(',')})&status=eq.FINISHED`
+  const rows = await db.select<Finished & { status: string }>(
+    `matches?select=id,status,utc_date,home_goals,away_goals&id=in.(${ids.join(',')})&limit=1000`
   )
   const results: Results = new Map()
-  for (const m of finished) {
-    if (m.home_goals != null && m.away_goals != null) results.set(m.id, [m.home_goals, m.away_goals])
+  const matches = new Map<number, MatchInfo>()
+  for (const m of rows) {
+    matches.set(m.id, m)
+    if (m.status === 'FINISHED' && m.home_goals != null && m.away_goals != null) {
+      results.set(m.id, [m.home_goals, m.away_goals])
+    }
   }
   for (const s of slips) {
-    const patch = resettlePatch(s, results)
+    // A leg whose match was not played is void and the slip settles on the rest.
+    const patch = resettlePatch(s, results, voidIds(s.legs, matches, now))
     if (!patch) continue
     const body: Record<string, unknown> = { ...patch }
     if (patch.status) body.settled_at = now.toISOString()

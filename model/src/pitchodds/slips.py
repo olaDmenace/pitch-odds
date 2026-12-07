@@ -9,12 +9,16 @@ The honest version of the "5 odds daily" ask. Rules baked in, per the honesty co
 - The slip carries the model's probability of the WHOLE slip landing (product of leg
   probabilities; matches are independent), shown alongside the probability of it losing.
 - Every slip is settled publicly, wins and losses alike.
+- A leg whose match is not played is void: the slip settles on the legs that were played,
+  at the product of their odds (rule and conditions above ``leg_is_void``).
 
 Pure logic lives here (unit-tested); scripts/build_slips.py does the I/O.
 """
 
 from __future__ import annotations
 
+from collections.abc import Collection
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 TARGETS = (3, 5)  # 10x/20x retired 2026-08-22: lottery odds dragged the record's read
@@ -280,47 +284,106 @@ def leg_result(leg: dict[str, Any], home_goals: int, away_goals: int) -> str:
     return "won" if hit else "lost"
 
 
+# A leg whose match is not played is VOID: it drops out, and the slip settles on the legs that
+# were played, at the product of their odds (the ordinary bookmaker rule, owner decision
+# 2026-12-07). Before this a postponed match left its slip "pending" for ever, which also kept
+# it behind the members' gate and off the public record.
+#
+# Nothing is voided on a guess. Each condition is something the data feed states:
+#   - the match is POSTPONED, CANCELLED or AWARDED (decided off the pitch);
+#   - the match was moved to a kickoff more than VOID_AFTER_HOURS after the one the leg was
+#     published with (a replay weeks later is a different bet at a different price);
+#   - the match is SUSPENDED and still has no result VOID_AFTER_HOURS after that kickoff.
+# A match that merely looks unplayed because our own data is stale stays pending.
+VOID_STATUSES = frozenset({"POSTPONED", "CANCELLED", "AWARDED"})
+VOID_AFTER_HOURS = 24
+
+
+def _when(value: Any) -> datetime:
+    d = value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
+    return d if d.tzinfo else d.replace(tzinfo=UTC)
+
+
+def leg_is_void(leg: dict[str, Any], match: dict[str, Any] | None, now: datetime) -> bool:
+    """True when the leg's match was not played as published. ``match`` is its current row
+    (``status``, ``utc_date``); a leg without a published kickoff can only void on status."""
+    if match is None:
+        return False
+    status = match.get("status")
+    if status in VOID_STATUSES:
+        return True
+    if not leg.get("utc_date"):
+        return False
+    deadline = _when(leg["utc_date"]) + timedelta(hours=VOID_AFTER_HOURS)
+    if match.get("utc_date") and _when(match["utc_date"]) > deadline:
+        return True
+    return status == "SUSPENDED" and _when(now) >= deadline
+
+
+def void_ids(
+    legs: list[dict[str, Any]], matches: dict[int, dict[str, Any]], now: datetime
+) -> set[int]:
+    """Match ids among ``legs`` whose leg is void (see ``leg_is_void``)."""
+    return {leg["match_id"] for leg in legs if leg_is_void(leg, matches.get(leg["match_id"]), now)}
+
+
+def live_terms(legs: list[dict[str, Any]]) -> tuple[float, float]:
+    """(combined odds, model probability) over the legs that are not void."""
+    odds = 1.0
+    prob = 1.0
+    for leg in legs:
+        if leg.get("result") != "void":
+            odds *= leg["book_odds"]
+            prob *= leg["model_p"]
+    return round(odds, 2), round(prob, 4)
+
+
 def settle_slip(
-    legs: list[dict[str, Any]], results: dict[int, tuple[int, int]]
+    legs: list[dict[str, Any]],
+    results: dict[int, tuple[int, int]],
+    void: Collection[int] = (),
 ) -> tuple[str, list[dict[str, Any]], int]:
-    """Settle a slip against finished results (match_id -> (home_goals, away_goals)).
+    """Settle a slip against finished results (match_id -> (home_goals, away_goals)) and the
+    match ids in ``void``.
 
     Returns (status, legs-with-results, legs_won). A single lost leg loses the slip
-    immediately; the slip is 'won' only when every leg has won; otherwise it stays
-    'pending' until all its matches finish.
+    immediately; it stays 'pending' until every leg is resolved; then it is 'won' when at
+    least one leg was played and all played legs won, and 'void' when no leg was played.
+    A void leg stays void, whatever is played later.
     """
     settled = []
     lost = False
     won = 0
     pending = 0
     for leg in legs:
+        prior = leg.get("result", "pending")
         res = results.get(leg["match_id"])
-        if res is None:
-            settled.append({**leg, "result": leg.get("result", "pending")})
-            if settled[-1]["result"] == "pending":
-                pending += 1
-            elif settled[-1]["result"] == "won":
-                won += 1
-            else:
-                lost = True
-            continue
-        r = leg_result(leg, res[0], res[1])
-        settled.append({**leg, "result": r})
-        if r == "won":
-            won += 1
+        if prior == "void" or leg["match_id"] in void:
+            r = "void"
+        elif res is not None:
+            r = leg_result(leg, res[0], res[1])
         else:
+            r = prior
+        settled.append({**leg, "result": r})
+        if r == "pending":
+            pending += 1
+        elif r == "won":
+            won += 1
+        elif r == "lost":
             lost = True
     if lost:
         return "lost", settled, won
-    if pending == 0:
-        return "won", settled, won
-    return "pending", settled, won
+    if pending:
+        return "pending", settled, won
+    return ("won" if won else "void"), settled, won
 
 
 def resettle_patch(
-    slip: dict[str, Any], results: dict[int, tuple[int, int]]
+    slip: dict[str, Any],
+    results: dict[int, tuple[int, int]],
+    void: Collection[int] = (),
 ) -> dict[str, Any] | None:
-    """The update a slip needs against ``results``, or None when nothing changed.
+    """The update a slip needs against ``results`` and ``void``, or None when nothing changed.
 
     Covers two cases. A pending slip reaching its verdict is the ordinary one. The second:
     a slip dies on its FIRST lost leg, so until 2026-09-14 its remaining legs stayed frozen
@@ -333,12 +396,19 @@ def resettle_patch(
     detail and ``legs_won`` are backfilled — status and settled_at stay exactly as published.
     (A settled slip can only be 'lost': 'won' requires every leg resolved, so it has no
     pending legs to backfill.)
+
+    A slip that was still open when a leg went void also gets ``combined_odds`` and
+    ``model_prob`` restated over the legs that were played: that is what it settles at. The
+    published figures stay recoverable from the legs, which keep their own odds.
     """
-    status, legs, won = settle_slip(slip["legs"], results)
+    status, legs, won = settle_slip(slip["legs"], results, void)
     was = slip.get("status", "pending")
     if legs == slip["legs"] and (status == was or was != "pending"):
         return None
     patch: dict[str, Any] = {"legs": legs, "legs_won": won}
-    if was == "pending" and status != "pending":
-        patch["status"] = status
+    if was == "pending":
+        if status != "pending":
+            patch["status"] = status
+        if any(leg["result"] == "void" for leg in legs):
+            patch["combined_odds"], patch["model_prob"] = live_terms(legs)
     return patch

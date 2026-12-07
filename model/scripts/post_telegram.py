@@ -258,7 +258,10 @@ def _leg_line(leg: dict, names: dict[int, str]) -> str:
         pick = "over 2.5 goals" if leg["pick"] == "over" else "under 2.5 goals"
     else:
         pick = f'{leg["market"]}: {leg["pick"]}'
-    return f'• {label} — {pick} @{leg["book_odds"]:.2f} (model {round(leg["model_p"] * 100)}%)'
+    void = " · VOID, match not played" if leg.get("result") == "void" else ""
+    return (
+        f'• {label} — {pick} @{leg["book_odds"]:.2f} (model {round(leg["model_p"] * 100)}%){void}'
+    )
 
 
 def _slip_title(s: dict) -> str:
@@ -319,9 +322,12 @@ def _slips_results_message(slips: list[dict], names: dict[int, str]) -> str:
     lines = ["<b>Slip settled</b> — the record, misses included:"]
     for s in slips:
         mark = "✅ WON" if s["status"] == "won" else "❌ LOST"
+        # A leg whose match was not played is void: the slip settled on the rest, at their odds.
+        void = sum(leg.get("result") == "void" for leg in s["legs"])
+        note = f" · {void} void, settled at reduced odds" if void else ""
         lines.append(
             f'\n{mark} — <b>{_slip_title(s)}</b> ({s["combined_odds"]:.2f}x) · '
-            f'{s["legs_won"]}/{len(s["legs"])} legs · '
+            f'{s["legs_won"]}/{len(s["legs"]) - void} legs{note} · '
             f'the model gave it {round(s["model_prob"] * 100)}%'
         )
         lines.extend(_leg_line(leg, names) for leg in s["legs"])

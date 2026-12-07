@@ -127,6 +127,36 @@ one leg, the model's strongest call, >= 70% model probability or it isn't publis
   samples, but the direction is consistent — evidence for monthly Platt recalibration
   (improvement queue, `MODEL-CHANGELOG.md`).
 
+### 1.3f Void legs: a match that is not played drops out — shipped 2026-12-07
+
+Owner decision after a 5x ticket (2026-12-06) sat pending with three legs won and its fourth
+match, ADO Den Haag v Excelsior, postponed. Nothing settled a leg whose match was not played,
+so the slip would have stayed pending for ever, and a pending slip is members-only, so it
+would never have reached the public record either.
+
+- **Rule (the ordinary bookmaker one):** a leg whose match is not played is **void**. The
+  slip settles on the legs that were played, at the product of their odds. A lost leg still
+  loses the slip. A slip with no leg played is `void` and counts as neither a win nor a loss.
+- **When a leg is void** (each is something the data feed states, never a guess):
+  the match is postponed, cancelled or awarded; or it was moved to a kickoff more than 24
+  hours after the one the leg was published with; or it was suspended and has no result 24
+  hours after that kickoff. A match that only looks unplayed because our own data is stale
+  stays pending.
+- **A void leg stays void.** If the match is replayed weeks later it is a different bet at a
+  different price, and the leg is not reopened.
+- **What changes on the record:** the void leg stays on the slip, labelled Void. The slip's
+  combined odds and model probability are restated over the legs that were played (the
+  ticket above: 5.09 -> 3.30, a win). The published figures stay recoverable, because every
+  leg keeps its own odds. A slip that had already lost keeps its verdict; only the leg
+  detail is filled in.
+- **Tier:** the slip stays in the tier it was published in. A 5x that settles at 3.30 is
+  still a 5x ticket in the record, at the return it really paid.
+- **Rejected:** waiting for the replay. It can be weeks away, and by then the price and our
+  probability no longer describe the bet.
+- **Where:** `slips.py` (`leg_is_void`, `settle_slip`, `resettle_patch`) and its port in
+  `supabase/functions/live-tick/postmatch.ts`; the live tick now writes a called-off status
+  into `matches`; labels on web `/slips`, the app's Slips tab and the Telegram receipt.
+
 ### 1.4 Copy-friendly slips (action-friction reducer)
 One-tap "Copy slip" on Daily Slips and the Mix: clean text with legs, markets and odds, ready
 to rebuild at any bookmaker. The honest ceiling of "help users act": we never touch the

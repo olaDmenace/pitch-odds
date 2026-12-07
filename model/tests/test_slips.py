@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
+import pitchodds.slips as slips_mod
 from pitchodds.slips import (
     build_call_of_the_day,
     build_slip,
@@ -346,3 +349,77 @@ class TestBtts:
         assert leg_result(yes, 0, 0) == "lost"
         assert leg_result(no, 2, 0) == "won"
         assert leg_result(no, 1, 1) == "lost"
+
+
+# --- void legs (2026-12-07): a match that is not played drops out of its slip ---------------
+
+
+def _vleg(mid: int, odds: float, result: str = "pending") -> dict:
+    return {
+        "match_id": mid,
+        "market": "btts",
+        "pick": "yes",
+        "model_p": 0.6,
+        "book_odds": odds,
+        "utc_date": "2026-12-06T15:45:00+00:00",
+        "result": result,
+    }
+
+
+def test_postponed_last_leg_voids_and_the_slip_wins_at_reduced_odds():
+    # The ticket that led here: three legs won, the fourth match was postponed.
+    legs = [_vleg(1, 1.51, "won"), _vleg(2, 1.42, "won"), _vleg(3, 1.54, "won"), _vleg(4, 1.54)]
+    slip = {"status": "pending", "legs": legs, "combined_odds": 5.09}
+    matches = {4: {"status": "POSTPONED", "utc_date": "2026-12-06T00:00:00+00:00"}}
+    void = slips_mod.void_ids(legs, matches, datetime(2026, 12, 7, 8, tzinfo=UTC))
+    assert void == {4}
+    patch = slips_mod.resettle_patch(slip, {}, void)
+    assert patch is not None
+    assert patch["status"] == "won" and patch["legs_won"] == 3
+    assert patch["combined_odds"] == 3.3 and patch["model_prob"] == 0.216
+    assert patch["legs"][3]["result"] == "void"
+
+
+def test_a_lost_leg_still_loses_a_slip_with_a_void_leg():
+    legs = [_vleg(1, 1.5), _vleg(2, 1.5)]
+    status, settled, won = slips_mod.settle_slip(legs, {1: (1, 0)}, {2})
+    assert (status, won) == ("lost", 0)
+    assert [x["result"] for x in settled] == ["lost", "void"]
+
+
+def test_a_slip_with_no_leg_played_is_void_not_won():
+    status, _, won = slips_mod.settle_slip([_vleg(1, 1.5), _vleg(2, 1.5)], {}, {1, 2})
+    assert (status, won) == ("void", 0)
+
+
+def test_a_void_leg_stays_void_when_the_match_is_played_later():
+    legs = [_vleg(1, 1.5, "void"), _vleg(2, 1.5)]
+    status, settled, _ = slips_mod.settle_slip(legs, {1: (2, 2), 2: (1, 1)})
+    assert status == "won" and settled[0]["result"] == "void"
+
+
+def test_a_void_leg_on_a_slip_already_lost_never_rewrites_the_verdict():
+    slip = {"status": "lost", "legs": [_vleg(1, 1.5, "lost"), _vleg(2, 1.5)]}
+    patch = slips_mod.resettle_patch(slip, {}, {2})
+    assert patch == {
+        "legs": [slip["legs"][0], {**slip["legs"][1], "result": "void"}],
+        "legs_won": 0,
+    }
+
+
+def test_nothing_is_voided_on_stale_or_merely_late_data():
+    now = datetime(2026, 12, 9, tzinfo=UTC)
+    leg = _vleg(1, 1.5)
+    same_day = "2026-12-06T15:45:00+00:00"
+    # Still TIMED two days on: our data may be stale, so the leg waits.
+    assert not slips_mod.leg_is_void(leg, {"status": "TIMED", "utc_date": same_day}, now)
+    assert not slips_mod.leg_is_void(leg, None, now)
+    # A kickoff moved by a couple of hours is the same bet.
+    later = "2026-12-06T18:00:00+00:00"
+    assert not slips_mod.leg_is_void(leg, {"status": "TIMED", "utc_date": later}, now)
+    # Moved by more than a day, or stopped and not resumed within a day: void.
+    moved = "2026-12-20T15:45:00+00:00"
+    assert slips_mod.leg_is_void(leg, {"status": "TIMED", "utc_date": moved}, now)
+    assert slips_mod.leg_is_void(leg, {"status": "SUSPENDED", "utc_date": same_day}, now)
+    early = datetime(2026, 12, 6, 20, tzinfo=UTC)
+    assert not slips_mod.leg_is_void(leg, {"status": "SUSPENDED", "utc_date": same_day}, early)
