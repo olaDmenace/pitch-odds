@@ -171,6 +171,37 @@ def build_tier_slips(
     return out
 
 
+# Overshoot cap (owner, 2026-12-08). On a thin slate even the nearest closing leg can land far
+# past the target: on 2026-12-07, four fixtures, the "3x" closed at 4.28 and the "5x" at 7.48.
+# A slip that far over lands like the longer slip it really is, while wearing a badge that
+# promises the shorter one. So a tier slip that closes more than this fraction over its target
+# is not published under that tier: it goes out as "Best of the day" (target_odds = 0), same
+# legs, at its real combined odds.
+OVERSHOOT_CAP = 0.25
+
+
+def overshoots(slip: dict[str, Any]) -> bool:
+    """True when a tier slip closed more than OVERSHOOT_CAP over its target."""
+    target = slip["target_odds"]
+    return target > 0 and slip["combined_odds"] > target * (1 + OVERSHOOT_CAP)
+
+
+def split_overshoots(
+    slips: list[dict[str, Any]], max_relabelled: int = MAX_VARIANTS
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Split a day's distinct tier slips into (kept under their tier, relabelled).
+
+    The relabelled ones carry target_odds = 0 and variant 1..n, shortest odds first, and are
+    capped at ``max_relabelled``: the day gets its best honest slips, not a page of them.
+    """
+    kept = [s for s in slips if not overshoots(s)]
+    over = sorted((s for s in slips if overshoots(s)), key=lambda s: s["combined_odds"])
+    relabelled = [
+        {**s, "target_odds": 0, "variant": i} for i, s in enumerate(over[:max_relabelled], start=1)
+    ]
+    return kept, relabelled
+
+
 def best_available(candidates: list[dict[str, Any]]) -> dict[str, Any] | None:
     """Thin-slate fallback: the best honest slip the day allows, published with its REAL
     combined odds (target_odds = 0 marks it). Built only when no 3x/5x target was reachable

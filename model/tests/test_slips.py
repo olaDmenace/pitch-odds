@@ -423,3 +423,44 @@ def test_nothing_is_voided_on_stale_or_merely_late_data():
     assert slips_mod.leg_is_void(leg, {"status": "SUSPENDED", "utc_date": same_day}, now)
     early = datetime(2026, 12, 6, 20, tzinfo=UTC)
     assert not slips_mod.leg_is_void(leg, {"status": "SUSPENDED", "utc_date": same_day}, early)
+
+
+class TestOvershootCap:
+    def _slip(self, target: int, odds: float, variant: int = 1) -> dict:
+        return {"target_odds": target, "combined_odds": odds, "variant": variant, "legs": []}
+
+    def test_a_slip_within_a_quarter_of_its_target_keeps_its_tier(self):
+        from pitchodds.slips import overshoots
+
+        assert not overshoots(self._slip(3, 3.75))
+        assert not overshoots(self._slip(5, 5.16))
+        assert overshoots(self._slip(3, 3.76))
+        assert overshoots(self._slip(5, 7.48))
+
+    def test_the_banker_call_and_best_of_the_day_are_never_relabelled(self):
+        from pitchodds.slips import overshoots
+
+        assert not overshoots(self._slip(0, 9.0))
+
+    def test_the_thin_slate_of_7_december_goes_out_as_best_of_the_day(self):
+        from pitchodds.slips import split_overshoots
+
+        kept, relabelled = split_overshoots([self._slip(3, 4.28), self._slip(5, 7.48)])
+        assert kept == []
+        assert [(s["target_odds"], s["variant"], s["combined_odds"]) for s in relabelled] == [
+            (0, 1, 4.28),
+            (0, 2, 7.48),
+        ]
+
+    def test_only_the_overshooting_slip_is_relabelled_and_at_most_two(self):
+        from pitchodds.slips import split_overshoots
+
+        day = [
+            self._slip(3, 3.21),
+            self._slip(3, 4.4, 2),
+            self._slip(5, 6.9),
+            self._slip(5, 6.6, 2),
+        ]
+        kept, relabelled = split_overshoots(day)
+        assert [s["combined_odds"] for s in kept] == [3.21]
+        assert [(s["variant"], s["combined_odds"]) for s in relabelled] == [(1, 4.4), (2, 6.6)]

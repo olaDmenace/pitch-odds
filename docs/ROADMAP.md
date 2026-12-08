@@ -157,6 +157,17 @@ would never have reached the public record either.
   `supabase/functions/live-tick/postmatch.ts`; the live tick now writes a called-off status
   into `matches`; labels on web `/slips`, the app's Slips tab and the Telegram receipt.
 
+
+### 1.3g Overshoot cap: a slip far over its target loses the tier label — shipped 2026-12-08
+Owner decision, 2026-12-08. On a thin slate the builder cannot land near the target: on
+2026-12-07 (four fixtures) the "3x" closed at 4.28 and the "5x" at 7.48. A slip that far over
+lands like the longer slip it really is, so the badge misdescribes it and the record reads as
+failure. Rule: a 3x or 5x slip that closes more than 25% over its target (above 3.75 / 6.25)
+is published as "Best of the day" (`target_odds = 0`) with the same legs and its real odds,
+at most two a day. Picks and settlement are unchanged; only the label is. On such days there
+may be no slip labelled 3x or 5x. Code: `slips.OVERSHOOT_CAP`, `split_overshoots`,
+`build_slips.py`. No display change was needed: every surface already names tier 0.
+
 ### 1.4 Copy-friendly slips (action-friction reducer)
 One-tap "Copy slip" on Daily Slips and the Mix: clean text with legs, markets and odds, ready
 to rebuild at any bookmaker. The honest ceiling of "help users act": we never touch the

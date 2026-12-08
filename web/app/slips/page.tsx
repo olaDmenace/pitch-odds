@@ -203,9 +203,11 @@ export default async function SlipsPage() {
         <div className="mt-6">
           {rest.some((s) => s.target_odds === 0) && (
             <p className="mb-3 max-w-[68ch] text-[14px] leading-relaxed text-mut">
-              Thin slate today - the usual 3x/5x targets weren’t honestly reachable, so
-              this is the <b className="text-ink">best slip the day allows</b>, at its real
-              combined odds. No slip gets padded with longshots to hit a number.
+              Thin slate today - the usual 3x/5x targets couldn’t be hit closely with the
+              matches on offer, so this is the{' '}
+              <b className="text-ink">best slip the day allows</b>, at its real combined odds.
+              A slip that lands more than a quarter over its target is never sold as that
+              target, and no slip gets padded with longshots to hit a number.
             </p>
           )}
           <div className="anim-stagger grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))]">

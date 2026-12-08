@@ -14,6 +14,7 @@ type SlipRow = {
 }
 
 const TIER: Record<number, string> = {
+  0: 'Best of the day',
   1: 'Call of the Day',
   2: 'The Banker',
   3: '3x slip',

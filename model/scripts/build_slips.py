@@ -37,6 +37,7 @@ from pitchodds.slips import (
     leg_candidates,
     resettle_patch,
     slip_key,
+    split_overshoots,
     void_ids,
 )
 
@@ -152,6 +153,18 @@ def _build(db: Client) -> None:
                 continue
             published.add(key)
             rows.append({"slip_date": today, **slip})
+
+    # Overshoot cap: a tier slip that closed more than 25% over its target goes out as "Best
+    # of the day" at its real odds instead (see slips.OVERSHOOT_CAP). Not when a best-of-the-day
+    # slip already exists from an earlier run today: published slips are immutable.
+    rows, relabelled = split_overshoots(rows)
+    for slip in relabelled:
+        logger.info(
+            "Slip closed at %.2fx, over the cap for its tier: published as best of the day.",
+            slip["combined_odds"],
+        )
+    if 0 not in existing:
+        rows.extend(relabelled)
 
     # Thin-slate fallback: when NO free-tier target was reachable today (and none exists from
     # an earlier run), publish the best honest slip the slate allows at its real combined odds.
