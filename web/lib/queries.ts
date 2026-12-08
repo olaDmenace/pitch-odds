@@ -1,6 +1,6 @@
 import { cache } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { supabase } from './supabase'
+import { supabase, supabaseCached } from './supabase'
 import { bttsCall, overCall, type MarketCall } from './format'
 import { toFixtureVM, type MixFixtureVM } from './fixtures'
 import { MAX_MIX } from './mix'
@@ -57,18 +57,25 @@ async function latestPredictions(
   }
 }
 
+// Reference tables: read through the server-side fetch cache (see supabaseCached), one hour.
+const REFERENCE_TTL = 3600
+
 export const getCompetitions = cache(async (): Promise<Map<number, Competition>> => {
-  const db = supabase()
+  const db = supabaseCached(REFERENCE_TTL)
   const rows = await pageAll<Competition>((from, to) =>
-    db.from('competitions').select('*').order('id').range(from, to)
+    db
+      .from('competitions')
+      .select('id, code, name, area, current_season_start_year, emblem_url')
+      .order('id')
+      .range(from, to)
   )
   return new Map(rows.map((c) => [c.id, c]))
 })
 
 export const getTeams = cache(async (): Promise<Map<number, Team>> => {
-  const db = supabase()
+  const db = supabaseCached(REFERENCE_TTL)
   const rows = await pageAll<Team>((from, to) =>
-    db.from('teams').select('*').order('id').range(from, to)
+    db.from('teams').select('id, name, short_name, tla, crest_url').order('id').range(from, to)
   )
   return new Map(rows.map((t) => [t.id, t]))
 })
