@@ -168,6 +168,28 @@ at most two a day. Picks and settlement are unchanged; only the label is. On suc
 may be no slip labelled 3x or 5x. Code: `slips.OVERSHOOT_CAP`, `split_overshoots`,
 `build_slips.py`. No display change was needed: every surface already names tier 0.
 
+### 1.3h Spread rule: a match in at most two of a day's slips — shipped 2026-12-09
+Owner decision, 2026-12-09. Every tier started from the same strongest legs, so the day's top
+match sat in most of that day's slips. On 2026-12-08 Bayern (85%, lost 3-5) was in four of six
+and sank all four, including a 5x that won its other four legs. Rule: a match may appear in at
+most two of a day's slips. Call of the Day and The Banker choose first, then the first 3x and
+5x, then the second ones. A tier slip that cannot be built inside the limit is built without
+it, so the day never loses a slip to the rule. Picks are still the model's most likely
+outcomes from the same candidate pool; no threshold changed.
+
+Evidence: a replay of the 37 past slip days whose predictions and odds are still stored
+(approximate: it reproduces the slips actually published on 15 of them, because the building
+rules changed several times before). Same number of slips (159 old, 160 new). Days with four
+or more slips where every slip lost: 4 of 26 old, 1 of 26 new. Share of a day's slips holding
+its most-used match: 74% old, 52% new. Slips won: 52 old, 54 new (3x 16/55 to 19/53, 5x 7/45
+to 6/44), which is noise. More slips closed over the overshoot cap (13 to 17), because a
+smaller pool has fewer closing legs. What it supports: the slips fail together less often.
+What it does not: a higher hit rate. Never claim one.
+Code: `slips.MAX_SLIPS_PER_MATCH`, `build_spread_tiers`, `count_matches`, `build_slips.py`.
+
+Noted alongside, not acted on: legs the model rated 80%+ have landed 70% (23 of 33) on the
+live record. Small sample; revisit at the blend review (4-6 January 2027).
+
 ### 1.4 Copy-friendly slips (action-friction reducer)
 One-tap "Copy slip" on Daily Slips and the Mix: clean text with legs, markets and odds, ready
 to rebuild at any bookmaker. The honest ceiling of "help users act": we never touch the

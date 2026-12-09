@@ -159,7 +159,7 @@ football-data.org, Understat xG, odds-api.io
   explanation forward only if every quotable number is unchanged at display precision. Model
   id defaults to `claude-haiku-4-5`, overridable via `REASONING_MODEL`.
 - Slips (`slips.py`): legs are always the model's most likely outcome, one leg per match, and
-  every slip is settled publicly (a leg whose match is not played is void, see Scheduling). Tier constants and their rationale are in the module header.
+  every slip is settled publicly (a leg whose match is not played is void, see Scheduling). A match appears in at most two of a day's slips (`MAX_SLIPS_PER_MATCH`, `docs/ROADMAP.md` §1.3h). Tier constants and their rationale are in the module header.
 
 ### Web (`web/`)
 - Public pages are Server Components, statically rendered with ISR (`export const revalidate`,

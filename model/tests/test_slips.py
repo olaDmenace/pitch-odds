@@ -464,3 +464,67 @@ class TestOvershootCap:
         kept, relabelled = split_overshoots(day)
         assert [s["combined_odds"] for s in kept] == [3.21]
         assert [(s["variant"], s["combined_odds"]) for s in relabelled] == [(1, 4.4), (2, 6.6)]
+
+
+class TestSpreadRule:
+    """No match in more than MAX_SLIPS_PER_MATCH of a day's slips (owner, 2026-12-09)."""
+
+    @staticmethod
+    def _pool(n: int = 12) -> list[dict]:
+        return [
+            {
+                "match_id": i,
+                "utc_date": "2026-12-09T20:00:00+00:00",
+                "market": "ou25",
+                "pick": "over",
+                "model_p": round(0.85 - i * 0.02, 4),
+                "book_odds": round(1.25 + i * 0.05, 2),
+                "result": "pending",
+            }
+            for i in range(n)
+        ]
+
+    def test_no_match_in_more_than_two_slips(self) -> None:
+        from pitchodds.slips import (
+            MAX_SLIPS_PER_MATCH,
+            build_banker,
+            build_spread_tiers,
+            count_matches,
+        )
+
+        pool = self._pool()
+        call = build_call_of_the_day(pool)
+        banker = build_banker(pool)
+        assert call and banker
+        usage = count_matches([call, banker])
+        tiers = build_spread_tiers(pool, (3, 5), usage)
+        assert len(tiers) == 4  # two variants of each tier: the day keeps all its slips
+        assert max(usage.values()) <= MAX_SLIPS_PER_MATCH
+        # The top match is in the Call and the Banker, so no tier slip carries it.
+        assert all(leg["match_id"] != 0 for s in tiers for leg in s["legs"])
+
+    def test_variants_of_a_tier_stay_disjoint(self) -> None:
+        from pitchodds.slips import build_spread_tiers
+
+        tiers = build_spread_tiers(self._pool(), (3, 5), {})
+        for target in (3, 5):
+            first, second = [s for s in tiers if s["target_odds"] == target]
+            assert (first["variant"], second["variant"]) == (1, 2)
+            a = {leg["match_id"] for leg in first["legs"]}
+            assert not a & {leg["match_id"] for leg in second["legs"]}
+
+    def test_thin_slate_keeps_its_slip_by_falling_back(self) -> None:
+        from pitchodds.slips import build_spread_tiers
+
+        pool = self._pool(3)  # only three matches: the limit would leave nothing to build
+        usage = {0: 2, 1: 2, 2: 2}
+        tiers = build_spread_tiers(pool, (3,), usage)
+        assert [s["target_odds"] for s in tiers] == [3]
+
+    def test_cap_none_is_the_old_behaviour(self) -> None:
+        from pitchodds.slips import build_spread_tiers, build_tier_slips, slip_key
+
+        pool = self._pool()
+        old = [slip_key(s) for t in (3, 5) for s in build_tier_slips(pool, t)]
+        new = [slip_key(s) for s in build_spread_tiers(pool, (3, 5), {}, cap=None)]
+        assert sorted(old) == sorted(new)

@@ -33,10 +33,10 @@ from pitchodds.slips import (
     best_available,
     build_banker,
     build_call_of_the_day,
-    build_tier_slips,
+    build_spread_tiers,
+    count_matches,
     leg_candidates,
     resettle_patch,
-    slip_key,
     split_overshoots,
     void_ids,
 )
@@ -76,10 +76,10 @@ def _consensus_odds(db: Client, match_ids: list[int]) -> dict[int, dict[str, flo
 
 def _build(db: Client) -> None:
     today = datetime.now(UTC).date().isoformat()
-    existing = {
-        r["target_odds"]
-        for r in db.table("daily_slips").select("target_odds").eq("slip_date", today).execute().data
-    }
+    already = (
+        db.table("daily_slips").select("target_odds, legs").eq("slip_date", today).execute().data
+    )
+    existing = {r["target_odds"] for r in already}
     # A tier counts as built once its first variant exists (slips are immutable per day).
     missing = [t for t in TARGETS if t not in existing]
     want_banker = BANKER_TARGET not in existing
@@ -132,27 +132,22 @@ def _build(db: Client) -> None:
         len(candidates),
     )
 
-    rows = []
-    # A thin slate can make two tiers resolve to the same legs — the 3x and the 5x were
-    # byte-identical on 2026-09-02 and 2026-09-06, so the same slip went out twice under two
-    # badges. Publish each distinct slip once, under the tier it actually is.
-    published: set[tuple[tuple[int, str, str], ...]] = set()
+    # Spread rule (slips.MAX_SLIPS_PER_MATCH): no match in more than two of the day's slips.
+    # The Call of the Day and The Banker are the day's strongest calls and choose first, so
+    # they are worked out here and written further down; the tier slips then build around
+    # them. Slips published by an earlier run today count too.
+    call = build_call_of_the_day(candidates) if want_call else None
+    banker = build_banker(candidates) if want_banker else None
+    usage = count_matches([*already, *(s for s in (call, banker) if s is not None)])
+
+    # A thin slate can make two tiers resolve to the same legs (the 3x and the 5x were
+    # byte-identical on 2026-09-02 and 2026-09-06); build_spread_tiers publishes each distinct
+    # slip once, under the first tier that built it.
+    tier_slips = build_spread_tiers(candidates, missing, usage)
     for target in missing:
-        slips = build_tier_slips(candidates, target)
-        if not slips:
+        if not any(s["target_odds"] == target for s in tier_slips):
             logger.info("Slate can't honestly reach %sx combined odds today — skipping.", target)
-            continue
-        for slip in slips:
-            key = slip_key(slip)
-            if key in published:
-                logger.info(
-                    "%sx slip duplicates one already built today (%.2fx odds) — skipping.",
-                    target,
-                    slip["combined_odds"],
-                )
-                continue
-            published.add(key)
-            rows.append({"slip_date": today, **slip})
+    rows = [{"slip_date": today, **slip} for slip in tier_slips]
 
     # Overshoot cap: a tier slip that closed more than 25% over its target goes out as "Best
     # of the day" at its real odds instead (see slips.OVERSHOOT_CAP). Not when a best-of-the-day
@@ -190,7 +185,6 @@ def _build(db: Client) -> None:
     # diluted) when it isn't. Written in its own upsert so a Banker-side failure can never
     # take the free slips down with it.
     if want_banker:
-        banker = build_banker(candidates)
         if banker is None:
             logger.info("No two legs strong enough for a Banker today — skipping, not diluting.")
         else:
@@ -214,7 +208,6 @@ def _build(db: Client) -> None:
     # it is the daily habit and the proof that the model is right most days. Its own upsert
     # for the same reason as the Banker's: no tier may take another down with it.
     if want_call:
-        call = build_call_of_the_day(candidates)
         if call is None:
             logger.info(
                 "No leg at >=%.0f%% today — no Call of the Day, rather than a weak one.",

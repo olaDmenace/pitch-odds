@@ -171,6 +171,68 @@ def build_tier_slips(
     return out
 
 
+# Spread rule (owner, 2026-12-09). Every tier used to start from the same strongest legs, so
+# the day's top match sat in most of the day's slips: on 2026-12-08 Bayern (85%, lost 3-5) was
+# in four of six and took all four down, one of them a 5x that won its other four legs. A match
+# may now appear in at most this many of a day's slips. It does not make any one slip likelier
+# to land; it stops them all failing together.
+#
+# The day never loses a slip to the rule: a tier slip that cannot be built inside the limit is
+# built without it, exactly as before.
+MAX_SLIPS_PER_MATCH = 2
+
+
+def count_matches(
+    slips: list[dict[str, Any]], usage: dict[int, int] | None = None
+) -> dict[int, int]:
+    """Add each slip's matches to ``usage`` (match_id -> number of the day's slips it is in)."""
+    usage = {} if usage is None else usage
+    for slip in slips:
+        for match_id in {leg["match_id"] for leg in slip["legs"]}:
+            usage[match_id] = usage.get(match_id, 0) + 1
+    return usage
+
+
+def build_spread_tiers(
+    candidates: list[dict[str, Any]],
+    targets: Collection[int],
+    usage: dict[int, int],
+    cap: int | None = MAX_SLIPS_PER_MATCH,
+    max_variants: int = MAX_VARIANTS,
+) -> list[dict[str, Any]]:
+    """The day's tier slips, with no match in more than ``cap`` of the day's slips.
+
+    ``usage`` holds the matches already taken by slips built earlier today (Call of the Day,
+    The Banker) and is updated in place. First variants are built for every target before any
+    second variant, so the stronger slip of each tier gets the stronger legs. Variants of one
+    tier never share a match, as before. Two slips with identical legs are published once.
+    ``cap=None`` is the old behaviour.
+    """
+    out: list[dict[str, Any]] = []
+    seen: set[tuple[tuple[int, str, str], ...]] = set()
+    taken: dict[int, set[int]] = {t: set() for t in targets}  # matches a tier has already used
+    open_tiers = list(targets)
+    for variant in range(1, max_variants + 1):
+        for target in list(open_tiers):
+            free = [c for c in candidates if c["match_id"] not in taken[target]]
+            slip = None
+            if cap is not None:
+                slip = build_slip([c for c in free if usage.get(c["match_id"], 0) < cap], target)
+            if slip is None:
+                slip = build_slip(free, target)
+            if slip is None:
+                open_tiers.remove(target)
+                continue
+            taken[target] |= {leg["match_id"] for leg in slip["legs"]}
+            if slip_key(slip) in seen:
+                continue
+            seen.add(slip_key(slip))
+            slip["variant"] = variant
+            count_matches([slip], usage)
+            out.append(slip)
+    return out
+
+
 # Overshoot cap (owner, 2026-12-08). On a thin slate even the nearest closing leg can land far
 # past the target: on 2026-12-07, four fixtures, the "3x" closed at 4.28 and the "5x" at 7.48.
 # A slip that far over lands like the longer slip it really is, while wearing a badge that
