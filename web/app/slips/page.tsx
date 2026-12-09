@@ -173,7 +173,8 @@ export default async function SlipsPage() {
         trade and let you pick. Members see them{' '}
         <b className="text-ink">before kickoff</b>; everyone sees how they ended, wins and
         losses alike, below. If a match is postponed or called off, that leg is void and the
-        slip settles on the rest at their odds. Statistics and information -{' '}
+        slip settles on the rest at their odds. No match appears in more than two of a
+        day’s slips, so one result can’t decide them all. Statistics and information -{' '}
         <b className="text-ink">not betting advice</b>.
       </p>
 
