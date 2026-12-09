@@ -8,7 +8,8 @@ on:
   schedule:
     # Offset minutes: GitHub's cron is best-effort and the :00 slot is its most congested —
     # observed 2026-07-16: hourly runs fired 43-54 min late and one skipped entirely.
-    - cron: "17 6 * * *" # daily ~06:17 UTC — full pipeline (ingest, predict, reason, sim)
+    # Daily at ~04:47 UTC so slips are up well before 09:00 in Nigeria (08:00 UTC), owner 2026-12-09.
+    - cron: "47 4 * * *" # full pipeline (ingest, predict, reason, sim)
     - cron: "37 */2 * * *" # 2-hourly — results refresh (quota diet; live ticks carry the fast path)
     - cron: "17 5 * * 1" # Monday ~05:17 UTC — backtest
   workflow_dispatch:
@@ -275,14 +276,14 @@ jobs:
 
       # Self-heal: GitHub's cron is best-effort and has skipped the daily run outright
       # (observed 2026-07-17 — no predictions, no slips until manually dispatched). If it's
-      # past 08:00 UTC and no prediction has been written today, the daily never fired:
+      # past 06:00 UTC and no prediction has been written today, the daily never fired:
       # dispatch the full pipeline. Bounded: the dispatched run writes predictions, so at
       # most one heal per hour until it succeeds.
       - name: Self-heal a skipped daily run
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [ "$(date -u +%H)" -ge 8 ] || { echo "Before 08:00 UTC — daily may still fire."; exit 0; }
+          [ "$(date -u +%H)" -ge 6 ] || { echo "Before 06:00 UTC — daily may still fire."; exit 0; }
           ran=$(uv run python scripts/check_daily_ran.py | tail -1)
           # Fail CLOSED: only an explicit "1" counts as "the daily run happened". An empty
           # string (the script crashed and its traceback went to stderr) previously landed in

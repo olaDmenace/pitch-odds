@@ -8,7 +8,7 @@
 //   4. Score the predictions and settle the slips for anything that finished (postmatch.ts),
 //      right here: the public record must not depend on GitHub being up. Runs whenever a
 //      match closed, and once an hour regardless to catch results that arrived another way.
-//   0b. Daily self-heal (daily.ts): past 08:00 UTC with no model run today means GitHub's
+//   0b. Daily self-heal (daily.ts): past 06:00 UTC with no model run today means GitHub's
 //      cron skipped the daily pipeline, so dispatch pipeline.yml (needs the vault token).
 //   5. If anything closed AND a GITHUB_DISPATCH_TOKEN secret exists, dispatch the `live`
 //      workflow for what still lives in Python (Telegram receipts, result pushes). Its own
@@ -21,7 +21,14 @@
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected automatically. No dashboard
 // secrets to configure — everything ships via SQL.
 
-import { HEAL_STATE_KEY, nextHealState, shouldHealDaily, utcDay, type HealState } from './daily.ts'
+import {
+  HEAL_FROM_HOUR_UTC,
+  HEAL_STATE_KEY,
+  nextHealState,
+  shouldHealDaily,
+  utcDay,
+  type HealState,
+} from './daily.ts'
 import { runPostMatch, type Db } from './postmatch.ts'
 
 const FULL_TIME = 90.0
@@ -314,7 +321,7 @@ async function kickoffAlerts(base: string, key: string, now: Date, log: string[]
 
 // Dispatch the full pipeline when the daily run never happened. See daily.ts for the rule.
 async function healDaily(base: string, key: string, now: Date, log: string[]): Promise<void> {
-  if (now.getUTCHours() < 8) return // cheap exit before any query
+  if (now.getUTCHours() < HEAL_FROM_HOUR_UTC) return // cheap exit before any query
   const ran = await select<{ id: number }>(
     base,
     key,

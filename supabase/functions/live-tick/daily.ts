@@ -1,6 +1,6 @@
 // Self-heal for the daily pipeline, on the reliable clock.
 //
-// GitHub's cron is best-effort: the 06:17 UTC daily run was skipped outright on 4, 5 and 6
+// GitHub's cron is best-effort: the daily run (then 06:17 UTC) was skipped outright on 4, 5 and 6
 // December 2026, and the 2-hourly refresh job that used to notice a skipped daily run is on
 // the same cron, so on 6 December nothing noticed until mid-afternoon (no predictions, no
 // slips). pg_cron calls this function every 5 minutes without fail, so the check lives here:
@@ -8,7 +8,9 @@
 //
 // The refresh job's own self-heal step stays as a second net (it needs no vault token).
 
-export const HEAL_FROM_HOUR_UTC = 8 // before this the 06:17 cron may still fire, just late
+// The cron is 04:47 UTC and slips are due before 09:00 in Nigeria (08:00 UTC), so a run that
+// has not happened by 06:00 is dispatched from here and still lands in time.
+export const HEAL_FROM_HOUR_UTC = 6
 export const HEAL_GAP_MS = 60 * 60_000 // one dispatch an hour: a run writes model_runs in minutes
 export const HEAL_MAX_PER_DAY = 4 // a pipeline that keeps failing is not fixed by a fifth run
 export const HEAL_STATE_KEY = 'daily_heal'
