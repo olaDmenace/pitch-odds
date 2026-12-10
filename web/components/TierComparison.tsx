@@ -9,7 +9,8 @@ const FREE = [
   'The full public track record - every prediction scored, misses included',
   'Live scores while matches are in play',
   'The two most likely scorelines per match',
-  'The Mix - build and share a slip with our calibrated read',
+  'The Call of the Day before kickoff - our single strongest pick',
+  'The Mix - a set of 2 matches with our read, to share',
   'The full slip record - every win and loss, all tiers',
   'Daily digest on Telegram and push',
   '3 free Pro passes on signup - 24 hours of the full Pro desk, each',
@@ -17,9 +18,10 @@ const FREE = [
 
 const PRO = [
   'Today’s slips before kickoff - every tier, with its real chance of landing',
-  'The Call of the Day - our single strongest pick, the tier that lands most days',
+  'Top calls - the day’s ten strongest calls across every league, ranked',
   'The Banker - two strong legs, still above a coin flip',
   '3x and 5x accumulators - fewer wins, bigger returns, your choice',
+  'The Mix at full size - sets of 5 to 20 matches',
   'Live win probabilities that re-adjust with the score, in play',
   'The full scoreline board - top eight scores + probability heatmap',
   'Model vs Market - where our numbers and the bookmakers disagree, match by match',
@@ -52,8 +54,8 @@ export default async function TierComparison() {
         </h2>
         <p className="t-body-lg mt-3 max-w-[62ch] text-mut">
           Every match’s probabilities, the reasoning and the full record are free. Pro is
-          the daily desk: the strongest pick of the day before kickoff, the Banker, the slips,
-          and bookmaker prices beside our numbers. No pick is ever hidden after it settles.
+          the daily desk: the Banker and the slips before kickoff, the day’s strongest calls
+          ranked, and bookmaker prices beside our numbers. No pick is ever hidden after it settles.
         </p>
       </Reveal>
       <div className="mt-6 grid gap-3 md:grid-cols-2">

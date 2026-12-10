@@ -172,7 +172,10 @@ football-data.org, Understat xG, odds-api.io
   role, **server-only**, used by billing/admin/account route handlers).
 - Pro entitlement is decided in the database: the `is_pro()` RPC (`lib/entitlement.ts`) is the
   single source of truth for web and mobile. Pending slips are gated by RLS on `is_pro()`
-  (settled ones are public); bookmaker odds are only UI-gated.
+  (settled ones are public); bookmaker odds are only UI-gated. Non-members see the shape of pending slips
+  (never the legs) through `slip_teasers()`; the Top calls shortlist (`/top`), the board's
+  "Most confident" sort and Mix sets above two matches are UI-gated Pro features
+  (`docs/ROADMAP.md` §1.3i).
 - Billing: `lib/billing.ts` activates a subscription only after verifying the transaction
   against the Flutterwave API — shared by the webhook and the checkout redirect.
   `api/billing/revenuecat` handles iOS purchases; `scripts/reconcile_subscriptions.py` is the

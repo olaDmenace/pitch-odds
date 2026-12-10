@@ -27,6 +27,7 @@ export default async function TopBar() {
     { href: '/results', label: 'Results' },
   ]
   const rest: NavLink[] = [
+    { href: '/top', label: 'Top calls' },
     { href: '/teams', label: 'Teams' },
     { href: '/scorers', label: 'Scorers' },
     ...tournaments,
@@ -37,6 +38,7 @@ export default async function TopBar() {
   const desktopPrimary: NavLink[] = [
     { href: '/', label: 'Fixtures' },
     { href: '/slips', label: 'Slips' },
+    { href: '/top', label: 'Top calls' },
     { href: '/mix', label: 'The Mix' },
     { href: '/results', label: 'Results' },
     { href: '/teams', label: 'Teams' },

@@ -2,6 +2,9 @@
 
 export const MIX_SIZES = [5, 10, 15, 20] as const
 export type MixSize = (typeof MIX_SIZES)[number]
+// Without Pro a Mix is this many matches; the sizes above are Pro (owner decision 2026-12-09).
+// A shared Mix link opens for everyone at whatever size it was made.
+export const FREE_MIX_SIZE = 2
 export const MAX_MIX = 20
 export type ShareTarget = 'x' | 'facebook' | 'whatsapp' | 'telegram'
 

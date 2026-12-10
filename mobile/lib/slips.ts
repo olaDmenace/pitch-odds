@@ -23,6 +23,7 @@ export type Slip = {
   status: 'pending' | 'won' | 'lost' | 'void'
   variant?: number | null
   legs_won: number | null
+  created_at?: string | null
 }
 
 export type MatchLabel = { home: string; away: string }
@@ -83,4 +84,58 @@ export function legLabel(leg: SlipLeg, label: MatchLabel | undefined): string {
     return leg.pick === 'over' ? 'Over 2.5 goals' : 'Under 2.5 goals'
   }
   return `${String(leg.market)}: ${String(leg.pick)}`
+}
+
+// The shape of a pending slip, without its picks (RPC slip_teasers, migration 0042). It is what
+// a reader without Pro sees of today's desk: every number is the real one, and no match,
+// market or pick comes back.
+export type SlipTeaser = {
+  id: number
+  slip_date: string
+  target_odds: number
+  variant: number
+  combined_odds: number
+  model_prob: number
+  legs_count: number
+  created_at: string
+}
+
+export async function getSlipTeasers(): Promise<SlipTeaser[]> {
+  try {
+    const { data, error } = await supabase.rpc('slip_teasers')
+    if (error) return []
+    return (data ?? []) as SlipTeaser[]
+  } catch {
+    return [] // the locked cards are an extra; the screen works without them
+  }
+}
+
+export function slipTitle(target: number): string {
+  if (target === 1) return 'Call of the Day'
+  if (target === 2) return 'The Banker'
+  return target ? `${target}-odds slip` : 'Best of the day'
+}
+
+const shortTitle = (target: number) =>
+  target === 2 ? 'The Banker' : target ? `${target}x` : 'Best of the day'
+
+export type DeskReceipt = { won: number; total: number; winners: string[]; publishedAt: string | null }
+
+// "Yesterday on the desk": how the members' slips of the previous UTC day ended, from the
+// public settled record. The count is stated whatever it is, 0 of N included. The Call of the
+// Day is left out because it was never members-only.
+export function yesterdayReceipt(settled: Slip[], now: Date): DeskReceipt | null {
+  const day = new Date(now.getTime() - 86_400_000).toISOString().slice(0, 10)
+  const slips = settled.filter(
+    (s) => s.slip_date === day && s.target_odds !== 1 && (s.status === 'won' || s.status === 'lost')
+  )
+  if (slips.length === 0) return null
+  const won = slips.filter((s) => s.status === 'won')
+  const stamps = slips.map((s) => s.created_at).filter((c): c is string => !!c).sort()
+  return {
+    won: won.length,
+    total: slips.length,
+    winners: won.map((s) => `${shortTitle(s.target_odds)} at ${s.combined_odds.toFixed(2)}`),
+    publishedAt: stamps[0] ?? null,
+  }
 }

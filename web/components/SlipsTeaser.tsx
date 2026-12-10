@@ -36,6 +36,12 @@ export default async function SlipsTeaser() {
     .order('slip_date', { ascending: false })
     .order('target_odds')
     .limit(60)
+  // The shape of today's pending slips (no picks): how many, and how long the longest is.
+  const { data: teasers } = await supabase().rpc('slip_teasers')
+  const desk = ((teasers ?? []) as { target_odds: number; combined_odds: number }[]).filter(
+    (t) => t.target_odds !== 1
+  )
+  const longest = desk.reduce((m, t) => Math.max(m, t.combined_odds), 0)
   const settled = ((data ?? []) as SlipRow[]).filter((s) => s.status === 'won' || s.status === 'lost')
   const latest = settled.slice(0, 5)
   const won = settled.filter((s) => s.status === 'won').length
@@ -55,7 +61,11 @@ export default async function SlipsTeaser() {
       >
         <span className="min-w-0">
           <span className="t-display-sm block text-[24px]!">Today’s desk</span>
-          <span className="mt-0.5 block text-[12.5px] text-mut">Call of the Day is free before kickoff</span>
+          <span className="mt-0.5 block text-[12.5px] text-mut">
+            {desk.length > 0
+              ? `${desk.length} member${desk.length === 1 ? '’s slip' : 's’ slips'} open, up to ${longest.toFixed(2)}x · Call of the Day is free`
+              : 'Call of the Day is free before kickoff'}
+          </span>
         </span>
         <Chip variant="pro">
           <LockIcon /> Pro

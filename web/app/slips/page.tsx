@@ -10,6 +10,7 @@ import { pct } from '@/lib/format'
 import { pctInt } from '@/lib/ticks'
 import { legLabel, type MatchLabel, type SlipLeg } from '@/lib/slipLabel'
 import CopySlipButton from '@/components/CopySlipButton'
+import LocalTime from '@/components/LocalTime'
 import ProPassButton from '@/components/ProPassButton'
 import TickGrid, { TickLegend } from '@/components/TickGrid'
 import Block from '@/components/ui/Block'
@@ -57,6 +58,34 @@ type Slip = {
   variant?: number | null
   legs_won: number | null
   settled_at: string | null
+  created_at?: string | null
+}
+
+// What a visitor without Pro may know about a pending slip: its shape, never its picks
+// (public.slip_teasers(), migration 0042).
+type Teaser = {
+  id: number
+  slip_date: string
+  target_odds: number
+  variant: number
+  combined_odds: number
+  model_prob: number
+  legs_count: number
+  created_at: string
+}
+
+// The last day whose members' slips have all settled, as a receipt: how many landed, which,
+// and when members were shown them. The count is stated whatever it is, a bad day included.
+function lastDeskDay(settled: Slip[]) {
+  const desk = settled.filter(
+    (s) => s.target_odds !== 1 && (s.status === 'won' || s.status === 'lost')
+  )
+  const date = desk[0]?.slip_date
+  if (!date) return null
+  const day = desk.filter((s) => s.slip_date === date)
+  const wins = day.filter((s) => s.status === 'won')
+  const shownAt = day.map((s) => s.created_at).filter(Boolean).sort()[0] ?? null
+  return { date, total: day.length, wins, shownAt }
 }
 
 async function matchLabels(slips: Slip[]): Promise<Map<number, MatchLabel>> {
@@ -139,6 +168,15 @@ export default async function SlipsPage() {
   const rest = pending.filter((s) => s.target_odds !== 1)
   const settled = (settledRows ?? []) as Slip[]
   const labels = await matchLabels([...pending, ...settled])
+  // Without Pro the pending slips themselves are not readable; their shape is.
+  let locked: Teaser[] = []
+  if (!pro) {
+    const { data: teasers } = await supabase().rpc('slip_teasers')
+    locked = ((teasers ?? []) as Teaser[])
+      .filter((t) => t.target_odds !== 1)
+      .sort((a, b) => (TIER_ORDER[a.target_odds] ?? 9) - (TIER_ORDER[b.target_odds] ?? 9))
+  }
+  const receipt = pro ? null : lastDeskDay(settled)
 
   const decided = settled.filter((s) => s.status === 'won' || s.status === 'lost')
   const won = decided.filter((s) => s.status === 'won').length
@@ -150,7 +188,13 @@ export default async function SlipsPage() {
   // Beside the Call of the Day: the members block for everyone else, or the thin-slate note
   // for a member on a day with nothing to show.
   const side = !pro ? (
-    <MembersBlock hasCall={call != null} signedIn={user != null} passes={user ? passes : 0} />
+    <MembersBlock
+      hasCall={call != null}
+      signedIn={user != null}
+      passes={user ? passes : 0}
+      lockedCount={locked.length}
+      receipt={receipt}
+    />
   ) : rest.length === 0 && !call ? (
     <ThinSlateNote />
   ) : null
@@ -221,6 +265,23 @@ export default async function SlipsPage() {
         </div>
       )}
 
+      {!pro && locked.length > 0 && (
+        <div className="mt-6">
+          <p className="mb-3 max-w-[68ch] text-[14px] leading-relaxed text-mut">
+            <b className="text-ink">On the desk right now, for members.</b> The odds and the
+            chance of landing below are the real ones for each slip. The matches and picks
+            open with Pro, and for everyone once the slip settles.
+          </p>
+          <div className="anim-stagger grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))]">
+            {locked.map((t, i) => (
+              <div key={t.id} style={{ '--i': i } as CSSProperties}>
+                <LockedSlipCard t={t} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <h2 className="t-display-md mt-12">The record</h2>
       {decided.length > 0 && (
         <Reveal className="mt-4">
@@ -277,24 +338,63 @@ export default async function SlipsPage() {
 }
 
 // Pending Pro slips are never shown blurred: a visitor without Pro gets a lock chip, the
-// reason, and one action.
+// reason, one action, and the receipt for the last settled day. The slips' real odds and
+// chances follow in LockedSlipCard.
 function MembersBlock({
   hasCall,
   signedIn,
   passes,
+  lockedCount,
+  receipt,
 }: {
   hasCall: boolean
   signedIn: boolean
   passes: number
+  lockedCount: number
+  receipt: ReturnType<typeof lastDeskDay>
 }) {
+  const dayText = receipt
+    ? new Date(`${receipt.date}T00:00:00Z`).toLocaleDateString('en-GB', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'UTC',
+      })
+    : null
   return (
     <Block className="anim-rise" style={{ '--delay': '140ms' } as CSSProperties}>
       <Chip variant="pro">
         <LockIcon /> Pro
       </Chip>
       <h3 className="t-display-sm mt-3">
-        {hasCall ? 'The rest of today’s desk is for members.' : 'Today’s slips are for members.'}
+        {lockedCount > 0
+          ? `${lockedCount} more slip${lockedCount === 1 ? ' is' : 's are'} on the desk for members.`
+          : hasCall
+            ? 'The rest of today’s desk is for members.'
+            : 'Today’s slips are for members.'}
       </h3>
+      {receipt && (
+        <p className="mt-3 max-w-[62ch] rounded-[12px] bg-surface px-3.5 py-3 text-[14.5px] leading-relaxed">
+          <b>{dayText}:</b> {receipt.wins.length} of {receipt.total} members’ slip
+          {receipt.total === 1 ? '' : 's'} landed
+          {receipt.wins.length > 0 && (
+            <>
+              {' '}
+              -{' '}
+              {receipt.wins
+                .map((s) => `${slipTitle(s.target_odds)} at ${s.combined_odds.toFixed(2)}`)
+                .join(', ')}
+            </>
+          )}
+          .
+          {receipt.shownAt && (
+            <>
+              {' '}
+              Members had them at <LocalTime iso={receipt.shownAt} withDate={false} />.
+            </>
+          )}
+        </p>
+      )}
       <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-mut">
         The next call is the mystery - the past calls are the proof, and the proof is free:
         every slip we have ever published settles below, wins and losses alike. When the
@@ -312,6 +412,44 @@ function MembersBlock({
             {signedIn ? 'Go Pro' : 'Sign up free - get 3 Pro passes'}
           </Button>
         )}
+      </div>
+    </Block>
+  )
+}
+
+// A pending members' slip as a visitor without Pro sees it: every number is the real one, and
+// each leg is a locked row. Nothing is blurred and nothing is invented.
+function LockedSlipCard({ t }: { t: Teaser }) {
+  const title = `${slipTitle(t.target_odds)}${t.variant === 2 ? ' · B' : ''}`
+  return (
+    <Block
+      as="article"
+      aria-label={`${title}, ${t.slip_date}, ${t.legs_count} legs, picks for members`}
+      className="flex h-full flex-col"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <Label>
+          {t.slip_date} · {t.legs_count} leg{t.legs_count === 1 ? '' : 's'}
+        </Label>
+        <Chip variant="pro">
+          <LockIcon /> Pro
+        </Chip>
+      </div>
+      <h3 className="t-display-sm mt-3">{title}</h3>
+      <ul className="mt-3 border-t border-bd">
+        {Array.from({ length: t.legs_count }).map((_, i) => (
+          <li key={i} className="flex min-h-11 items-center gap-2.5 border-b border-bd text-[14px] font-medium text-mut">
+            <LockIcon size={13} /> Leg {i + 1} - match and pick for members
+          </li>
+        ))}
+      </ul>
+      <div className="mt-auto pt-4">
+        <Label>Combined odds</Label>
+        <Numeral value={t.combined_odds.toFixed(2)} unit="x" size="lg" className="mt-1.5" />
+        <p className="mt-3 text-[13px] leading-relaxed text-mut">
+          Model probability this slip lands: <b className="text-ink">{pct(t.model_prob)}</b> · a
+          slip like this <b className="text-ink">{landsText(t.model_prob)}</b>
+        </p>
       </div>
     </Block>
   )

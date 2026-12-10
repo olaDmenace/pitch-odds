@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useState } from 'react'
-import { FlatList, Share, View } from 'react-native'
+import { FlatList, Share, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { FixtureRow } from '../../components/FixtureCard'
 import { Button, CardSkeletons, EmptyState, ErrorState, ScreenHeader, Segmented } from '../../components/ui'
 import { getFixtures, SITE, type Fixture } from '../../lib/api'
+import { iapAvailable } from '../../lib/iap'
+import { isProUser } from '../../lib/pro'
 import type { Pick } from '../../lib/lean'
-import { size, space, themed } from '../../lib/theme'
+import { size, space, themed, type as typo } from '../../lib/theme'
 
 // The Mix, natively: a random handful of upcoming fixtures with our calibrated read.
 // Reshuffle with haptics; share via the native sheet. Not tips, never betting advice.
 const SIZES = [3, 5, 7] as const
+// Without Pro the Mix is a set of two (owner decision 2026-12-09); the larger sets are a Pro
+// feature and show as locked options that lead to the Account tab.
+const FREE_SIZE = 2
+const PRO_DEFAULT = 5
 
 function pick(pool: Fixture[], n: number): Fixture[] {
   const copy = [...pool]
@@ -36,8 +43,10 @@ export default function Mix() {
   // null = still loading — never show "no fixtures" while the request is in flight.
   const [pool, setPool] = useState<Fixture[] | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
-  const [size, setSize] = useState<number>(5)
+  const [pro, setPro] = useState(false)
+  const [size, setSize] = useState<number>(FREE_SIZE)
   const [shown, setShown] = useState<Fixture[]>([])
+  const router = useRouter()
 
   const reshuffle = useCallback(
     (p: Fixture[], n: number) => {
@@ -48,14 +57,42 @@ export default function Mix() {
   )
 
   useEffect(() => {
-    getFixtures()
-      .then((f) => {
+    // Entitlement first, so a member never sees the two-match set flash before their own.
+    Promise.all([getFixtures(), isProUser()])
+      .then(([f, ok]) => {
+        const n = ok ? PRO_DEFAULT : FREE_SIZE
+        setPro(ok)
+        setSize(n)
         setPool(f)
-        setShown(pick(f, 5))
+        setShown(pick(f, n))
         setLoadFailed(false)
       })
       .catch(() => setLoadFailed(true))
   }, [])
+
+  // Membership can change while the tab is alive (a purchase or a pass on another tab).
+  useFocusEffect(
+    useCallback(() => {
+      let stop = false
+      isProUser().then((ok) => {
+        if (stop || ok === pro) return
+        const n = ok ? PRO_DEFAULT : FREE_SIZE
+        setPro(ok)
+        setSize(n)
+        if (pool) setShown(pick(pool, n))
+      })
+      return () => {
+        stop = true
+      }
+    }, [pro, pool])
+  )
+
+  const options = pro
+    ? SIZES.map((n) => ({ key: n as number, label: String(n) }))
+    : [
+        { key: FREE_SIZE as number, label: String(FREE_SIZE) },
+        ...SIZES.map((n) => ({ key: n as number, label: `${n} · Pro` })),
+      ]
 
   const share = async () => {
     const lines = shown.map((f) => {
@@ -85,9 +122,14 @@ export default function Mix() {
             <View style={s.controls}>
               <Segmented
                 style={s.seg}
-                options={SIZES.map((n) => ({ key: n as number, label: String(n) }))}
+                options={options}
                 value={size}
                 onChange={(n) => {
+                  // A locked size is not selected: it opens the Account tab instead.
+                  if (!pro && n !== FREE_SIZE) {
+                    router.push('/account')
+                    return
+                  }
                   setSize(n)
                   reshuffle(pool ?? [], n)
                 }}
@@ -101,6 +143,14 @@ export default function Mix() {
                 style={s.shuffle}
               />
             </View>
+            {!pro && pool !== null && (
+              <Text style={s.fine} accessibilityRole="link" onPress={() => router.push('/account')}>
+                Sets of {SIZES.join(', ')} are a Pro feature.{' '}
+                {iapAvailable()
+                  ? 'See membership on the Account tab — no account needed.'
+                  : 'New accounts get 3 free Pro passes — sign in on the Account tab.'}
+              </Text>
+            )}
           </View>
         }
         ListEmptyComponent={
@@ -132,5 +182,6 @@ const useStyles = themed((T) => ({
   controls: { flexDirection: 'row', gap: space[2], alignItems: 'center' },
   seg: { flex: 1 },
   shuffle: { flexShrink: 0 },
+  fine: { ...typo.bodySm, color: T.mut },
   shareBar: { position: 'absolute', bottom: space[4], left: space[4], right: space[4] },
 }))

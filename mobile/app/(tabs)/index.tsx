@@ -151,6 +151,23 @@ export default function Fixtures() {
               </ScrollView>
             </View>
             {hero && <HeroCall f={hero} onOpen={() => router.push(`/match/${hero.matchId}`)} />}
+            {/* The Pro shortlist: today's ten strongest calls, ranked. Same visibility rule as
+                the hero block, so it never sits above a filtered list. */}
+            {hero && (
+              <PressScale
+                onPress={() => router.push('/shortlist')}
+                accessibilityRole="link"
+                accessibilityLabel="Strongest calls: today's ten, ranked. A Pro feature."
+              >
+                <Block style={s.shortlist}>
+                  <View style={s.shortlistText}>
+                    <Text style={s.shortlistTitle}>Strongest calls</Text>
+                    <Label numberOfLines={1}>Today&apos;s ten, ranked</Label>
+                  </View>
+                  <Chip tone="pro" label="Pro" />
+                </Block>
+              </PressScale>
+            )}
           </View>
         }
         ListEmptyComponent={
@@ -233,4 +250,7 @@ const useStyles = themed((T) => ({
   },
   liveScore: { ...typo.numMd, ...tekoBox(22, 1.1), color: T.onInv },
   heroTeams: { ...typo.displaySm },
+  shortlist: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  shortlistText: { flex: 1, gap: space[1] },
+  shortlistTitle: { ...typo.displaySm, color: T.ink },
 }))

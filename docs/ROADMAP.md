@@ -190,6 +190,33 @@ Code: `slips.MAX_SLIPS_PER_MATCH`, `build_spread_tiers`, `count_matches`, `build
 Noted alongside, not acted on: legs the model rated 80%+ have landed 70% (23 of 33) on the
 live record. Small sample; revisit at the blend review (4-6 January 2027).
 
+### 1.3i What free users see of Pro: locked previews, the shortlist, the Mix limit — shipped 2026-12-10
+Owner decision, 2026-12-09, at 40 accounts, 5 ever paid, 1 active. The free tier already
+answered a bettor's question (every match's probabilities, the Call of the Day, a full-size
+Mix), so Pro sold mostly packaging, and a visitor saw a blank "for members" wall with nothing
+behind it. Four changes, none of which hides a probability or a settled result:
+
+1. **Locked slip cards.** `public.slip_teasers()` (migration 0042) returns each pending slip's
+   tier, leg count, combined odds, model probability and publish time, never its legs. A
+   visitor without Pro sees one locked card per slip with those real numbers, and a receipt
+   for the last settled day ("0 of 4 members' slips landed", or the winners and their odds,
+   whichever is true). Nothing is blurred or invented.
+2. **Top calls (`/top`, Pro).** The day's strongest calls across all leagues, one per match,
+   ranked (`web/lib/shortlist.ts`, twin in `mobile/lib/shortlist.ts`). Without Pro the rows
+   show rank, competition and probability; match and pick are left out of the HTML. The
+   "Most confident" sort on the fixtures board is Pro for the same reason. This gate is
+   interface-only: the inputs are the public predictions.
+3. **The Mix.** Free is a set of 2 matches (`FREE_MIX_SIZE`); larger sets are Pro. A shared
+   Mix link still opens for everyone.
+5. **A reason to stay.** The weekly digest gives members "Your week on the desk": every slip
+   of the last seven days with its result and the true count. Non-members get the count and
+   a Go Pro link.
+
+Not changed: match probabilities, the record, the free Call of the Day, and the three free
+24-hour passes (owner: the pass is the full taste, on purpose). Rejected for now: putting
+over/under and BTTS behind Pro. Measure Pro sign-ups before adding anything else.
+Open question: the digest's "The week ahead" still lists five confident calls for everyone.
+
 ### 1.4 Copy-friendly slips (action-friction reducer)
 One-tap "Copy slip" on Daily Slips and the Mix: clean text with legs, markets and odds, ready
 to rebuild at any bookmaker. The honest ceiling of "help users act": we never touch the

@@ -7,6 +7,7 @@ import ProbBar from './ProbBar'
 import TeamLogo from './TeamLogo'
 import LocalTime from './LocalTime'
 import Numeral from './ui/Numeral'
+import { usePro } from '@/lib/usePro'
 import Segmented from './ui/Segmented'
 import UiChip from './ui/Chip'
 import { pct } from '@/lib/format'
@@ -74,7 +75,11 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
   const follows = useFollows()
   const [followingOnly, setFollowingOnly] = useState(false)
 
-  let filtered = filterAndSort(items, view, now)
+  // Ranking the whole slate by confidence is the Pro shortlist (/top). Until we know the
+  // visitor is not a member the chosen sort is honoured, so a member never sees it flicker.
+  const pro = usePro()
+  const sort = view.sort === 'confident' && pro === false ? 'soon' : view.sort
+  let filtered = filterAndSort(items, { ...view, sort }, now)
   if (followingOnly) filtered = filtered.filter((f) => follows.set.has(f.compId))
   const total = filtered.length
   const pages = pageCount(total)
@@ -163,11 +168,14 @@ export default function FixturesBoard({ items, comps }: { items: FixtureVM[]; co
         />
         <Segmented
           label="Sort"
-          value={view.sort}
-          onChange={(v) => update({ sort: v })}
+          value={sort}
+          onChange={(v) => {
+            if (v === 'confident' && pro === false) router.push('/top')
+            else update({ sort: v })
+          }}
           options={[
             ['soon', 'Soonest'],
-            ['confident', 'Most confident'],
+            ['confident', pro === false ? 'Most confident · Pro' : 'Most confident'],
           ]}
         />
       </div>

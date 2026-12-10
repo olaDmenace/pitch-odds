@@ -516,10 +516,11 @@ class TestSpreadRule:
     def test_thin_slate_keeps_its_slip_by_falling_back(self) -> None:
         from pitchodds.slips import build_spread_tiers
 
-        pool = self._pool(3)  # only three matches: the limit would leave nothing to build
-        usage = {0: 2, 1: 2, 2: 2}
+        pool = self._pool(5)  # five matches, every one already in two slips today
+        usage = {i: 2 for i in range(5)}
+        assert build_spread_tiers(pool, (3,), dict(usage), cap=None)  # the slate can reach 3x
         tiers = build_spread_tiers(pool, (3,), usage)
-        assert [s["target_odds"] for s in tiers] == [3]
+        assert [s["target_odds"] for s in tiers] == [3]  # so the limit must not cost the slip
 
     def test_cap_none_is_the_old_behaviour(self) -> None:
         from pitchodds.slips import build_spread_tiers, build_tier_slips, slip_key

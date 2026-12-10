@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { track } from '@vercel/analytics'
 import type { MixFixtureVM } from '@/lib/fixtures'
 import {
+  FREE_MIX_SIZE,
   MIX_SIZES,
   MIX_WINDOWS,
   type MixSize,
@@ -13,6 +14,8 @@ import {
   pickRandom,
   windowFixtures,
 } from '@/lib/mix'
+import Link from 'next/link'
+import { usePro } from '@/lib/usePro'
 import MixCard from './MixCard'
 import ShareBar from './ShareBar'
 import Button from './ui/Button'
@@ -38,15 +41,25 @@ export default function MixBoard({ pool, baseUrl }: { pool: MixFixtureVM[]; base
   // `now` is fixed at mount (lazy initialiser keeps render pure); windows are judged against it.
   const [now] = useState(() => new Date())
   const [win, setWin] = useState<MixWindow>(() => defaultWindow(pool, now))
-  const [size, setSize] = useState<MixSize>(5)
+  // Without Pro a Mix is FREE_MIX_SIZE matches. The first pick is drawn at that size and
+  // grows to five once we know the visitor is a member, so nobody is shown a set they
+  // cannot keep.
+  const pro = usePro()
+  const [size, setSize] = useState<MixSize | typeof FREE_MIX_SIZE>(FREE_MIX_SIZE)
   const [shown, setShown] = useState<MixFixtureVM[]>(() =>
-    pickRandom(windowFixtures(pool, win, now), 5),
+    pickRandom(windowFixtures(pool, win, now), FREE_MIX_SIZE),
   )
   const mounted = useMounted()
+  const [grown, setGrown] = useState(false)
+  if (pro === true && !grown) {
+    setGrown(true)
+    setSize(5)
+    setShown(pickRandom(windowFixtures(pool, win, now), 5))
+  }
 
   const windowed = windowFixtures(pool, win, now)
 
-  const reshuffle = (nextSize: MixSize, nextWin: MixWindow = win) => {
+  const reshuffle = (nextSize: MixSize | typeof FREE_MIX_SIZE, nextWin: MixWindow = win) => {
     const sub = windowFixtures(pool, nextWin, now)
     setShown(pickRandom(sub, nextSize))
     setSize(nextSize)
@@ -100,18 +113,49 @@ export default function MixBoard({ pool, baseUrl }: { pool: MixFixtureVM[]; base
       {/* Size */}
       <div className="mt-3">
         <Label>Matches in the set</Label>
-        <div className="mt-1 flex flex-wrap gap-2">
-          {MIX_SIZES.map((n) => (
-            <Pill
-              key={n}
-              active={size === n}
-              disabled={n > windowed.length && windowed.length > 0}
-              onClick={() => reshuffle(n)}
-            >
-              {n}
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          {pro !== true && (
+            <Pill active disabled={false} onClick={() => reshuffle(FREE_MIX_SIZE)}>
+              {FREE_MIX_SIZE}
             </Pill>
-          ))}
+          )}
+          {MIX_SIZES.map((n) =>
+            pro === true ? (
+              <Pill
+                key={n}
+                active={size === n}
+                disabled={n > windowed.length && windowed.length > 0}
+                onClick={() => reshuffle(n)}
+              >
+                {n}
+              </Pill>
+            ) : (
+              <Link
+                key={n}
+                href="/account"
+                aria-label={`${n} matches - a Pro feature`}
+                className="group flex h-11 shrink-0 items-center"
+              >
+                <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-bd px-3.5 pt-[0.14em] font-display text-[16px] font-semibold uppercase leading-none tracking-[0.03em] text-faint group-hover:border-ink group-hover:text-ink">
+                  {n}
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="4" y="11" width="16" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                </span>
+              </Link>
+            )
+          )}
         </div>
+        {pro === false && (
+          <p className="mt-1.5 max-w-[60ch] text-[12.5px] leading-snug text-mut">
+            A free Mix is {FREE_MIX_SIZE} matches. Sets of 5 to 20 are for{' '}
+            <Link href="/account" className="font-semibold text-ink underline underline-offset-4">
+              Pro members
+            </Link>
+            .
+          </p>
+        )}
       </div>
 
       {windowed.length === 0 ? (

@@ -5,7 +5,17 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { Pressable } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
 import { Block, Button, Chip, Hairline, Label, Numeral, PullRefreshList, Rise, ScaleIn, ScreenHeader, SectionTitle, toneOf } from '../../components/ui'
-import { getSlips, legLabel, slipLabels, type MatchLabel, type Slip } from '../../lib/slips'
+import {
+  getSlips,
+  getSlipTeasers,
+  legLabel,
+  slipLabels,
+  slipTitle,
+  yesterdayReceipt,
+  type MatchLabel,
+  type Slip,
+  type SlipTeaser,
+} from '../../lib/slips'
 import { getPassState, isProUser, redeemProPass, type PassState } from '../../lib/pro'
 import { iapAvailable } from '../../lib/iap'
 import { seq, stagger } from '../../lib/motion'
@@ -23,14 +33,22 @@ export default function Slips() {
   const [pending, setPending] = useState<Slip[]>([])
   const [settled, setSettled] = useState<Slip[] | null>(null)
   const [labels, setLabels] = useState<Map<number, MatchLabel>>(new Map())
+  // What a reader without Pro sees of today's desk: each slip's shape, never its picks.
+  const [teasers, setTeasers] = useState<SlipTeaser[]>([])
 
   // Free for everyone before kickoff; the rest of the desk stays behind Pro (migration 0039).
   const call = pending.find((s) => s.target_odds === 1) ?? null
   const rest = pending.filter((s) => s.target_odds !== 1)
 
   const load = useCallback(async () => {
-    const [ok, ps, slips] = await Promise.all([isProUser(), getPassState(), getSlips()])
+    const [ok, ps, slips, locked] = await Promise.all([
+      isProUser(),
+      getPassState(),
+      getSlips(),
+      getSlipTeasers(),
+    ])
     setPro(ok)
+    setTeasers(locked.filter((t) => t.target_odds !== 1).sort(byTier))
     setPass(ps)
     setPending([...slips.pending].sort(byTier))
     setSettled(slips.settled)
@@ -52,6 +70,7 @@ export default function Slips() {
 
   const decided = (settled ?? []).filter((s) => s.status === 'won' || s.status === 'lost')
   const won = decided.filter((s) => s.status === 'won').length
+  const receipt = yesterdayReceipt(settled ?? [], new Date())
 
   return (
     <SafeAreaView style={s.root} edges={['top']}>
@@ -72,7 +91,8 @@ export default function Slips() {
                   we are: short slips win often and pay little, long ones the other way round. We
                   show the trade and you pick. Members see them before kickoff; every slip settles
                   publicly below. If a match is postponed or called off, that leg is void and
-                  the slip settles on the rest. Never betting advice.
+                  the slip settles on the rest. No match appears in more than two of a day&apos;s
+                  slips, so one result can&apos;t decide them all. Never betting advice.
                 </>
               }
             />
@@ -112,45 +132,64 @@ export default function Slips() {
                 </View>
               )
             ) : (
-              <Rise delay={seq.block}>
-                <Block>
-                  <Chip tone="pro" label="Pro" />
-                  <Text style={s.body}>
-                    <Text style={s.strong}>
-                      {call
-                        ? 'The rest of today’s desk is for members.'
-                        : 'Today’s slips are for members.'}
-                    </Text>{' '}
-                    The next call is the mystery — the past calls are the proof, and the proof is
-                    free: every slip ever published settles below, wins and losses alike. Members
-                    get tomorrow&apos;s slips and The Banker before kickoff.
-                    {/* Only where the store sells it (iOS). Elsewhere there is nothing to buy
-                        in the app, so the line would be a dead end - and pointing at the
-                        website to pay is not allowed on Google Play. */}
-                    {iapAvailable() && ' Unlock membership from the Account tab — no account needed.'}
-                  </Text>
-                  {pass.signedIn && pass.passes > 0 && (
-                    <Button
-                      variant="hero"
-                      full={false}
-                      disabled={redeeming}
-                      onPress={usePass}
-                      label={redeeming ? 'Unlocking…' : `Use a free Pro pass (${pass.passes} left)`}
-                    />
-                  )}
-                  {pass.signedIn && pass.passes > 0 && (
-                    <Text style={s.fine}>
-                      24 hours of the full Pro desk — no card, no catch.
+              <View style={s.stack}>
+                <Rise delay={seq.block}>
+                  <Block>
+                    <Chip tone="pro" label="Pro" />
+                    <Text style={s.body}>
+                      <Text style={s.strong}>
+                        {call
+                          ? 'The rest of today’s desk is for members.'
+                          : 'Today’s slips are for members.'}
+                      </Text>{' '}
+                      The next call is the mystery — the past calls are the proof, and the proof is
+                      free: every slip ever published settles below, wins and losses alike. Members
+                      get tomorrow&apos;s slips and The Banker before kickoff.
+                      {/* Only where the store sells it (iOS). Elsewhere there is nothing to buy
+                          in the app, so the line would be a dead end - and pointing at the
+                          website to pay is not allowed on Google Play. */}
+                      {iapAvailable() && ' Unlock membership from the Account tab — no account needed.'}
                     </Text>
-                  )}
-                  {!pass.signedIn && (
-                    <Text style={s.fine}>
-                      {iapAvailable() ? 'Optional: new' : 'New'} accounts get 3 free Pro passes —
-                      sign in from the Account tab to use yours.
-                    </Text>
-                  )}
-                </Block>
-              </Rise>
+                    {pass.signedIn && pass.passes > 0 && (
+                      <Button
+                        variant="hero"
+                        full={false}
+                        disabled={redeeming}
+                        onPress={usePass}
+                        label={redeeming ? 'Unlocking…' : `Use a free Pro pass (${pass.passes} left)`}
+                      />
+                    )}
+                    {pass.signedIn && pass.passes > 0 && (
+                      <Text style={s.fine}>
+                        24 hours of the full Pro desk — no card, no catch.
+                      </Text>
+                    )}
+                    {!pass.signedIn && (
+                      <Text style={s.fine}>
+                        {iapAvailable() ? 'Optional: new' : 'New'} accounts get 3 free Pro passes —
+                        sign in from the Account tab to use yours.
+                      </Text>
+                    )}
+                    {receipt && (
+                      <Text style={s.fine}>
+                        Yesterday: {receipt.won} of {receipt.total} members&apos; slip
+                        {receipt.total === 1 ? '' : 's'} landed
+                        {receipt.winners.length > 0 ? ` — ${receipt.winners.join(', ')}` : ''}.
+                        {receipt.publishedAt
+                          ? ` Members had ${receipt.total === 1 ? 'it' : 'them'} at ${new Date(
+                              receipt.publishedAt
+                            ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
+                          : ''}
+                      </Text>
+                    )}
+                  </Block>
+                </Rise>
+                {teasers.map((t, i) => (
+                  <Rise key={t.id} delay={seq.block + stagger(i + 1)}>
+                    <LockedSlipCard slip={t} />
+                  </Rise>
+                ))}
+              </View>
             )}
 
             <SectionTitle style={s.h2}>
@@ -183,14 +222,8 @@ export default function Slips() {
 // bigger return. Nothing is retired: the trade is shown, not made for the reader.
 const TIER_ORDER: Record<number, number> = { 1: 0, 2: 1, 3: 2, 5: 3, 10: 4, 20: 5, 0: 6 }
 
-function byTier(a: Slip, b: Slip): number {
+function byTier(a: { target_odds: number }, b: { target_odds: number }): number {
   return (TIER_ORDER[a.target_odds] ?? 9) - (TIER_ORDER[b.target_odds] ?? 9)
-}
-
-function slipTitle(target: number): string {
-  if (target === 1) return 'Call of the Day'
-  if (target === 2) return 'The Banker'
-  return target ? `${target}-odds slip` : 'Best of the day'
 }
 
 // People feel frequencies, not percentages.
@@ -302,6 +335,63 @@ function SlipCard({ slip, labels, hero = false }: { slip: Slip; labels: Map<numb
         doesn&apos;t: {Math.round((1 - slip.model_prob) * 100)}% · a slip like this{' '}
         {landsText(slip.model_prob)}
       </Text>
+    </Block>
+  )
+}
+
+// A pending members' slip as a reader without Pro sees it: the tier, the number of legs, the
+// real combined odds and the real chance of landing. The picks are not on the device at all
+// (the server never sends them), so each leg is a plain locked row: nothing blurred, nothing
+// made up. The one action lives in the members block above.
+function LockedSlipCard({ slip }: { slip: SlipTeaser }) {
+  const s = useStyles()
+  const T = useTheme()
+  const c = toneOf(T, 'card')
+  const title = `${slipTitle(slip.target_odds)}${slip.variant === 2 ? ' · B' : ''}`
+  const legs = Math.max(0, slip.legs_count)
+  return (
+    <Block>
+      <View
+        accessible
+        accessibilityLabel={`${title}, ${legs} leg${legs === 1 ? '' : 's'}, ${slip.combined_odds.toFixed(
+          2
+        )} combined odds, picks for members`}
+        style={s.stack}
+      >
+        <View style={s.cardHead}>
+          <View style={s.cardTitleCol}>
+            <Label color={c.mut}>
+              {slip.slip_date} · {legs} leg{legs === 1 ? '' : 's'}
+            </Label>
+            <Text style={[s.cardTitle, { color: c.fg }]}>{title}</Text>
+          </View>
+          <Chip tone="pro" label="Pro" />
+        </View>
+        <Numeral
+          value={slip.combined_odds.toFixed(2)}
+          unit="x"
+          size="lg"
+          color={c.fg}
+          unitColor={T.faint}
+          label={`${slip.combined_odds.toFixed(2)}x`}
+        />
+        <View>
+          {Array.from({ length: legs }).map((_, i) => (
+            <View key={i} style={[s.leg, { borderTopColor: c.bd }]}>
+              <Text style={[s.legText, { color: c.mut }]} numberOfLines={1}>
+                Leg {i + 1}
+              </Text>
+              <Text style={[s.legOdds, { color: c.mut }]}>Members</Text>
+            </View>
+          ))}
+        </View>
+        <Hairline color={c.bd} />
+        <Text style={[s.fine, { color: c.mut }]}>
+          Model probability this slip lands: {Math.round(slip.model_prob * 100)}% · that it
+          doesn&apos;t: {Math.round((1 - slip.model_prob) * 100)}% · a slip like this{' '}
+          {landsText(slip.model_prob)}
+        </Text>
+      </View>
     </Block>
   )
 }

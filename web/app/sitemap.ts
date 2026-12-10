@@ -17,7 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ])
   const fresh = updated ? new Date(updated) : undefined
 
-  const daily: MetadataRoute.Sitemap = ['', '/results', '/slips', '/scorers', '/calibration', '/mix'].map((p) => ({
+  const daily: MetadataRoute.Sitemap = ['', '/results', '/slips', '/top', '/scorers', '/calibration', '/mix'].map((p) => ({
     url: `${SITE}${p}`,
     lastModified: fresh,
     changeFrequency: 'daily',

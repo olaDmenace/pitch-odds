@@ -3,24 +3,29 @@
 Run from model/:  uv run python scripts/send_digest.py   (Mondays via weekly.yml)
 
 One branded email per opted-in account (profiles.email_digest, default true): last week's
-public record (hits AND misses — the honesty contract applies to email too), settled slips,
-and the coming week's most confident calls, lightly personalised with the reader's followed
-teams. No-ops politely without SMTP_HOST. Every email links to /account, where the digest
-can be switched off.
-"""
+public record (hits AND misses — the honesty contract applies to email too), the week's
+slips, and the coming week's most confident calls, lightly personalised with the reader's
+followed teams. Members also get "Your week on the desk": every slip they could see before
+kickoff, listed with how it ended; everyone else gets the same count in one line. No-ops
+politely without SMTP_HOST. Every email links to /account, where the digest can be switched
+off.
 
-# ruff: noqa: E501  (inline-styled HTML email template lines don't wrap)
+What it says and how it looks live in pitchodds.digest (pure, tested). To look at it without
+sending anything:  uv run python scripts/send_digest.py --preview <dir>
+"""
 
 from __future__ import annotations
 
 import logging
 import os
+import sys
 from datetime import UTC, datetime, timedelta
 
 from supabase import Client
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client
+from pitchodds.digest import desk_week, digest_html, digest_text, sample_context
 
 logger = logging.getLogger("pitchodds.digest")
 
@@ -41,18 +46,39 @@ def _week_record(db: Client) -> dict:
     return {"n": len(rows), "hits": hits}
 
 
-def _week_slips(db: Client) -> dict:
-    since = (datetime.now(UTC) - timedelta(days=7)).isoformat()
-    rows = (
+def _week_slips(db: Client) -> list[dict]:
+    """Every slip published in the last seven days, whatever became of it."""
+    since = (datetime.now(UTC).date() - timedelta(days=7)).isoformat()
+    return (
         db.table("daily_slips")
-        .select("status")
-        .in_("status", ["won", "lost"])
-        .gte("settled_at", since)
-        .limit(50)
+        .select("slip_date, target_odds, variant, combined_odds, status")
+        .gte("slip_date", since)
+        .order("slip_date", desc=True)
+        .limit(100)
         .execute()
         .data
     )
-    return {"n": len(rows), "won": sum(1 for r in rows if r["status"] == "won")}
+
+
+def _member_ids(db: Client, now: datetime) -> set[str]:
+    """Profiles Pro applies to right now. The same rule as the database's is_pro() and
+    send_push._entitled_ids: an active or trialing subscription inside its period, an admin,
+    or a free pass still running."""
+    subs = (
+        db.table("subscriptions")
+        .select("profile_id, current_period_end")
+        .in_("status", ["active", "trialing"])
+        .execute()
+        .data
+    )
+    ids = {
+        s["profile_id"]
+        for s in subs
+        if s.get("current_period_end") is None or s["current_period_end"] > now.isoformat()
+    }
+    ids |= {a["id"] for a in db.table("profiles").select("id").eq("role", "admin").execute().data}
+    running = db.table("profiles").select("id").gt("pro_pass_until", now.isoformat()).execute().data
+    return ids | {p["id"] for p in running}
 
 
 def _upcoming(db: Client) -> list[dict]:
@@ -136,61 +162,36 @@ def _follows(db: Client) -> dict[str, set[int]]:
     return out
 
 
-def _html(record: dict, slips: dict, upcoming: list[dict], yours: list[dict]) -> str:
-    def row(f: dict) -> str:
-        return (
-            f'<tr><td style="padding:6px 0;color:#f4f4ef;font-size:14px">{f["home"]} v {f["away"]}'
-            f'</td><td style="padding:6px 0;color:#9a9a93;font-size:12px;text-align:right">'
-            f'{f["when"]} · top call {round(f["conf"] * 100)}% · '
-            f'<a href="{SITE}/match/{f["id"]}" style="color:#c6f135">read</a></td></tr>'
-        )
+def _preview(out_dir: str) -> None:
+    """Write the member and non-member digests to files, from made-up data. Sends nothing
+    and reads nothing: this is how the template is looked at."""
+    from pathlib import Path
 
-    hit_line = (
-        f'{record["hits"]} of {record["n"]} 1X2 calls hit '
-        f'({round(record["hits"] / record["n"] * 100)}%)'
-        if record["n"]
-        else "no matches resolved"
-    )
-    slip_line = f' · slips: {slips["won"]}/{slips["n"]} landed' if slips["n"] else ""
-    yours_html = (
-        (
-            '<h3 style="color:#f4f4ef;font-size:15px;margin:20px 0 4px">Your teams this week</h3>'
-            f'<table style="width:100%">{"".join(row(f) for f in yours[:6])}</table>'
-        )
-        if yours
-        else ""
-    )
-    return f"""
-<div style="background:#070707;padding:32px 16px;font-family:Arial,Helvetica,sans-serif;">
-  <div style="max-width:520px;margin:0 auto;background:#0f0f0e;border:1px solid #2a2a27;border-radius:16px;padding:28px;">
-    <div style="font-size:22px;font-weight:800;color:#f4f4ef;">Pitch<span style="color:#c6f135;">Odds</span></div>
-    <h2 style="color:#f4f4ef;font-size:18px;margin:18px 0 4px;">Your week on PitchOdds</h2>
-    <p style="color:#9a9a93;font-size:13px;line-height:20px;margin:0;">
-      Last week: <b style="color:#f4f4ef">{hit_line}</b>{slip_line} —
-      <a href="{SITE}/results" style="color:#c6f135">the full record</a>, misses included.
-    </p>
-    {yours_html}
-    <h3 style="color:#f4f4ef;font-size:15px;margin:20px 0 4px">The week ahead — most confident calls</h3>
-    <table style="width:100%">{"".join(row(f) for f in upcoming[:5])}</table>
-    <hr style="border:none;border-top:1px solid #2a2a27;margin:22px 0 14px;">
-    <p style="color:#9a9a93;font-size:11px;line-height:16px;margin:0;">
-      Statistics &amp; information — never betting advice. 18+.<br>
-      Manage or switch off this digest from <a href="{SITE}/account" style="color:#c6f135">your account</a>.
-    </p>
-  </div>
-</div>"""
+    now = datetime.now(UTC)
+    ctx = sample_context(now)
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    for name, member in (("digest_member", True), ("digest_free", False)):
+        html = digest_html(member=member, site=SITE, today=now.date(), **ctx)
+        (out / f"{name}.html").write_text(html, encoding="utf-8")
+        (out / f"{name}.txt").write_text(digest_text(member=member, site=SITE, **ctx), "utf-8")
+        logger.info("Wrote %s", out / f"{name}.html")
 
 
 def main() -> None:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
     )
+    if len(sys.argv) > 2 and sys.argv[1] == "--preview":
+        _preview(sys.argv[2])
+        return
     host = os.getenv("SMTP_HOST", "").strip()
     if not host:
         logger.info("SMTP_HOST not set — weekly digest skipped.")
         return
 
     import smtplib
+    from email.mime.multipart import MIMEMultipart
     from email.mime.text import MIMEText
 
     db = make_client(Settings.from_env())
@@ -198,10 +199,12 @@ def main() -> None:
     if not recipients:
         logger.info("No opted-in recipients.")
         return
+    now = datetime.now(UTC)
     record = _week_record(db)
-    slips = _week_slips(db)
+    week = desk_week(_week_slips(db), now.date())
     upcoming = sorted(_upcoming(db), key=lambda f: -f["conf"])
     follows = _follows(db)
+    members = _member_ids(db, now)
 
     port = int(os.getenv("SMTP_PORT", "587"))
     sender = os.getenv("EMAIL_FROM", "PitchOdds <contact@pitchodds.app>")
@@ -216,7 +219,19 @@ def main() -> None:
                 for f in sorted(upcoming, key=lambda f: f["when"])
                 if f["home_team_id"] in mine or f["away_team_id"] in mine
             ]
-            msg = MIMEText(_html(record, slips, upcoming, yours), "html", "utf-8")
+            member = r["id"] in members
+            # Plain text first, HTML last: a client shows the last part it can render.
+            msg = MIMEMultipart("alternative")
+            msg.attach(
+                MIMEText(digest_text(record, week, upcoming, yours, member, SITE), "plain", "utf-8")
+            )
+            msg.attach(
+                MIMEText(
+                    digest_html(record, week, upcoming, yours, member, SITE, now.date()),
+                    "html",
+                    "utf-8",
+                )
+            )
             msg["Subject"] = "Your week on PitchOdds"
             msg["From"] = sender
             msg["To"] = r["email"]
@@ -225,7 +240,12 @@ def main() -> None:
                 sent += 1
             except smtplib.SMTPException:
                 logger.warning("digest failed for %s", r["email"])
-    logger.info("Weekly digest sent to %d of %d recipients.", sent, len(recipients))
+    logger.info(
+        "Weekly digest sent to %d of %d recipients (%d members).",
+        sent,
+        len(recipients),
+        sum(1 for r in recipients if r["id"] in members),
+    )
 
 
 if __name__ == "__main__":
