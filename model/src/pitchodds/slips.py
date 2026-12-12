@@ -233,6 +233,22 @@ def build_spread_tiers(
     return out
 
 
+# A day's slips are built in the morning and then left alone. A build that starts later than
+# this after the day's first slip adds nothing: on 2026-12-11 GitHub fired the morning cron at
+# 21:30, the builder saw that the thin morning slate had produced no Call, Banker or 5x, and
+# built them from the NEXT day's matches under that day's date. Saturday then carried two Calls
+# of the Day and one match in four pending slips. A rerun the same morning (odds arrived late,
+# a manual dispatch) is inside the window and may still fill a missing tier.
+REBUILD_WINDOW_HOURS = 6
+
+
+def day_is_closed(first_created: Any, now: datetime) -> bool:
+    """True when today's first slip is old enough that no further slip may be added today."""
+    if not first_created:
+        return False
+    return _when(now) - _when(first_created) > timedelta(hours=REBUILD_WINDOW_HOURS)
+
+
 # Overshoot cap (owner, 2026-12-08). On a thin slate even the nearest closing leg can land far
 # past the target: on 2026-12-07, four fixtures, the "3x" closed at 4.28 and the "5x" at 7.48.
 # A slip that far over lands like the longer slip it really is, while wearing a badge that

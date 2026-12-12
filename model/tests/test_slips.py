@@ -529,3 +529,13 @@ class TestSpreadRule:
         old = [slip_key(s) for t in (3, 5) for s in build_tier_slips(pool, t)]
         new = [slip_key(s) for s in build_spread_tiers(pool, (3, 5), {}, cap=None)]
         assert sorted(old) == sorted(new)
+
+
+class TestDayIsClosed:
+    def test_a_late_run_may_not_add_slips(self) -> None:
+        from pitchodds.slips import day_is_closed
+
+        first = "2026-12-11T06:09:36+00:00"
+        assert not day_is_closed(None, datetime(2026, 12, 11, 21, 39, tzinfo=UTC))
+        assert not day_is_closed(first, datetime(2026, 12, 11, 8, 0, tzinfo=UTC))
+        assert day_is_closed(first, datetime(2026, 12, 11, 21, 39, tzinfo=UTC))

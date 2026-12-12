@@ -35,6 +35,7 @@ from pitchodds.slips import (
     build_call_of_the_day,
     build_spread_tiers,
     count_matches,
+    day_is_closed,
     leg_candidates,
     resettle_patch,
     split_overshoots,
@@ -77,9 +78,17 @@ def _consensus_odds(db: Client, match_ids: list[int]) -> dict[int, dict[str, flo
 def _build(db: Client) -> None:
     today = datetime.now(UTC).date().isoformat()
     already = (
-        db.table("daily_slips").select("target_odds, legs").eq("slip_date", today).execute().data
+        db.table("daily_slips")
+        .select("target_odds, legs, created_at")
+        .eq("slip_date", today)
+        .execute()
+        .data
     )
     existing = {r["target_odds"] for r in already}
+    first = min((r["created_at"] for r in already if r.get("created_at")), default=None)
+    if day_is_closed(first, datetime.now(UTC)):
+        logger.info("Today's slips were published hours ago; a late run adds none.")
+        return
     # A tier counts as built once its first variant exists (slips are immutable per day).
     missing = [t for t in TARGETS if t not in existing]
     want_banker = BANKER_TARGET not in existing

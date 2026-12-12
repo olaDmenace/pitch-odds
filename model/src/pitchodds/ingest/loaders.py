@@ -14,7 +14,14 @@ from supabase import Client
 
 from ..competitions import FREE_COMPETITION_CODES
 from .client import FootballDataClient, FootballDataError
-from .mappers import competition_to_row, match_to_row, team_to_row, teams_from_matches
+from .mappers import (
+    UNFINISHED,
+    competition_to_row,
+    drop_downgrades,
+    match_to_row,
+    team_to_row,
+    teams_from_matches,
+)
 
 logger = logging.getLogger("pitchodds.ingest")
 
@@ -43,6 +50,23 @@ def load_teams(fd: FootballDataClient, db: Client, competition_id: int) -> int:
     return n
 
 
+def _stored_finished(db: Client, ids: list[int]) -> set[int]:
+    """Which of ``ids`` are already stored as FINISHED with a score."""
+    out: set[int] = set()
+    for i in range(0, len(ids), 100):
+        rows = (
+            db.table("matches")
+            .select("id")
+            .in_("id", ids[i : i + 100])
+            .eq("status", "FINISHED")
+            .not_.is_("home_goals", "null")
+            .execute()
+            .data
+        )
+        out.update(r["id"] for r in rows)
+    return out
+
+
 def load_matches(fd: FootballDataClient, db: Client, competition_id: int, season_year: int) -> int:
     from ..db import upsert
 
@@ -54,6 +78,19 @@ def load_matches(fd: FootballDataClient, db: Client, competition_id: int, season
     upsert(db, "teams", team_rows)
 
     rows = [match_to_row(m, competition_id) for m in matches]
+    # A lagging feed must not erase a result the live tick already stored (see drop_downgrades).
+    unfinished = [r["id"] for r in rows if r["status"] in UNFINISHED]
+    if unfinished:
+        kept = drop_downgrades(rows, _stored_finished(db, unfinished))
+        if len(kept) != len(rows):
+            logger.warning(
+                "Competition %d season %d: feed still lists %d finished match(es) as unplayed; "
+                "kept the stored results.",
+                competition_id,
+                season_year,
+                len(rows) - len(kept),
+            )
+        rows = kept
     n = upsert(db, "matches", rows)
     logger.info(
         "Competition %d season %d: upserted %d teams (from matches), %d matches",

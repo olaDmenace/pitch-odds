@@ -208,3 +208,16 @@ class TestNinetyMinuteScore:
         )
         assert (row["home_goals"], row["away_goals"]) == (0, 0)
         assert row["winner"] == "AWAY_TEAM"
+
+
+def test_drop_downgrades_keeps_a_stored_result() -> None:
+    from pitchodds.ingest.mappers import drop_downgrades
+
+    rows = [
+        {"id": 1, "status": "TIMED"},  # stored as FINISHED: the feed is behind, leave it out
+        {"id": 2, "status": "TIMED"},  # not played yet: goes through
+        {"id": 3, "status": "FINISHED"},  # a result always goes through
+        {"id": 4, "status": "POSTPONED"},  # a real change of fate goes through
+    ]
+    kept = drop_downgrades(rows, {1, 3, 4})
+    assert [r["id"] for r in kept] == [2, 3, 4]

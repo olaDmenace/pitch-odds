@@ -95,6 +95,23 @@ def match_to_row(match: dict[str, Any], competition_id: int) -> dict[str, Any]:
     }
 
 
+# Statuses a match has before its result exists. The per-competition endpoint can lag far behind
+# the live one: on 2026-12-12 it still listed five of the previous evening's matches as TIMED
+# twenty hours after the live tick had closed them, and the upsert wrote those nulls over the
+# final scores (results page, form and the model's training rows all lost the matches).
+UNFINISHED = frozenset({"SCHEDULED", "TIMED", "IN_PLAY", "PAUSED"})
+
+
+def drop_downgrades(rows: list[dict[str, Any]], finished_ids: set[int]) -> list[dict[str, Any]]:
+    """Leave out rows that would turn a stored FINISHED match back into an unfinished one.
+
+    ``finished_ids``: ids already stored as FINISHED with a score. A result never un-happens,
+    so a feed that has not caught up must not erase it. A real change of fate (POSTPONED,
+    CANCELLED, AWARDED, SUSPENDED) is not an UNFINISHED status and still goes through.
+    """
+    return [r for r in rows if not (r["id"] in finished_ids and r["status"] in UNFINISHED)]
+
+
 def teams_from_matches(matches: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Extract distinct team rows from match payloads (each carries full home/away team
     objects). The per-competition ``/teams`` endpoint only lists the *current* season's
