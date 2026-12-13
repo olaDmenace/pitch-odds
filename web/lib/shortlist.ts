@@ -83,3 +83,12 @@ export function strongestCalls<T extends CallInput>(
     .sort((a, b) => b.p - a.p || a.iso.localeCompare(b.iso) || a.id - b.id)
     .slice(0, limit)
 }
+
+/** The ranked list as plain text, for a member to paste wherever they keep their picks. */
+export function callsCopyText(calls: StrongCall[]): string {
+  const lines = calls.map(
+    (c, i) => `${i + 1}. ${c.home} v ${c.away}: ${c.label} (${Math.round(c.p * 100)}%)`
+  )
+  const foot = 'Probabilities, not betting advice. 18+. pitchodds.app'
+  return ['PitchOdds top calls', ...lines, '', foot].join('\n')
+}

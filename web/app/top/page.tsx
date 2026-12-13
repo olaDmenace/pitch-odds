@@ -5,8 +5,9 @@ import { pageMeta } from '@/lib/seo'
 import { isPro } from '@/lib/entitlement'
 import { getCompetitions, getSimCompetitionIds, getTeams, getUpcomingFixtures } from '@/lib/queries'
 import { toFixtureVM } from '@/lib/fixtures'
-import { SHORTLIST_SIZE, strongestCalls } from '@/lib/shortlist'
+import { SHORTLIST_SIZE, callsCopyText, strongestCalls } from '@/lib/shortlist'
 import { pctInt } from '@/lib/ticks'
+import CopySlipButton from '@/components/CopySlipButton'
 import LocalTime from '@/components/LocalTime'
 import Block from '@/components/ui/Block'
 import Button from '@/components/ui/Button'
@@ -123,6 +124,9 @@ export default async function TopCallsPage() {
                   misses one time in four, and the list is rebuilt as kickoffs pass. The same
                   calls feed the <Link href="/slips" className="font-semibold text-ink underline underline-offset-4">daily slips</Link>.
                 </p>
+                <div className="mt-4">
+                  <CopySlipButton text={callsCopyText(calls)} label="Copy the list" />
+                </div>
               </Block>
             ) : (
               <Block>

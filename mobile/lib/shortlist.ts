@@ -61,3 +61,12 @@ export function strongestCalls(fixtures: Fixture[], now: Date, limit = SHORTLIST
     .sort((a, b) => b.p - a.p || new Date(a.fixture.utcDate).getTime() - new Date(b.fixture.utcDate).getTime())
     .slice(0, limit)
 }
+
+/** The ranked list as plain text, for a member to paste wherever they keep their picks. */
+export function callsCopyText(calls: StrongCall[]): string {
+  const lines = calls.map(
+    (c, i) => `${i + 1}. ${c.fixture.home} v ${c.fixture.away}: ${c.label} (${Math.round(c.p * 100)}%)`
+  )
+  const foot = 'Probabilities, not betting advice. 18+. pitchodds.app'
+  return ['PitchOdds strongest calls', ...lines, '', foot].join('\n')
+}

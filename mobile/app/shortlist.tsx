@@ -3,12 +3,13 @@ import { ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect, useRouter } from 'expo-router'
+import * as Clipboard from 'expo-clipboard'
 import { Block, Button, Chip, EmptyState, ErrorState, Label, PressScale, Rise, ScreenHeader, Skeleton } from '../components/ui'
 import { getFixtures, type Fixture } from '../lib/api'
 import { iapAvailable } from '../lib/iap'
-import { stagger } from '../lib/motion'
+import { seq, stagger } from '../lib/motion'
 import { isProUser } from '../lib/pro'
-import { strongestCalls, type StrongCall } from '../lib/shortlist'
+import { callsCopyText, strongestCalls, type StrongCall } from '../lib/shortlist'
 import { font, size, space, themed, type as typo, useTheme } from '../lib/theme'
 
 // The shortlist: today's ten strongest calls across every league, ranked. Each number is
@@ -38,6 +39,12 @@ export default function Shortlist() {
 
   const calls = useMemo(() => (fixtures ? strongestCalls(fixtures, new Date()) : []), [fixtures])
   const ready = fixtures !== null && pro !== null
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    await Clipboard.setStringAsync(callsCopyText(calls))
+    setCopied(true)
+    setTimeout(() => setCopied(false), seq.confirm)
+  }
 
   return (
     <SafeAreaView style={s.root} edges={['top']}>
@@ -94,6 +101,11 @@ export default function Shortlist() {
                 </Rise>
               ))}
             </Block>
+            {pro && (
+              <View style={s.copy}>
+                <Button small variant="ghost" full={false} label={copied ? 'Copied ✓' : 'Copy the list'} onPress={copy} />
+              </View>
+            )}
           </>
         )}
       </ScrollView>
@@ -154,6 +166,7 @@ const useStyles = themed((T) => ({
   scroll: { padding: space[4], paddingBottom: space[10], gap: space[3] },
   stack: { gap: space[3] },
   backHit: { alignSelf: 'flex-start' },
+  copy: { alignSelf: 'flex-start' },
   back: { flexDirection: 'row', alignItems: 'center', gap: space[1], height: size.hit },
   backText: { ...typo.button, color: T.mut, paddingTop: 2 },
   table: { gap: 0, paddingVertical: space[1] },

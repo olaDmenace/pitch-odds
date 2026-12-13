@@ -5,7 +5,15 @@ import { buttonClass } from './ui/Button'
 
 // One-tap copy of a slip as clean text — the honest ceiling of "help users act": the thinking
 // travels, the transaction stays wherever the user books (see ROADMAP §3.4).
-export default function CopySlipButton({ text, tone = 'default' }: { text: string; tone?: 'default' | 'hero' }) {
+export default function CopySlipButton({
+  text,
+  tone = 'default',
+  label = 'Copy slip',
+}: {
+  text: string
+  tone?: 'default' | 'hero'
+  label?: string
+}) {
   const [done, setDone] = useState(false)
   return (
     <button
@@ -24,7 +32,7 @@ export default function CopySlipButton({ text, tone = 'default' }: { text: strin
         tone === 'hero' ? 'border-on-hero/40! text-on-hero! hover:border-on-hero!' : ''
       }`}
     >
-      <span aria-live="polite">{done ? 'Copied' : 'Copy slip'}</span>
+      <span aria-live="polite">{done ? 'Copied' : label}</span>
     </button>
   )
 }
