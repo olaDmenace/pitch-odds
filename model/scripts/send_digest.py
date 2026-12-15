@@ -2,6 +2,10 @@
 
 Run from model/:  uv run python scripts/send_digest.py   (Mondays via weekly.yml)
 
+At most one digest a week: the week is claimed in ops_state before the first email, and a run
+that finds it claimed sends nothing. weekly.yml has two triggers (live-tick on time, GitHub's
+cron as the fallback), and this is what keeps the second one quiet.
+
 One branded email per opted-in account (profiles.email_digest, default true): last week's
 public record (hits AND misses — the honesty contract applies to email too), the week's
 slips, and the coming week's most confident calls, lightly personalised with the reader's
@@ -25,11 +29,34 @@ from supabase import Client
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client
-from pitchodds.digest import desk_week, digest_html, digest_text, sample_context
+from pitchodds.digest import (
+    DIGEST_STATE_KEY,
+    desk_week,
+    digest_html,
+    digest_text,
+    digest_week,
+    sample_context,
+)
 
 logger = logging.getLogger("pitchodds.digest")
 
 SITE = os.getenv("SITE_URL", "https://pitchodds.app")
+
+
+def _claimed_week(db: Client) -> str | None:
+    rows = db.table("ops_state").select("value").eq("key", DIGEST_STATE_KEY).execute().data
+    return rows[0]["value"].get("week") if rows else None
+
+
+def _claim_week(db: Client, week: str, now: datetime) -> None:
+    db.table("ops_state").upsert(
+        {"key": DIGEST_STATE_KEY, "value": {"week": week}, "updated_at": now.isoformat()},
+        on_conflict="key",
+    ).execute()
+
+
+def _release_week(db: Client) -> None:
+    db.table("ops_state").delete().eq("key", DIGEST_STATE_KEY).execute()
 
 
 def _week_record(db: Client) -> dict:
@@ -195,6 +222,10 @@ def main() -> None:
     from email.mime.text import MIMEText
 
     db = make_client(Settings.from_env())
+    this_week = digest_week(datetime.now(UTC).date())
+    if _claimed_week(db) == this_week:
+        logger.info("The digest for the week of %s was already sent - nothing to do.", this_week)
+        return
     recipients = _recipients(db)
     if not recipients:
         logger.info("No opted-in recipients.")
@@ -212,6 +243,9 @@ def main() -> None:
     with smtplib.SMTP(host, port, timeout=30) as smtp:
         smtp.starttls()
         smtp.login(os.getenv("SMTP_USER", "").strip(), os.getenv("SMTP_PASS", "").strip())
+        # Claimed after the login works and before the first email: a run that dies halfway
+        # must not email the same people again.
+        _claim_week(db, this_week, now)
         for r in recipients:
             mine = follows.get(r["id"], set())
             yours = [
@@ -246,6 +280,9 @@ def main() -> None:
         len(recipients),
         sum(1 for r in recipients if r["id"] in members),
     )
+    if sent == 0:
+        _release_week(db)  # nobody got it, so a retry is safe
+        sys.exit(1)
 
 
 if __name__ == "__main__":

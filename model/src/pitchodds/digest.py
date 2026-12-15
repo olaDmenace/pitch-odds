@@ -48,6 +48,16 @@ def tier_name(target_odds: int, variant: int | None = 1) -> str:
     return f"{name} B" if variant == 2 else name
 
 
+# ops_state row naming the last week whose digest was claimed. Shared with the trigger in
+# supabase/functions/live-tick/weekly.ts: change one, change the other.
+DIGEST_STATE_KEY = "weekly_digest"
+
+
+def digest_week(today: date) -> str:
+    """The Monday of ``today``'s week. A digest that runs late still belongs to that week."""
+    return (today - timedelta(days=today.weekday())).isoformat()
+
+
 def desk_week(slips: list[dict[str, Any]], today: date, days: int = 7) -> dict[str, Any]:
     """The slips published in the ``days`` before ``today``, counted honestly.
 

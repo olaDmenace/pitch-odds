@@ -10,6 +10,8 @@
 //      match closed, and once an hour regardless to catch results that arrived another way.
 //   0b. Daily self-heal (daily.ts): past 06:00 UTC with no model run today means GitHub's
 //      cron skipped the daily pipeline, so dispatch pipeline.yml (needs the vault token).
+//   0c. Weekly digest (weekly.ts): Monday from 08:00 UTC, dispatch weekly.yml unless this
+//      week's digest is already claimed in ops_state.
 //   5. If anything closed AND a GITHUB_DISPATCH_TOKEN secret exists, dispatch the `live`
 //      workflow for what still lives in Python (Telegram receipts, result pushes). Its own
 //      scoring and settlement steps are then no-ops: both are idempotent.
@@ -29,6 +31,15 @@ import {
   utcDay,
   type HealState,
 } from './daily.ts'
+import {
+  DIGEST_DISPATCH_KEY,
+  DIGEST_STATE_KEY,
+  inDigestWindow,
+  nextDispatchState,
+  shouldDispatchDigest,
+  type DigestState,
+  type DispatchState,
+} from './weekly.ts'
 import { runPostMatch, type Db } from './postmatch.ts'
 
 const FULL_TIME = 90.0
@@ -319,6 +330,56 @@ async function kickoffAlerts(base: string, key: string, now: Date, log: string[]
   }
 }
 
+// Start a workflow on main. Returns GitHub's status code; 204 means accepted.
+async function dispatchWorkflow(
+  token: string,
+  workflow: string,
+  inputs?: Record<string, string>
+): Promise<number> {
+  const res = await fetch(
+    `https://api.github.com/repos/${GITHUB_REPO}/actions/workflows/${workflow}/dispatches`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ref: 'main', ...(inputs ? { inputs } : {}) }),
+    }
+  )
+  return res.status
+}
+
+// Send Monday's digest on time. See weekly.ts for the rule and for what stops a double send.
+async function weeklyDigest(base: string, key: string, now: Date, log: string[]): Promise<void> {
+  if (!inDigestWindow(now)) return // cheap exit before any query
+  const rows = await select<{ key: string; value: unknown }>(
+    base,
+    key,
+    `ops_state?select=key,value&key=in.(${DIGEST_STATE_KEY},${DIGEST_DISPATCH_KEY})`
+  )
+  const stored = (k: string) => rows.find((r) => r.key === k)?.value ?? null
+  const sent = stored(DIGEST_STATE_KEY) as DigestState | null
+  const state = stored(DIGEST_DISPATCH_KEY) as DispatchState | null
+  if (!shouldDispatchDigest(now, sent, state)) return
+  const gh = await config(base, key, 'github_dispatch_token')
+  if (!gh) {
+    log.push('weekly digest due, but no github_dispatch_token to dispatch it')
+    return
+  }
+  const status = await dispatchWorkflow(gh, 'weekly.yml', { only: 'all' })
+  if (status !== 204) {
+    log.push(`weekly digest: dispatch failed ${status}`) // not recorded, so the next tick retries
+    return
+  }
+  const next = nextDispatchState(now, state)
+  await upsert(base, key, 'ops_state', 'key', [
+    { key: DIGEST_DISPATCH_KEY, value: next, updated_at: now.toISOString() },
+  ])
+  log.push(`weekly digest due: dispatched weekly.yml (attempt ${next.count} this week)`)
+}
+
 // Dispatch the full pipeline when the daily run never happened. See daily.ts for the rule.
 async function healDaily(base: string, key: string, now: Date, log: string[]): Promise<void> {
   if (now.getUTCHours() < HEAL_FROM_HOUR_UTC) return // cheap exit before any query
@@ -339,20 +400,9 @@ async function healDaily(base: string, key: string, now: Date, log: string[]): P
     log.push('daily run missing, but no github_dispatch_token to dispatch it')
     return
   }
-  const res = await fetch(
-    `https://api.github.com/repos/${GITHUB_REPO}/actions/workflows/pipeline.yml/dispatches`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${gh}`,
-        Accept: 'application/vnd.github+json',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ ref: 'main' }),
-    }
-  )
-  if (res.status !== 204) {
-    log.push(`daily heal: dispatch failed ${res.status}`) // not recorded, so the next tick retries
+  const status = await dispatchWorkflow(gh, 'pipeline.yml')
+  if (status !== 204) {
+    log.push(`daily heal: dispatch failed ${status}`) // not recorded, so the next tick retries
     return
   }
   const next = nextHealState(now, state)
@@ -424,6 +474,13 @@ async function tick(base: string, key: string, fdKey: string, _req: Request): Pr
     await healDaily(base, key, now, log)
   } catch (e) {
     log.push(`daily heal failed: ${e}`)
+  }
+
+  // 0c. Monday's email digest. Best-effort, and before any early return, for the same reasons.
+  try {
+    await weeklyDigest(base, key, now, log)
+  } catch (e) {
+    log.push(`weekly digest trigger failed: ${e}`)
   }
 
   // 1. Sweep: finalize live_state rows whose match already FINISHED in `matches`.

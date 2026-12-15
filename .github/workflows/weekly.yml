@@ -4,6 +4,10 @@ name: weekly
 # pg_dump of the database as a downloadable artifact — the free-tier backup strategy
 # (Supabase free has no backups). Restore: pg_restore -d <url> backup.dump
 
+# The on-time trigger is the live-tick Edge Function (weekly.ts), which dispatches this from
+# Monday 08:00 UTC; GitHub's own cron has started up to 20 hours late and stays as the fallback.
+# Both can run in one week: send_digest.py claims the week first, so only one sends email.
+
 on:
   schedule:
     - cron: "0 8 * * 1" # Mondays 08:00 UTC
@@ -14,6 +18,11 @@ on:
         type: choice
         options: [all, backup]
         default: all
+
+# One run at a time, so the second of two triggers sees the first one's claim.
+concurrency:
+  group: weekly
+  cancel-in-progress: false
 
 jobs:
   digest:

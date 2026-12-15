@@ -123,7 +123,9 @@ football-data.org, Understat xG, odds-api.io
   it dispatches `pipeline.yml`, at most hourly and four times a day. Deploy the function with
   `npx supabase functions deploy live-tick --project-ref cakudffxumjeqfefhtme --no-verify-jwt`
   (it authenticates by `x-tick-secret`, not a JWT).
-- **`weekly.yml`** — Monday email digest + `pg_dump` backup artifact.
+- **`weekly.yml`** — Monday email digest + `pg_dump` backup artifact. `live-tick` dispatches it
+  from Monday 08:00 UTC (`weekly.ts`); GitHub's cron is the fallback. `send_digest.py` claims the
+  week in `ops_state` before the first email, so two runs never send two digests.
 - The in-play maths exists twice: `model/src/pitchodds/inplay.py` and a TypeScript port inside
   the Edge Function. **Change one, change the other.**
 - Scoring and slip settlement also exist twice, so the public record does not depend on

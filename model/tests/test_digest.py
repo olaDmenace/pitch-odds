@@ -9,6 +9,7 @@ from pitchodds.digest import (
     desk_week,
     digest_html,
     digest_text,
+    digest_week,
     sample_context,
     tier_name,
 )
@@ -24,6 +25,15 @@ def _slip(day: str, status: str, target: int = 3, variant: int = 1) -> dict:
         "combined_odds": 3.05,
         "status": status,
     }
+
+
+def test_a_late_digest_still_belongs_to_its_monday() -> None:
+    # 15 Dec 2026 was a Tuesday: GitHub's cron started Monday's digest 20 hours late.
+    assert digest_week(date(2026, 12, 14)) == "2026-12-14"
+    assert digest_week(date(2026, 12, 15)) == "2026-12-14"
+    assert digest_week(date(2026, 12, 20)) == "2026-12-14"
+    assert digest_week(date(2026, 12, 21)) == "2026-12-21"
+    assert digest_week(date(2027, 1, 1)) == "2026-12-28"
 
 
 def test_void_is_neither_a_win_nor_a_loss() -> None:
