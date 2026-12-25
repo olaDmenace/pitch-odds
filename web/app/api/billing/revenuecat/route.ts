@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { supabaseService } from '@/lib/supabaseService'
 
-// RevenueCat webhook -> subscriptions rows for Apple IAP (provider 'apple'). RevenueCat is
-// the receipt-truth layer; we mirror its entitlement events into the same table Flutterwave
+// RevenueCat webhook -> subscriptions rows for Apple IAP (provider 'apple') and Google Play
+// Billing (provider 'google'). RevenueCat is the receipt-truth layer; we mirror its entitlement events into the same table Flutterwave
 // writes, so is_pro() stays provider-blind. Auth: shared secret in the Authorization header
 // (set the same value in the RevenueCat dashboard and in REVENUECAT_WEBHOOK_SECRET).
 export const dynamic = 'force-dynamic'
@@ -19,13 +19,20 @@ const ENDED_EVENTS = new Set(['EXPIRATION'])
 
 type RcEvent = {
   type?: string
+  store?: string
   app_user_id?: string
   product_id?: string
   expiration_at_ms?: number
   purchased_at_ms?: number
 }
 
-// Non-renewing passes: Apple doesn't track their expiry — we do, mirroring the web's
+// Which store took the money. Anything that is not Google Play is recorded as Apple, the
+// only other store this app sells through.
+function providerOf(event: RcEvent): 'apple' | 'google' {
+  return event.store === 'PLAY_STORE' ? 'google' : 'apple'
+}
+
+// Non-renewing passes: the stores don't track their expiry — we do, mirroring the web's
 // Flutterwave passes. Durations must stay in lockstep with the plans table copy.
 const PASS_DAYS: Record<string, number> = {
   weekend_pass_1: 3,
@@ -78,7 +85,7 @@ export async function POST(req: Request) {
         plan_id: 'pro',
         status: 'active',
         current_period_end: periodEnd.toISOString(),
-        provider: 'apple',
+        provider: providerOf(event),
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'profile_id,plan_id' }
@@ -99,7 +106,7 @@ export async function POST(req: Request) {
       plan_id: 'pro',
       status: ACTIVE_EVENTS.has(type) ? 'active' : 'cancelled',
       current_period_end: periodEnd,
-      provider: 'apple',
+      provider: providerOf(event),
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'profile_id,plan_id' }

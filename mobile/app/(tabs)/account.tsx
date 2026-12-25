@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, TextInp
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import type { Session } from '@supabase/supabase-js'
-import { configureIap, getProOffers, iapAvailable, localProActive, restorePurchases, type ProOffer, type ProOffers } from '../../lib/iap'
+import { configureIap, getProOffers, iapAvailable, localProActive, restorePurchases, STORE_ACCOUNT, STORE_MANAGE, type ProOffer, type ProOffers } from '../../lib/iap'
 import { getPassState, isProUser, redeemProPass, type PassState } from '../../lib/pro'
 import { pushEnabled, registerForPush, unregisterPush } from '../../lib/push'
 import { supabase } from '../../lib/supabaseMobile'
@@ -304,8 +304,8 @@ function MembershipForGuests({
   )
 }
 
-// Membership purchase, Apple-compliant (3.1.1): on binaries with the IAP module and a
-// configured store key, sell Pro right here via StoreKit; otherwise show the neutral
+// Membership purchase through the platform's own store (Apple 3.1.1, Play payments policy):
+// on binaries with the IAP module and a configured store key, sell Pro right here; otherwise show the neutral
 // membership line. Restore + legal links are App Review requirements for subscriptions.
 function GoPro({ onDone, passActive = false }: { onDone: () => void; passActive?: boolean }) {
   const s = useStyles()
@@ -384,7 +384,7 @@ function GoPro({ onDone, passActive = false }: { onDone: () => void; passActive?
       onDone()
       setNote('Membership restored ✓')
     } else {
-      setNote('No previous purchase found for this Apple ID.')
+      setNote(`No previous purchase found for this ${STORE_ACCOUNT}.`)
     }
     setBusy(false)
   }
@@ -470,7 +470,7 @@ function GoPro({ onDone, passActive = false }: { onDone: () => void; passActive?
           App Review 3.1.2(c) requires all three in the app itself, not only on the buttons. */}
       <Text style={s.fine}>
         {offers.monthly
-          ? `PitchOdds Pro — ${offers.monthly.price} per month, auto-renewing. Payment is charged to your Apple ID at confirmation of purchase and renews automatically unless auto-renew is turned off at least 24 hours before the period ends; manage or cancel it any time in your Apple ID Settings.\n`
+          ? `PitchOdds Pro — ${offers.monthly.price} per month, auto-renewing. Payment is charged to your ${STORE_ACCOUNT} at confirmation of purchase and renews automatically unless auto-renew is turned off at least 24 hours before the period ends; manage or cancel it any time in ${STORE_MANAGE}.\n`
           : ''}
         {offers.season ? `Season Pass — ${offers.season.price}, one payment, the whole season (about 10 months). Does not renew.\n` : ''}
         {offers.weekend ? `Weekend Pass — ${offers.weekend.price}, one payment, 3 days of Pro. Does not renew.\n` : ''}

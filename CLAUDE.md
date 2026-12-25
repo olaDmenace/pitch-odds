@@ -21,7 +21,7 @@ support: beating the market, guaranteed wins, or "value bet" picks (they lose in
 walk-forward - see `docs/MODEL-CHANGELOG.md`). Never write those claims.
 
 All handover phases (0–4) are complete. On top of them the product has grown: auth + a paid
-Pro tier (Flutterwave on web in NGN with admin-set pricing; RevenueCat IAP on iOS), daily
+Pro tier (Flutterwave on web in NGN with admin-set pricing; RevenueCat IAP on iOS, and on Android once `rcAndroidKey` is set - see `docs/IAP-SETUP.md`), daily
 slips / The Banker / Call of the Day, 3 free Pro passes per account, live scores + in-play
 probabilities, The Mix, Telegram channels (public + members), push + weekly email digest, a
 public read-only JSON API (`/api/v1`), and an admin dashboard.
@@ -186,7 +186,7 @@ football-data.org, Understat xG, odds-api.io
   (`docs/ROADMAP.md` §1.3i).
 - Billing: `lib/billing.ts` activates a subscription only after verifying the transaction
   against the Flutterwave API — shared by the webhook and the checkout redirect.
-  `api/billing/revenuecat` handles iOS purchases; `scripts/reconcile_subscriptions.py` is the
+  `api/billing/revenuecat` handles iOS and Google Play purchases (`provider` 'apple' / 'google'); `scripts/reconcile_subscriptions.py` is the
   daily safety net.
 - `middleware.ts` only refreshes the auth cookie (and handles `?code=` / `?ref=` on `/`); it
   skips work entirely for visitors without an `sb-` cookie.

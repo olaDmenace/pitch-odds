@@ -87,4 +87,75 @@ A free account with 3 free Pro passes remains available for reviewing Pro surfac
   see the same membership.
 - The IAP code is OTA-safe: binaries without the native module (current TestFlight build)
   show the neutral membership line instead of crashing.
-- Google Play later: same RevenueCat project, Play billing + `provider='google'`.
+
+# Google Play Billing setup (Android)
+
+Code in place since 2026-12-25 and **dormant until `extra.rcAndroidKey` is set** in
+`mobile/app.json`: `mobile/lib/iap.ts` sells on whichever platform has a RevenueCat key, the
+purchase screen names the right store account, the webhook records Play purchases as
+`provider='google'` (migration `0043_subscriptions_provider_google.sql`). The Play binary
+(1.1.0) already contains the RevenueCat module and the billing permission, so switching it
+on is an over-the-air update, not a new build.
+
+Until the key is set, the Android app sells nothing and `docs/STORE.md` still applies as
+written.
+
+## Owner steps (in order)
+
+### 1. Payments profile
+Play Console → **Setup → Payments profile**: create or link a Google payments merchant
+account (bank account, tax details). Nothing can be priced without it.
+
+### 2. Create the three products — ids must match iOS exactly
+Play Console → PitchOdds → **Monetize with Play**:
+- **Subscriptions → Create subscription**: Product ID **`pro_monthly`**, name `PitchOdds
+  Pro`. Add one **base plan**: ID `monthly`, auto-renewing, billed monthly, price nearest
+  ₦20,000 for Nigeria (let Play derive the other countries, review the NGN figure). Activate
+  the base plan.
+- **One-time products → Create**: **`weekend_pass_1`** (`Weekend Pass`, nearest ₦5,000) and
+  **`season_pass_1`** (`Season Pass`, nearest ₦150,000). Activate both. They are bought
+  again and again, so they must stay **consumable** in RevenueCat (step 4).
+The app matches `pro_monthly` with any base plan id; the pass ids are hard-wired in the
+webhook (`weekend_pass_1` = 3 days, `season_pass_1` = 304 days).
+
+### 3. Service account for RevenueCat
+Follow RevenueCat's "Google Play service credentials" guide: create a service account in
+Google Cloud, enable the Google Play Android Developer API and the Play Developer Reporting
+API, invite the service account in Play Console → **Users and permissions** with the
+financial-data and order-management permissions, download its JSON key. The key is a
+secret: it goes into RevenueCat only, never into this repo. Google can take up to 36 hours
+to honour new credentials.
+
+### 4. RevenueCat (the existing `PitchOdds` project)
+- **Add app → Google Play Store**, package `app.pitchodds.mobile`, upload the JSON key.
+- **Products**: import `pro_monthly:monthly`, `weekend_pass_1`, `season_pass_1`. Attach
+  only the subscription to the `pro` entitlement (same rule as iOS: our webhook owns the
+  passes' expiry). Leave the two passes as consumable.
+- **Offerings → default**: add the Play products to the same Monthly and custom packages
+  the iOS products sit in.
+- The webhook is already configured for the project; Play events arrive at the same URL
+  with `store: PLAY_STORE`.
+- **API keys**: copy the **Google public SDK key** (`goog_…`).
+
+### 5. Real-time developer notifications (recommended)
+RevenueCat's Play app settings show a Google Cloud Pub/Sub topic; paste it in Play Console →
+**Monetization setup → Real-time developer notifications**. Renewals and cancellations then
+reach us in seconds instead of hours.
+
+### 6. Hand Claude the `goog_…` key
+It is a public SDK key (the iOS one is already in `app.json`). Claude then sets
+`extra.rcAndroidKey`, updates the store notes in `docs/STORE.md`, publishes the OTA, and
+checks a test purchase end to end with a licence tester (Play Console → **Setup → Licence
+testing**: add the tester's Google account so the purchase is free).
+
+### 7. Play Console declarations that change when the app starts selling
+- Store listing: the app now "contains in-app purchases" (Play shows this by itself once
+  products are active).
+- Keep prices and renewal terms out of the description; they are shown in the purchase flow.
+- The Play review account keeps Pro through `profiles.pro_pass_until`, so the reviewer sees
+  Pro content; the buy buttons are visible signed out, on the Account tab.
+
+## Notes (Android)
+- A buyer without an account is Pro on the device that holds the Play receipt; signing in
+  moves the purchase to their account, exactly as on iOS.
+- Never point Android users to the website to pay, with or without Play Billing.

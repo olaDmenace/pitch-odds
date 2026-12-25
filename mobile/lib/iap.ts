@@ -1,8 +1,13 @@
 import { Platform } from 'react-native'
 import Constants from 'expo-constants'
 
-// Apple In-App Purchase via RevenueCat — required by App Review 3.1.1 (a Pro account may
-// only access its membership in the app if membership is ALSO purchasable in the app).
+// In-app purchase via RevenueCat: Apple StoreKit on iOS (required by App Review 3.1.1 — a
+// Pro account may only access its membership in the app if membership is ALSO purchasable in
+// the app) and Google Play Billing on Android. One code path; the store key decides.
+//
+// A platform sells only when its public RevenueCat SDK key is set in app.json `extra`
+// (`rcIosKey`, `rcAndroidKey`). With no key the platform sells nothing and every screen
+// shows the neutral membership line — that is how Android ran until Play Billing was set up.
 //
 // OTA-SAFETY: binaries built before this shipped don't contain the native module, and OTA
 // updates reach them too. Everything degrades to "not available" (the Account tab then
@@ -19,12 +24,29 @@ try {
   Purchases = null
 }
 
-const RC_IOS_KEY: string = Constants.expoConfig?.extra?.rcIosKey ?? ''
+const RC_KEY: string =
+  (Platform.OS === 'ios'
+    ? Constants.expoConfig?.extra?.rcIosKey
+    : Platform.OS === 'android'
+      ? Constants.expoConfig?.extra?.rcAndroidKey
+      : '') ?? ''
 
 let configured = false
 
 export function iapAvailable(): boolean {
-  return Platform.OS === 'ios' && Purchases != null && RC_IOS_KEY.length > 0
+  return Purchases != null && RC_KEY.length > 0
+}
+
+// Who the purchase is charged to and managed by, for the wording App Review and Play both
+// require on the purchase screen.
+export const STORE_ACCOUNT = Platform.OS === 'android' ? 'Google Play account' : 'Apple ID'
+export const STORE_MANAGE =
+  Platform.OS === 'android' ? 'Google Play, under Payments & subscriptions' : 'your Apple ID Settings'
+
+// Google Play names a subscription `<subscription id>:<base plan id>` (e.g.
+// `pro_monthly:monthly`); Apple and one-time products use the bare id.
+function isProduct(identifier: string, id: string): boolean {
+  return identifier === id || identifier.startsWith(`${id}:`)
 }
 
 // Identify purchases by the Supabase profile id so the RevenueCat webhook can grant the
@@ -33,7 +55,7 @@ export async function configureIap(profileId: string | null): Promise<void> {
   if (!iapAvailable() || !Purchases) return
   try {
     if (!configured) {
-      Purchases.configure({ apiKey: RC_IOS_KEY })
+      Purchases.configure({ apiKey: RC_KEY })
       configured = true
     }
     if (profileId) await Purchases.logIn(profileId)
@@ -83,7 +105,7 @@ function storeProductToOffer(P: NonNullable<typeof Purchases>, product: any): Pr
 }
 
 // All three ways in, mirroring the web: monthly membership plus the two passes. Two paths:
-// the RevenueCat offering when it's configured, else StoreKit DIRECTLY by product id —
+// the RevenueCat offering when it's configured, else the store DIRECTLY by product id —
 // the offering dashboard being empty must never blank the purchase screen again
 // (2026-08-17/21: empty `default` offering hid every buy button and cost a rejection).
 export async function getProOffers(): Promise<ProOffers | null> {
@@ -92,7 +114,7 @@ export async function getProOffers(): Promise<ProOffers | null> {
   try {
     const offerings = await P.getOfferings()
     const all = offerings.current?.availablePackages ?? []
-    const byProduct = (id: string) => all.find((p) => p.product.identifier === id) ?? null
+    const byProduct = (id: string) => all.find((p) => isProduct(p.product.identifier, id)) ?? null
     const monthlyPkg = offerings.current?.monthly ?? byProduct('pro_monthly')
     const weekendPkg = byProduct('weekend_pass_1') ?? byProduct('pro_weekend')
     const seasonPkg = byProduct('season_pass_1') ?? byProduct('pro_season')
@@ -104,7 +126,7 @@ export async function getProOffers(): Promise<ProOffers | null> {
       }
     }
   } catch {
-    /* fall through to the direct StoreKit path */
+    /* fall through to the direct store path */
   }
   try {
     const subs = await P.getProducts(
@@ -116,7 +138,7 @@ export async function getProOffers(): Promise<ProOffers | null> {
       ProductCategory?.NON_SUBSCRIPTION ?? undefined
     )
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const find = (list: any[], id: string) => list.find((p) => p.identifier === id) ?? null
+    const find = (list: any[], id: string) => list.find((p) => isProduct(p.identifier, id)) ?? null
     const monthly = find(subs, 'pro_monthly')
     const weekend = find(passes, 'weekend_pass_1')
     const season = find(passes, 'season_pass_1')
@@ -141,7 +163,7 @@ export async function restorePurchases(): Promise<boolean> {
   }
 }
 
-// The StoreKit receipt on THIS device, independent of any PitchOdds account.
+// The store receipt on THIS device, independent of any PitchOdds account.
 //
 // App Review 5.1.1(v) (2026-09-03): membership must be purchasable without registering, so
 // entitlement can no longer be read from the profile row alone — an anonymous buyer has no
@@ -150,7 +172,7 @@ export async function restorePurchases(): Promise<boolean> {
 // grants server-side, at which point the DB agrees and this becomes belt-and-braces.
 //
 // Returns false (never throws) when the native module is absent, the store is unreachable or
-// the platform isn't iOS — Pro then falls back to the server's answer alone.
+// this platform has no store key — Pro then falls back to the server's answer alone.
 export async function localProActive(): Promise<boolean> {
   if (!iapAvailable() || !Purchases) return false
   try {

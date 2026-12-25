@@ -64,7 +64,7 @@ export default function DeleteAccountInfoPage() {
         <h2 className="t-display-sm mt-2 text-ink">What is kept</h2>
         <p>
           Nothing that identifies you. Usage counts are anonymous and cannot be tied to an account.
-          A record of any payment stays with the payment provider (Flutterwave or Apple) under their
+          A record of any payment stays with the payment provider (Flutterwave, Apple or Google) under their
           own rules. Deleting the account does not refund an active membership; write to us first if
           you want a refund.
         </p>
