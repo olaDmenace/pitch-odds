@@ -50,7 +50,7 @@ export default async function TierComparison() {
       <Reveal>
         <Label>Pricing</Label>
         <h2 className="t-display-md mt-2">
-          Free to follow. <span className="text-signal">Pro</span> to bet sharper.
+          Free to follow. <span className="text-signal">Pro</span> for the daily desk.
         </h2>
         <p className="t-body-lg mt-3 max-w-[62ch] text-mut">
           Every match’s probabilities, the reasoning and the full record are free. Pro is

@@ -85,14 +85,14 @@ export default function AboutPage() {
       <JsonLd data={faqLd(FAQ)} />
       <JsonLd data={breadcrumbLd([['Fixtures', '/'], ['How it works', '/about']])} />
       <div className="wrap">
-        <Label>A guide for football bettors</Label>
+        <Label>Football predictions, scored in public</Label>
         <h1 className="t-display-lg anim-lines mt-2">
           <span>
             <span>How it works</span>
           </span>
         </h1>
         <p className="t-body-lg mt-3 max-w-[62ch] text-mut">
-          PitchOdds rates every upcoming match before you bet: who is likely to win, whether there
+          PitchOdds rates every upcoming match before kickoff: who is likely to win, whether there
           are over or under 2.5 goals, and whether both teams score. Each number comes with the
           reasoning behind it and <span className="text-ink">a public record of how we’ve done</span>.
         </p>

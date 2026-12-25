@@ -23,7 +23,7 @@ const archivo = Archivo({
 })
 
 const DESCRIPTION =
-  'Football predictions for bettors: every match rated by a statistical model and checked against bookmaker prices, the strongest picks first, and every result scored in public. 18+.'
+  'Football predictions: every match rated by a statistical model and checked against bookmaker prices, the strongest picks first, and every result scored in public. 18+.'
 
 export const viewport: Viewport = {
   width: 'device-width',

@@ -83,7 +83,7 @@ export default async function FixturesPage() {
         </span>
       </h1>
       <p className="t-body-lg mt-3 max-w-[58ch] text-mut">
-        Every upcoming match rated before you bet: the pick, how strong it is, and how it
+        Every upcoming match rated before kickoff: the pick, how strong it is, and how it
         compares with bookmaker prices. Every result is scored in public afterwards.
       </p>
 
