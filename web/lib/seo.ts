@@ -9,6 +9,8 @@ import type { Metadata } from 'next'
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pitchodds.app').replace(/\/$/, '')
 export const SITE_NAME = 'PitchOdds'
 export const TELEGRAM_URL = 'https://telegram.me/pitchOddsPredictions'
+// The Android app's public listing (live since 2026-12-25).
+export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=app.pitchodds.mobile'
 
 export const abs = (path: string) => `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`
 

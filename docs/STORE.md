@@ -78,6 +78,12 @@ it before any future submission, on either store.
 
 ## Google Play (first listing, 2026-12-05)
 
+**Live since 2026-12-25:** https://play.google.com/store/apps/details?id=app.pitchodds.mobile
+The website links to it from the footer, the home page rail (`AppCard.tsx`), a bar shown to
+Android browsers only (`AndroidAppBar.tsx`), the About FAQ, the web manifest, `llms.txt` and
+the site's structured data. The link lives once, as `PLAY_STORE_URL` in `web/lib/seo.ts`. The
+site may point to the app; the app must still never point to the site as a place to pay.
+
 Package `app.pitchodds.mobile`, type App, free. A new personal developer account must run a
 closed test before it can apply for production.
 

@@ -7,7 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this project is
 
 **Bet-spur / PitchOdds** — a transparent, pre-match football prediction app, live at
-https://pitchodds.app (GitHub: `olaDmenace/pitch-odds`) and as an Expo iOS/Android app. For
+https://pitchodds.app (GitHub: `olaDmenace/pitch-odds`) and as an Expo iOS/Android app (on Google Play
+since 2026-12-25; the link is `PLAY_STORE_URL` in `web/lib/seo.ts`). For
 upcoming fixtures across the 12 free competitions on football-data.org, it shows calibrated
 probabilities for three markets (1X2, Over/Under 2.5, Both-Teams-To-Score), the most likely
 scorelines, and a short AI-written explanation, backed by a public calibration record.
@@ -115,6 +116,11 @@ football-data.org, Understat xG, odds-api.io
   and **self-heals** by dispatching the full pipeline if the daily run never fired. Most steps
   are deliberately best-effort (`|| echo ...`) so a cosmetic failure never blocks predictions;
   preserve that when adding steps. A failed run opens a `pipeline-failure` issue.
+  **One full run a day:** the `gate` job stands a *scheduled* full run down when today's
+  `model_runs` row already exists (GitHub's cron often arrives hours after the 06:00 heal has
+  done the day's run); a dispatch always runs in full. `run_reasoning.py` stops calling
+  Anthropic at the first account error and exits 3 when the balance is empty, which the
+  workflow reports as a warning, not a failed run.
 - **Live path** — GitHub's cron proved unreliable, so the time-critical clock is Supabase
   `pg_cron` → `supabase/functions/live-tick` (migration 0030; config in Vault via
   `get_config`, migration 0031). It updates `live_state`/`live_probs`, closes finished matches,

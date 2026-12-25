@@ -5,10 +5,11 @@ import { Analytics } from '@vercel/analytics/next'
 import { Suspense } from 'react'
 import TopBar from '@/components/TopBar'
 import TelegramFloat from '@/components/TelegramFloat'
+import AndroidAppBar from '@/components/AndroidAppBar'
 import Tracker from '@/components/Tracker'
 import DataFreshness from '@/components/DataFreshness'
 import JsonLd from '@/components/JsonLd'
-import { SITE_NAME, SITE_URL, TELEGRAM_URL } from '@/lib/seo'
+import { PLAY_STORE_URL, SITE_NAME, SITE_URL, TELEGRAM_URL } from '@/lib/seo'
 import { published as sponsoredArticles } from '@/lib/sponsored'
 import './globals.css'
 
@@ -97,7 +98,7 @@ const orgJsonLd = {
       url: SITE_URL,
       logo: { '@type': 'ImageObject', url: `${SITE_URL}/brand/icon-512.png`, width: 512, height: 512 },
       description: DESCRIPTION,
-      sameAs: [TELEGRAM_URL],
+      sameAs: [TELEGRAM_URL, PLAY_STORE_URL],
       knowsAbout: ['Association football', 'Football match prediction', 'Dixon-Coles model', 'Probability calibration'],
     },
     {
@@ -108,6 +109,17 @@ const orgJsonLd = {
       url: SITE_URL,
       inLanguage: 'en',
       description: DESCRIPTION,
+      publisher: { '@id': `${SITE_URL}/#org` },
+    },
+    {
+      '@type': 'MobileApplication',
+      '@id': `${SITE_URL}/#android-app`,
+      name: 'PitchOdds',
+      operatingSystem: 'Android',
+      applicationCategory: 'SportsApplication',
+      url: PLAY_STORE_URL,
+      installUrl: PLAY_STORE_URL,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       publisher: { '@id': `${SITE_URL}/#org` },
     },
   ],
@@ -130,6 +142,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <a href="https://telegram.me/pitchOddsPredictions" className="text-signal-ink hover:underline" rel="noopener">
                 Telegram
               </a>
+              <a href={PLAY_STORE_URL} className="hover:text-ink" rel="noopener">Android app</a>
               <a href="/about" className="hover:text-ink">How it works</a>
               <a href="/calibration" className="hover:text-ink">Calibration</a>
               <a href="/privacy" className="hover:text-ink">Privacy</a>
@@ -148,6 +161,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </Suspense>
         </footer>
         <TelegramFloat />
+        <AndroidAppBar />
         <Analytics />
         <Tracker />
       </body>

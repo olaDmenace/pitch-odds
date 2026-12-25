@@ -11,6 +11,7 @@ import FixturesBoard, { type CompVM } from '@/components/FixturesBoard'
 import HeroCall, { pickHeroCall } from '@/components/HeroCall'
 import TrackRecordStrip from '@/components/TrackRecordStrip'
 import SlipsTeaser from '@/components/SlipsTeaser'
+import AppCard from '@/components/AppCard'
 import LiveNowStrip from '@/components/LiveNowStrip'
 import TierComparison from '@/components/TierComparison'
 import JsonLd from '@/components/JsonLd'
@@ -105,6 +106,7 @@ export default async function FixturesPage() {
           <Suspense fallback={null}>
             <SlipsTeaser />
           </Suspense>
+          <AppCard />
         </aside>
         {items.length > 0 && (
           <div className="min-w-0 lg:col-span-8 lg:col-start-1 lg:row-start-2">

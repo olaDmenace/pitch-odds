@@ -70,6 +70,10 @@ const FAQ = [
     'Yes for the core: match predictions, the reasoning behind them and the full public record are free. A paid Pro membership adds the full scoreline board, the bookmaker price comparison and the daily slips before they settle.',
   ],
   [
+    'Is there a PitchOdds app?',
+    'Yes. PitchOdds for Android is free on Google Play: search for PitchOdds or follow the Android app link at the foot of any page. It shows the same predictions, live scores and public record as the website.',
+  ],
+  [
     'When are predictions published and updated?',
     'Predictions are refreshed daily before matches and are never written or changed after kickoff. A fixture that was missed stays a visible no-call instead of getting a prediction after the fact.',
   ],

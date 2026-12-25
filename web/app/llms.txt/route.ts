@@ -1,5 +1,5 @@
 import { getLastUpdated, getLiveTrackRecord, getTournamentCodes, getUpcomingFixtures } from '@/lib/queries'
-import { SITE_URL as SITE, TELEGRAM_URL } from '@/lib/seo'
+import { PLAY_STORE_URL, SITE_URL as SITE, TELEGRAM_URL } from '@/lib/seo'
 
 export const revalidate = 3600
 
@@ -60,6 +60,7 @@ export async function GET() {
     '',
     '## Optional',
     '',
+    `- [Android app on Google Play](${PLAY_STORE_URL}): free, the same predictions and record as the site.`,
     `- [Telegram channel](${TELEGRAM_URL}): the daily digest, same numbers as the site.`,
     `- [Terms](${SITE}/terms) and [Privacy](${SITE}/privacy)`,
     '',
