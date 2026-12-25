@@ -397,9 +397,9 @@ function MembersBlock({
       )}
       <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-mut">
         The next call is the mystery - the past calls are the proof, and the proof is free:
-        every slip we have ever published settles below, wins and losses alike. When the
-        record earns your trust, <b className="text-ink">Pro</b> puts tomorrow’s slips - and
-        The Banker, built to land most days - in your hands before kickoff.
+        every slip we publish is settled in public, wins and losses alike, and the latest 90
+        are below. When the record earns your trust, <b className="text-ink">Pro</b> puts
+        tomorrow’s slips - The Banker among them - in your hands before kickoff.
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
         {signedIn && passes > 0 ? (

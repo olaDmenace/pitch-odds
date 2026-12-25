@@ -8,7 +8,7 @@ import {
 } from '@/lib/queries'
 import { toFixtureVM, type FixtureVM } from '@/lib/fixtures'
 import FixturesBoard, { type CompVM } from '@/components/FixturesBoard'
-import HeroCall, { pickHeroCall } from '@/components/HeroCall'
+import HeroCall, { pickHeroThisWeek } from '@/components/HeroCall'
 import TrackRecordStrip from '@/components/TrackRecordStrip'
 import SlipsTeaser from '@/components/SlipsTeaser'
 import AppCard from '@/components/AppCard'
@@ -46,10 +46,12 @@ export default async function FixturesPage() {
     lowConfidence: simIds.has(id),
   }))
 
-  const hero = pickHeroCall(items)
-  // ISR-rendered, so "today" is the day of the last revalidation - at most 30 minutes old.
+  // ISR-rendered, so "now" is the last revalidation - at most 30 minutes old.
   // eslint-disable-next-line react-hooks/purity
-  const today = new Date(Date.now()).toLocaleDateString('en-GB', {
+  const now = Date.now()
+  const heroPick = pickHeroThisWeek(items, now)
+  const hero = heroPick?.f ?? null
+  const today = new Date(now).toLocaleDateString('en-GB', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -94,7 +96,11 @@ export default async function FixturesPage() {
       <div className="mt-8 grid items-start gap-3 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-6 lg:gap-y-0">
         <div className="lg:col-span-8 lg:col-start-1 lg:row-start-1">
           {hero ? (
-            <HeroCall f={hero} competition={comps.get(hero.compId)?.name ?? 'Competition'} />
+            <HeroCall
+              f={hero}
+              competition={comps.get(hero.compId)?.name ?? 'Competition'}
+              thisWeek={heroPick?.thisWeek ?? false}
+            />
           ) : (
             <SeasonBreakNote />
           )}

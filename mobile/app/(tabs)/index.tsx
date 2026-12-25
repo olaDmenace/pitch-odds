@@ -88,7 +88,12 @@ export default function Fixtures() {
   const hero = useMemo(() => {
     if (league !== 'all' || query.trim() || !fixtures?.length) return null
     const top = (f: Fixture) => Math.max(f.probabilities.home, f.probabilities.draw, f.probabilities.away)
-    return fixtures.reduce((a, b) => (top(b) > top(a) ? b : a), fixtures[0])
+    // The strongest pick of the next seven days: the strongest on the whole slate can be weeks
+    // away, which reads as "nothing is on sooner". Falls back to the slate when the week is empty.
+    const until = Date.now() + 7 * 86_400_000
+    const soon = fixtures.filter((f) => Date.parse(f.utcDate) <= until)
+    const pool = soon.length ? soon : fixtures
+    return pool.reduce((a, b) => (top(b) > top(a) ? b : a), pool[0])
   }, [fixtures, league, query])
 
   const today = new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })

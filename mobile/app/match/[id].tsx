@@ -506,7 +506,7 @@ function FullTimeVerdict({ m, score }: { m: MatchDetail; score: { home: number; 
   const rows = [
     {
       k: 'Match result',
-      call: lean.tight ? 'Too close to call' : `${label(called)} (${pctf(probOf[called])})`,
+      call: lean.tight ? 'Too close to call (scored as a draw)' : `${label(called)} (${pctf(probOf[called])})`,
       res: label(actual),
       hit: lean.tight ? actual === 'draw' : called === actual,
     },

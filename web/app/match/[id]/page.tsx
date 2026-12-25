@@ -172,7 +172,13 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
       <div>
         <Label>Why the model leans this way</Label>
         <p className="t-body-lg mt-3 max-w-[62ch]">
-          {p.reasoning ? <Quoted text={plain(p.reasoning)} /> : 'No reasoning available for this fixture yet.'}
+          {p.reasoning ? (
+            <Quoted text={plain(p.reasoning)} />
+          ) : m.status === 'FINISHED' ? (
+            'No written explanation was published for this match. The numbers above are the ones that were scored.'
+          ) : (
+            'The written explanation for this fixture is not ready yet. The numbers above are current and refresh daily until kickoff.'
+          )}
         </p>
         <Label className="mt-4">Generated from the model’s numbers · Dixon–Coles v1</Label>
       </div>
@@ -538,7 +544,7 @@ function FullTimeVerdict({
   const rows = [
     {
       market: 'Match result',
-      call: tight ? 'Too close to call' : `${label(called1x2)} (${pct(probOf[called1x2])})`,
+      call: tight ? 'Too close to call (scored as a draw)' : `${label(called1x2)} (${pct(probOf[called1x2])})`,
       result: label(actual1x2),
       hit: tight ? actual1x2 === 'draw' : called1x2 === actual1x2,
       gave: probOf[actual1x2],

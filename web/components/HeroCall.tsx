@@ -16,7 +16,28 @@ export function pickHeroCall(items: FixtureVM[]): FixtureVM | null {
   return calls.reduce((best, f) => (f.leanP > best.leanP ? f : best))
 }
 
-export default function HeroCall({ f, competition }: { f: FixtureVM; competition: string }) {
+// The slate runs months ahead, and the strongest pick on all of it can be five weeks away,
+// which reads as "nothing is on sooner". So the hero is the strongest pick kicking off in the
+// next seven days; only when that window is empty does it fall back to the whole slate.
+export const HERO_WINDOW_DAYS = 7
+
+export function pickHeroThisWeek(items: FixtureVM[], now: number): { f: FixtureVM; thisWeek: boolean } | null {
+  const until = now + HERO_WINDOW_DAYS * 86_400_000
+  const soon = pickHeroCall(items.filter((f) => Date.parse(f.iso) <= until))
+  if (soon) return { f: soon, thisWeek: true }
+  const any = pickHeroCall(items)
+  return any ? { f: any, thisWeek: false } : null
+}
+
+export default function HeroCall({
+  f,
+  competition,
+  thisWeek = false,
+}: {
+  f: FixtureVM
+  competition: string
+  thisWeek?: boolean
+}) {
   const leanIsHome = f.leanName === f.home
   return (
     <section
@@ -25,7 +46,7 @@ export default function HeroCall({ f, competition }: { f: FixtureVM; competition
       style={{ '--delay': '100ms' } as React.CSSProperties}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <Label className="text-on-hero!">Strongest pick on the slate</Label>
+        <Label className="text-on-hero!">{thisWeek ? 'Strongest pick this week' : 'Strongest pick on the slate'}</Label>
         <Label className="text-on-hero/70!">
           {competition} · <LocalTime iso={f.iso} />
         </Label>

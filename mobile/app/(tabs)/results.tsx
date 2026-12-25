@@ -237,14 +237,14 @@ function ResultCard({ r }: { r: Row }) {
       </View>
       <Text style={s.pick} numberOfLines={1}>
         {lean.tight
-          ? 'PitchOdds called it too close to call'
+          ? 'PitchOdds called it too close to call (scored as a draw)'
           : `PitchOdds called ${picked} (${Math.round(lean.p * 100)}%)`}
       </Text>
       {/* One verdict chip per market — a wrong 1X2 call must not read as "missed everything"
           when the goals calls landed (real tester feedback). */}
       <View style={s.callsRow}>
         <Call
-          label={lean.tight ? 'Too close to call' : picked === 'Draw' ? 'Draw' : `${picked} win`}
+          label={lean.tight ? 'Too close · draw' : picked === 'Draw' ? 'Draw' : `${picked} win`}
           ok={r.hit_1x2}
         />
         <Call label={overCalled ? 'Over 2.5' : 'Under 2.5'} ok={overHit} />

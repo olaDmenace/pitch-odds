@@ -159,7 +159,9 @@ export default async function ResultsPage() {
             <p className="text-[13px] leading-relaxed text-mut">
               We call all three markets every match - not just the winner. A pick’s percentage is
               its confidence, so a tight call that lands isn’t oversold. Brier (lower is better) is
-              the rigorous score; the hit rate is the friendly one.
+              the rigorous score; the hit rate is the friendly one. When no outcome is clearly
+              ahead we say “too close to call” and score it as a draw: it is a hit only if the
+              match is drawn. Those matches count in the 1X2 hit rate above.
             </p>
           </div>
 
@@ -172,7 +174,7 @@ export default async function ResultsPage() {
                 const lean = lean1x2(r.pHome, r.pDraw, r.pAway)
                 const leanName =
                   lean.kind === 'tight'
-                    ? 'Too close to call'
+                    ? 'Too close to call, scored as a draw'
                     : lean.side === 'home'
                       ? r.home
                       : lean.side === 'away'

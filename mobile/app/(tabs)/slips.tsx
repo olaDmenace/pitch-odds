@@ -143,7 +143,7 @@ export default function Slips() {
                           : 'Today’s slips are for members.'}
                       </Text>{' '}
                       The next call is the mystery — the past calls are the proof, and the proof is
-                      free: every slip ever published settles below, wins and losses alike. Members
+                      free: every slip is settled in public, wins and losses alike, and the latest are below. Members
                       get tomorrow&apos;s slips and The Banker before kickoff.
                       {/* Only where the store sells it (iOS). Elsewhere there is nothing to buy
                           in the app, so the line would be a dead end - and pointing at the

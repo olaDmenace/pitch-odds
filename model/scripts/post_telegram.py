@@ -301,8 +301,8 @@ def _slips_message(slips: list[dict], names: dict[int, str], members: bool) -> s
         lines.extend(_leg_line(leg, names) for leg in s["legs"])
     if not members:
         lines.append(
-            "\n\U0001f512 Members also get <b>The Banker</b> — the short, high-probability "
-            f'slip built to land most days. <a href="{SITE}/account">PitchOdds Pro</a>.'
+            "\n\U0001f512 Members also get <b>The Banker</b> — the short two-pick slip, "
+            f'settled in public like the rest. <a href="{SITE}/account">PitchOdds Pro</a>.'
         )
     lines.append(
         f'\n<a href="{SITE}/slips">Full details</a> · every slip settles publicly, '
