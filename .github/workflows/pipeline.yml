@@ -60,12 +60,66 @@ jobs:
               print('RESULT: BLOCKED — Cloudflare strips data from GitHub IPs; needs another fetch path')
           "
 
-  pipeline:
-    # Full pipeline on the daily/Monday schedules and manual dispatch — but NOT on the 3-hourly
-    # refresh tick (that runs the lightweight `refresh` job instead), and not for an xG-probe dispatch.
+  # One full run a day. The Supabase clock dispatches this workflow at 06:00 UTC when GitHub's
+  # 04:47 cron has not fired, and the cron then usually turns up hours late and ran everything
+  # a second time: a second members message and push, new prediction rows that dropped the
+  # day's write-ups, and (on Mondays, with the backtest cron) a third run. A scheduled run now
+  # steps aside when today's run already exists. A dispatch (the heal, or a person pressing
+  # "Run workflow") always runs in full. FAIL CLOSED: only an explicit "1" from the check skips;
+  # if this job breaks, the pipeline job below still runs.
+  gate:
     if: >-
       github.event.inputs.probe_xg_source != 'true' &&
       github.event.schedule != '37 */2 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      full: ${{ steps.check.outputs.full }}
+    defaults:
+      run:
+        working-directory: model
+    env:
+      # All three: Settings.from_env() requires them, and a check that cannot start prints
+      # nothing, which (failing closed) would make every scheduled run a full one again.
+      FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'schedule'
+      - name: Install uv
+        if: github.event_name == 'schedule'
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        if: github.event_name == 'schedule'
+        run: uv sync
+      - name: Has today's full run already happened?
+        id: check
+        working-directory: .
+        run: |
+          full=true
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            ran=$(cd model && uv run python scripts/check_daily_ran.py | tail -1) || ran=""
+            if [ "$ran" = "1" ]; then
+              full=false
+              echo "::notice::Today's full run already happened, so this late scheduled run steps aside."
+            fi
+          fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+
+  pipeline:
+    # Full pipeline on the daily/Monday schedules and manual dispatch — but NOT on the 2-hourly
+    # refresh tick (that runs the lightweight `refresh` job instead), and not for an xG-probe
+    # dispatch. `always()` so a broken gate job cannot cost the day: only its explicit
+    # full == 'false' skips this job.
+    needs: gate
+    if: >-
+      always() &&
+      github.event.inputs.probe_xg_source != 'true' &&
+      github.event.schedule != '37 */2 * * *' &&
+      needs.gate.outputs.full != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
@@ -156,7 +210,13 @@ jobs:
       - name: Reasoning (Claude explanations)
         id: reasoning
         continue-on-error: true
-        run: uv run python scripts/run_reasoning.py
+        # The exit code is kept: 3 means "the Anthropic account has no credit" (a known
+        # account state, reported as a warning below), anything else is a real failure.
+        run: |
+          code=0
+          uv run python scripts/run_reasoning.py || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
 
       # Subscription reconciliation (webhook-less billing: sibling project owns the FLW
       # webhook URL). Inert until FLUTTERWAVE_SECRET_KEY exists; best-effort.
@@ -210,13 +270,46 @@ jobs:
             echo "No VERCEL_DEPLOY_HOOK secret set; relying on the 30m ISR window."
           fi
 
-      # Surface a reasoning failure (the data steps already ran). Keeps the job red so notify-failure
-      # opens an issue, without blocking everything upstream of it.
+      # Surface a reasoning failure (the data steps already ran). A real failure keeps the job red
+      # so notify-failure opens an issue. An empty Anthropic balance does not: it is the account's
+      # state, not a fault in the run, and a red run every day hid every other failure for weeks
+      # (December 2026). It shows as a warning on the run until the balance is topped up.
       - name: Flag reasoning failure
         if: steps.reasoning.outcome == 'failure'
+        env:
+          CODE: ${{ steps.reasoning.outputs.code }}
         run: |
-          echo "::error::Reasoning step failed (likely Anthropic credit). Data, cup sim, and deploy completed."
+          if [ "$CODE" = "3" ]; then
+            echo "::warning::No new write-ups: the Anthropic account has no credit. Predictions, slips, the cup sim and the deploy all completed."
+            exit 0
+          fi
+          echo "::error::Reasoning step failed (exit ${CODE:-unknown}). Data, cup sim, and deploy completed."
           exit 1
+
+  # The Monday backtest when the gate stood the full run down (the backtest cron arrived after
+  # the day's run). It reads finished matches only, so it does not need the day's refit.
+  backtest:
+    needs: gate
+    if: needs.gate.outputs.full == 'false' && github.event.schedule == '17 5 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: model
+    env:
+      FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync
+      - name: Backtest (weekly)
+        run: uv run python scripts/run_backtest.py
 
   # Lightweight results refresh, every 3 hours. Pulls finished matches and scores them — no model
   # refit, no Anthropic — so live results (e.g. World Cup matches finishing through the day) get
@@ -314,7 +407,7 @@ jobs:
   # built-in GITHUB_TOKEN, no extra secret. GitHub also emails the cron owner, but this is visible
   # in the repo and survives missed emails.
   notify-failure:
-    needs: [pipeline, refresh]
+    needs: [gate, pipeline, backtest, refresh]
     if: failure()
     runs-on: ubuntu-latest
     permissions:

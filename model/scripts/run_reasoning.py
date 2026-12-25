@@ -22,13 +22,16 @@ from supabase import Client
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client
-from pitchodds.reasoning.explain import ANGLES, MODEL, FixtureFacts, generate
+from pitchodds.reasoning.explain import ANGLES, MODEL, FixtureFacts, account_failure, generate
 from pitchodds.reasoning.facts import form_from_matches, h2h_lines
 from pitchodds.reasoning.reuse import display_key
 
 logger = logging.getLogger("pitchodds.reasoning")
 
 REASONING_MODEL = os.getenv("REASONING_MODEL", MODEL)
+# Exit code for "the Anthropic account has no credit". pipeline.yml reports it as a warning,
+# not a failed run: it is the account's state, and nothing in the run can fix it.
+CREDIT_EXIT = 3
 _FORM_N = 5
 
 
@@ -225,7 +228,8 @@ def main() -> None:
     pending = _visible_pending(db, limit)
     logger.info("Found %d predictions needing reasoning (model=%s)", len(pending), REASONING_MODEL)
 
-    total_in = total_out = generated = reused = failed = 0
+    total_in = total_out = generated = reused = failed = unwritten = 0
+    blocked: str | None = None  # "credit" | "auth" once the account itself refuses us
     for pred in pending:
         # Isolate each fixture: a transient network/API blip on one must not abort the batch.
         # The job is data-idempotent (only reasoning IS NULL), so a re-run picks up the rest.
@@ -239,6 +243,11 @@ def main() -> None:
                 ).execute()
                 reused += 1
                 continue
+            if blocked is not None:
+                # The account is refusing every call. Carry-forwards above are free and keep
+                # going; a new text has to wait for the next run.
+                unwritten += 1
+                continue
 
             facts = _facts_for(db, pred, names)
             # Deterministic per fixture: neighbouring matches open differently, and a reused
@@ -249,6 +258,12 @@ def main() -> None:
                 "id", pred["id"]
             ).execute()
         except Exception as exc:  # noqa: BLE001 — resilience over precision for a batch job
+            blocked = account_failure(exc)
+            if blocked is not None:
+                unwritten += 1
+                logger.error("Anthropic refused the request (%s): %s", blocked, exc)
+                logger.error("No further requests this run; reusable texts still carry over.")
+                continue
             failed += 1
             logger.warning("match %s: skipped after error: %s", pred["match_id"], exc)
             continue
@@ -264,12 +279,13 @@ def main() -> None:
         )
 
     logger.info(
-        "Done: %d generated + %d reused = %d written, %d failed; "
+        "Done: %d generated + %d reused = %d written, %d failed, %d left without a text; "
         "%d input + %d output tokens total",
         generated,
         reused,
         generated + reused,
         failed,
+        unwritten,
         total_in,
         total_out,
     )
@@ -278,6 +294,18 @@ def main() -> None:
     # are free carry-forwards and say nothing about the API's health, so they don't count in
     # either pan of the scale — otherwise a broken key could hide behind a high-reuse day.
     # The >=3 floor keeps one-off transient blips (retried next run anyway) from paging.
+    if blocked == "credit":
+        logger.error(
+            "The Anthropic account has no credit: %d fixtures have no write-up. "
+            "Top up the balance and the next run fills them in.",
+            unwritten,
+        )
+        sys.exit(CREDIT_EXIT)
+    if blocked == "auth":
+        raise SystemExit(
+            f"Anthropic rejected the API key; {unwritten} fixtures have no write-up. "
+            "Check the ANTHROPIC_API_KEY secret."
+        )
     if pending and failed > generated and failed >= 3:
         raise SystemExit(
             f"Reasoning generation failed for {failed}/{generated + failed} attempts — "

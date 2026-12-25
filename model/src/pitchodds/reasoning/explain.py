@@ -137,6 +137,24 @@ def generate(
     )
 
 
+def account_failure(exc: BaseException) -> str | None:
+    """Is this error about the Anthropic ACCOUNT rather than one fixture?
+
+    Returns ``"credit"`` when the balance is empty, ``"auth"`` when the key is rejected, and
+    ``None`` for everything else (a network blip, a rate limit, one bad request). An account
+    error fails every call the same way, so the job stops asking instead of repeating it for
+    each of ~950 fixtures, twice a day, as it did through December 2026. Duck-typed on
+    ``status_code`` so it needs no SDK import and tests need no real client.
+    """
+    status = getattr(exc, "status_code", None)
+    text = str(exc).lower()
+    if "credit balance" in text:
+        return "credit"
+    if status in (401, 403):
+        return "auth"
+    return None
+
+
 def explain(client: _MessagesClient, facts: FixtureFacts, **kwargs: Any) -> str:
     """Convenience wrapper returning just the grounded explanation text."""
     return generate(client, facts, **kwargs).text

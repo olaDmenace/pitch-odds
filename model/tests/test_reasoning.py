@@ -131,3 +131,35 @@ def test_explain_ignores_non_text_blocks():
     ]
     out = explain(_FakeClient(blocks), _facts())
     assert out == "Evenly balanced."
+
+
+class _ApiError(Exception):
+    def __init__(self, message: str, status_code: int) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def test_an_empty_balance_is_an_account_failure_not_a_fixture_failure():
+    from pitchodds.reasoning.explain import account_failure
+
+    exc = _ApiError(
+        "Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', "
+        "'message': 'Your credit balance is too low to access the Anthropic API.'}}",
+        400,
+    )
+    assert account_failure(exc) == "credit"
+
+
+def test_a_rejected_key_is_an_account_failure():
+    from pitchodds.reasoning.explain import account_failure
+
+    assert account_failure(_ApiError("invalid x-api-key", 401)) == "auth"
+    assert account_failure(_ApiError("forbidden", 403)) == "auth"
+
+
+def test_ordinary_errors_do_not_stop_the_batch():
+    from pitchodds.reasoning.explain import account_failure
+
+    assert account_failure(_ApiError("rate limited", 429)) is None
+    assert account_failure(_ApiError("max_tokens: must be positive", 400)) is None
+    assert account_failure(TimeoutError("read timed out")) is None
