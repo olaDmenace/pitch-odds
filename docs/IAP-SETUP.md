@@ -97,8 +97,23 @@ purchase screen names the right store account, the webhook records Play purchase
 (1.1.0) already contains the RevenueCat module and the billing permission, so switching it
 on is an over-the-air update, not a new build.
 
-Until the key is set, the Android app sells nothing and `docs/STORE.md` still applies as
-written.
+## State on 2026-12-27
+
+Done: payments profile (individual, Nigeria; the bank payout method awaits Google's
+approval), the three Play products active at ₦20,000 / ₦5,000 / ₦150,000, the 15% service
+fee enrolment, the RevenueCat Play app with its three products (no entitlement or offering,
+same as iOS: the app looks products up directly), migration 0043 applied, the service
+account `revenuecat@pitchodds-app.iam.gserviceaccount.com` (Firebase project `pitchodds-app`;
+Pub/Sub Editor + Monitoring Viewer; invited in Play Console with app-information,
+financial-data and order-management permissions), and `extra.rcAndroidKey` in `app.json`.
+
+Still open, in order:
+1. Owner uploads the service account's JSON key on the RevenueCat Play app page. Without it
+   RevenueCat cannot validate a Play purchase.
+2. Wait until RevenueCat shows the credentials as valid (Google: up to 36 hours).
+3. **Only then** publish the OTA. An update published earlier would let people pay for
+   something RevenueCat cannot confirm.
+4. Test purchase with a licence tester; then real-time developer notifications (step 5).
 
 ## Owner steps (in order)
 

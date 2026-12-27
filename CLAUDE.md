@@ -21,7 +21,7 @@ support: beating the market, guaranteed wins, or "value bet" picks (they lose in
 walk-forward - see `docs/MODEL-CHANGELOG.md`). Never write those claims.
 
 All handover phases (0–4) are complete. On top of them the product has grown: auth + a paid
-Pro tier (Flutterwave on web in NGN with admin-set pricing; RevenueCat IAP on iOS, and on Android once `rcAndroidKey` is set - see `docs/IAP-SETUP.md`), daily
+Pro tier (Flutterwave on web in NGN with admin-set pricing; RevenueCat IAP on iOS, and on Android once the OTA carrying `rcAndroidKey` is published - state in `docs/IAP-SETUP.md`), daily
 slips / The Banker / Call of the Day, 3 free Pro passes per account, live scores + in-play
 probabilities, The Mix, Telegram channels (public + members), push + weekly email digest, a
 public read-only JSON API (`/api/v1`), and an admin dashboard.

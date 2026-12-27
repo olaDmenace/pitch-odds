@@ -87,11 +87,13 @@ site may point to the app; the app must still never point to the site as a place
 Package `app.pitchodds.mobile`, type App, free. A new personal developer account must run a
 closed test before it can apply for production.
 
-- **The Android app sells nothing.** In-app purchase is iOS only (`iapAvailable()` in
-  `mobile/lib/iap.ts`). Declare no in-app purchases, and keep subscription prices and renewal
-  terms out of the Play description. Where the app sells nothing, locked Pro features mention
-  the 3 free Pro passes only: never a purchase, and never the website as a place to pay
-  (Play's payments policy forbids steering).
+- **The Android app sells Pro through Google Play Billing** once the over-the-air update that
+  carries `extra.rcAndroidKey` is published (key set 2026-12-27; setup and its state are in
+  `docs/IAP-SETUP.md`). Same three products as iOS (`pro_monthly`, `weekend_pass_1`,
+  `season_pass_1`). Keep subscription prices and renewal terms out of the Play description;
+  the purchase flow shows them. Never the website as a place to pay (Play's payments policy
+  forbids steering). A binary with no store key still sells nothing and mentions the 3 free
+  Pro passes only (`iapAvailable()` in `mobile/lib/iap.ts`).
 - **Play has its own review account**, separate from Apple's so that Apple's reviewer still
   sees the buy buttons after signing in: `pitchodds-play-review@yopmail.com`. It has a fixed
   code (its Supabase password, typed into the code box after "I already have a code") and Pro
