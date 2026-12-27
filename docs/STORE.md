@@ -106,3 +106,21 @@ closed test before it can apply for production.
   Leave kickoff alerts out of the Play description until it does.
 - **Content rating:** no real-money or simulated gambling, but the app references betting
   odds. Target audience 18+.
+
+### Play Console quality notices on build 5 (1.1.0), read 2026-12-27
+
+All three need a new Android build; none can be fixed over the air.
+
+- **DEX code optimization, obfuscation 2% (fix by Feb 2027, can limit visibility).** Build 5
+  shipped without R8. `expo-build-properties` now sets `enableMinifyInReleaseBuilds` and
+  `enableShrinkResourcesInReleaseBuilds` in `mobile/app.json`, so the next production build
+  is minified. R8 can strip code a library reaches by reflection: install a minified
+  `preview` build on a phone and walk every tab, sign-in, push and the purchase screen
+  before submitting.
+- **Deprecated edge-to-edge APIs (Android 15).** Comes from libraries setting status and
+  navigation bar colours, not from our code (`expo-status-bar` only sets the icon style).
+  Rebuilding on current SDK 57 patch releases is the whole fix; no deadline given.
+- **Orientation and resizability on large screens (Android 16).** The app is locked to
+  portrait (`orientation` in `app.json`) and is phone-only by design. Android 16 ignores the
+  lock on tablets and foldables only. Left as is: unlocking would let phones rotate into
+  layouts that were never designed. Revisit if tablet installs appear.
