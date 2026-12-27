@@ -107,13 +107,11 @@ account `revenuecat@pitchodds-app.iam.gserviceaccount.com` (Firebase project `pi
 Pub/Sub Editor + Monitoring Viewer; invited in Play Console with app-information,
 financial-data and order-management permissions), and `extra.rcAndroidKey` in `app.json`.
 
-Still open, in order:
-1. Owner uploads the service account's JSON key on the RevenueCat Play app page. Without it
-   RevenueCat cannot validate a Play purchase.
-2. Wait until RevenueCat shows the credentials as valid (Google: up to 36 hours).
-3. **Only then** publish the OTA. An update published earlier would let people pay for
-   something RevenueCat cannot confirm.
-4. Test purchase with a licence tester; then real-time developer notifications (step 5).
+2026-12-28: the JSON key is uploaded, RevenueCat shows "Valid credentials", and the OTA that
+switches Android purchases on is published (production channel, runtime 1.1.0).
+
+Still open: a test purchase with a licence tester (not yet run, so the Play purchase path is
+unproven end to end), then real-time developer notifications (step 5).
 
 ## Owner steps (in order)
 
