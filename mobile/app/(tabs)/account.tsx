@@ -10,6 +10,8 @@ import { supabase } from '../../lib/supabaseMobile'
 import { Block, Button, Field, Hairline, Label, PressScale, Rise, ScaleIn, ScreenHeader, Segmented, toneOf } from '../../components/ui'
 import { seq } from '../../lib/motion'
 import { alpha, radius, setThemePref, size, space, THEME_PREFS, themed, type as typo, useTheme, useThemePref } from '../../lib/theme'
+import { TourAnchor } from '../../components/Tour'
+import { startTour, tourRef, useTourAt } from '../../lib/tour'
 
 // Account: email OTP sign-in (one-time code — requires {{ .Token }} in the Supabase magic-link
 // email template), Pro status, IN-APP PURCHASE of membership (App Review 3.1.1 — StoreKit via
@@ -37,9 +39,17 @@ export default function Account() {
     return () => sub.subscription.unsubscribe()
   }, [refreshGuestPro])
 
+  // The tour's last step points at the membership section. Signed out, that sits under the
+  // sign-in form, so bring it into view.
+  const scroller = useRef<ScrollView>(null)
+  const tourAtPro = useTourAt('pro')
+  useEffect(() => {
+    if (tourAtPro && ready && !session) scroller.current?.scrollToEnd({ animated: false })
+  }, [tourAtPro, ready, session])
+
   return (
     <SafeAreaView style={s.root} edges={['top']}>
-      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroller} contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
         <ScreenHeader title={['Account']} />
         {!ready ? (
           <ActivityIndicator color={T.ink} style={s.spinner} />
@@ -49,6 +59,8 @@ export default function Account() {
           <SignIn guestPro={guestPro} onPurchased={refreshGuestPro} />
         )}
         <ThemeRow />
+        {/* Replays the guided tour, for anyone who skipped it or installed before it existed. */}
+        <Button variant="ghost" label="Show me around" onPress={startTour} />
       </ScrollView>
     </SafeAreaView>
   )
@@ -171,6 +183,9 @@ function SignIn({ guestPro, onPurchased }: { guestPro: boolean; onPurchased: () 
 
   return (
     <Rise delay={seq.block}>
+    {/* With no store on this binary, signing in (3 free passes) is how Pro is turned on,
+        so the tour points at this whole block; otherwise at the membership section below. */}
+    <TourAnchor id={iapAvailable() ? 'sign-in' : 'pro'}>
     <Block>
       {stage === 'email' ? (
         <>
@@ -254,6 +269,7 @@ function SignIn({ guestPro, onPurchased }: { guestPro: boolean; onPurchased: () 
       {msg && <Text style={s.err}>{msg}</Text>}
       <MembershipForGuests guestPro={guestPro} onPurchased={onPurchased} />
     </Block>
+    </TourAnchor>
     </Rise>
   )
 }
@@ -275,7 +291,7 @@ function MembershipForGuests({
   const s = useStyles()
   if (!iapAvailable()) return null
   return (
-    <View style={s.membership}>
+    <View ref={tourRef('pro')} collapsable={false} style={s.membership}>
       <Hairline />
       <Text style={s.label}>Membership</Text>
       {guestPro ? (
@@ -588,6 +604,7 @@ function SignedIn({ email }: { email: string }) {
       </ScaleIn>
       {(pro === false || (passUntilActive(pass) && !subLive(until))) && (
         <Rise delay={seq.block}>
+          <TourAnchor id="pro">
           <Block>
             {pro === false && pass !== null && pass.passes > 0 && (
               <>
@@ -614,6 +631,7 @@ function SignedIn({ email }: { email: string }) {
                 the best moment to convert; web behaves the same). Real subscribers see none. */}
             <GoPro onDone={loadPro} passActive={passUntilActive(pass)} />
           </Block>
+          </TourAnchor>
         </Rise>
       )}
       <Button

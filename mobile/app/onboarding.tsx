@@ -8,16 +8,21 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay
 import { Button, MaskedLines, PressScale, Wipe, toneOf, type Tone } from '../components/ui'
 import { dur, ease, move, seq } from '../lib/motion'
 import { radius, size, space, themed, type as typo, useTheme } from '../lib/theme'
+import { startTour } from '../lib/tour'
 
 const { width } = Dimensions.get('window')
 
 // `lines` is the title broken for the line mask; `band` is the panel's colour band.
+// Plain words only: a first-time reader should not need to know what a model or a market is.
 const SLIDES: { title: string; lines: string[]; body: string; band: Tone }[] = [
-  { title: 'Calibrated probabilities', lines: ['Calibrated', 'probabilities'], band: 'signal', body: 'Every match, three markets — from one statistical model. When we say 60%, it happens about 60% of the time.' },
-  { title: 'An honest track record', lines: ['An honest', 'track record'], band: 'hero', body: 'Every prediction is scored publicly — hits and misses. No cherry-picking, ever.' },
-  { title: 'Model vs Market', lines: ['Model', 'vs Market'], band: 'info', body: 'See where our numbers differ from the bookmakers’ prices before you decide.' },
-  { title: 'Never miss kickoff', lines: ['Never miss', 'kickoff'], band: 'inv', body: 'Follow your teams for alerts and a daily digest of the day’s predictions.' },
+  { title: 'See who is likely to win', lines: ['See who is', 'likely to win'], band: 'signal', body: 'Every match gets a percentage. 70% means we expect it about 7 times out of 10.' },
+  { title: 'We show every result', lines: ['We show', 'every result'], band: 'hero', body: 'Right or wrong, every pick stays on the Results page. Nothing is hidden.' },
+  { title: 'Daily slips, ready for you', lines: ['Daily slips,', 'ready for you'], band: 'info', body: 'Each day we group our strongest picks into slips you can read in seconds.' },
+  { title: 'Try Pro for free', lines: ['Try Pro', 'for free'], band: 'inv', body: 'Pro opens every slip and the top ten picks. Make a free account and get 3 free Pro passes.' },
 ]
+
+// The pointers start once the tabs have had a moment to mount under the fade.
+const TOUR_DELAY = 600
 
 export default function Onboarding() {
   const s = useStyles()
@@ -33,13 +38,16 @@ export default function Onboarding() {
     setSeen((prev) => (prev.has(i) ? prev : new Set(prev).add(i)))
   }
 
-  const finish = async () => {
+  // `tour`: "Get started" on the last slide walks the reader round the app; Skip does not
+  // (the Account tab can start the walk at any time).
+  const finish = async (tour = false) => {
     await AsyncStorage.setItem('po_onboarded', '1')
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     router.replace('/(tabs)')
+    if (tour) setTimeout(startTour, TOUR_DELAY)
   }
   const next = () => {
-    if (page === SLIDES.length - 1) return finish()
+    if (page === SLIDES.length - 1) return finish(true)
     Haptics.selectionAsync()
     list.current?.scrollToIndex({ index: page + 1 })
   }
@@ -73,7 +81,7 @@ export default function Onboarding() {
           onPress={next}
           style={s.cta}
         />
-        <PressScale onPress={finish} haptic={false} style={s.skipHit}>
+        <PressScale onPress={() => finish()} haptic={false} style={s.skipHit}>
           <Text style={s.skip}>Skip</Text>
         </PressScale>
       </RiseIn>

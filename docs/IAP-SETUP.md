@@ -110,8 +110,12 @@ financial-data and order-management permissions), and `extra.rcAndroidKey` in `a
 2026-12-28: the JSON key is uploaded, RevenueCat shows "Valid credentials", and the OTA that
 switches Android purchases on is published (production channel, runtime 1.1.0).
 
+Real-time developer notifications (step 5) are connected as well: Play Console sends to the
+Pub/Sub topic `projects/pitchodds-app/topics/Play-Store-Notifications` (Monetization setup;
+`google-play-developer-notifications@system.gserviceaccount.com` holds Pub/Sub Publisher on
+the topic), and RevenueCat shows "Connected to Google" and received the test notification.
 Still open: a test purchase with a licence tester (not yet run, so the Play purchase path is
-unproven end to end), then real-time developer notifications (step 5).
+unproven end to end).
 
 ## Owner steps (in order)
 

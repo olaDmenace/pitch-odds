@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { Alert, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -23,6 +23,7 @@ import {
 import { getMatch, type Fixture, type MatchDetail } from '../../lib/api'
 import { lean1x2, pickOf, type Pick } from '../../lib/lean'
 import { followedTeams, toggleFollow } from '../../lib/push'
+import { TourAnchor } from '../../components/Tour'
 import { getMatchOdds, getTopScores, isProUser, marketView, type BookOdds, type Scoreline } from '../../lib/pro'
 import { iapAvailable } from '../../lib/iap'
 import { liveForMatch, type LiveProbs, type LiveState } from '../../lib/live'
@@ -174,6 +175,7 @@ function Header({ f, pick }: { f: Fixture; pick: Pick }) {
 function Detail({ m }: { m: MatchDetail }) {
   const s = useStyles()
   const T = useTheme()
+  const router = useRouter()
   const p = m.probabilities
   const [follows, setFollows] = useState<Set<number>>(new Set())
   const [pro, setPro] = useState(false)
@@ -213,7 +215,14 @@ function Detail({ m }: { m: MatchDetail }) {
   const follow = async (teamId: number | null) => {
     if (teamId == null) return
     const res = await toggleFollow(teamId)
-    if (res === 'auth') return // sign in on the Account tab first
+    if (res === 'auth') {
+      // Following is saved to an account. Say so, instead of a star that does nothing.
+      Alert.alert('Sign in to follow a team', 'Make a free account on the Account tab, then tap the star again.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Go to Account', onPress: () => router.push('/account') },
+      ])
+      return
+    }
     followedTeams().then(setFollows)
   }
   // Top-level blocks enter in order: first block 60 ms after the header, then 40 ms each.
@@ -223,7 +232,7 @@ function Detail({ m }: { m: MatchDetail }) {
   return (
     <>
       <Rise delay={seq.block}>
-        <View style={s.followRow}>
+        <TourAnchor id="follow" style={s.followRow}>
           <FollowPill
             label={m.home ?? 'Home'}
             active={m.homeId != null && follows.has(m.homeId)}
@@ -234,7 +243,7 @@ function Detail({ m }: { m: MatchDetail }) {
             active={m.awayId != null && follows.has(m.awayId)}
             onPress={() => follow(m.awayId)}
           />
-        </View>
+        </TourAnchor>
       </Rise>
 
       {m.status === 'FINISHED' && m.score && (
@@ -581,7 +590,7 @@ const useStyles = themed((T) => ({
   teams: { ...typo.displaySm, color: T.ink, flexShrink: 1 },
   vs: { color: T.faint },
   when: { ...typo.body, color: T.mut },
-  followRow: { flexDirection: 'row', gap: space[2] },
+  followRow: { flexDirection: 'row', gap: space[2], alignSelf: 'flex-start' },
   followMax: { maxWidth: 170 },
   // Live: the block carries a 3px signal rule; the dot and label say the rest.
   liveBlock: { borderLeftWidth: size.rule, borderLeftColor: T.signal },

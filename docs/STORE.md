@@ -104,8 +104,17 @@ closed test before it can apply for production.
 - **Account deletion URL:** https://pitchodds.app/delete-account (Data safety form).
 - **Data safety:** email (optional account), followed teams, push token. No ads, no analytics
   or crash-reporting SDK, no advertising ID. The privacy policy must keep matching this.
-- **Push does not work on Android yet** (no Firebase credentials, see Build/submit above).
-  Leave kickoff alerts out of the Play description until it does.
+- **Push on Android is unconfirmed** (checked 2026-12-28). The store build does register
+  devices: `push_tokens` holds Android rows, the newest from 2026-12-26, so the Firebase
+  config is in the binary. What nobody has confirmed is delivery, which needs the FCM V1
+  service account key uploaded to EAS (expo.dev, project credentials, Android; a key file,
+  so the owner uploads it). Until 2026-12-28 `send_push.py` counted every batch Expo answered
+  200 as sent and never read the per-message tickets, so a refusal looked like success. It
+  now logs each refusal by reason (`expo refused N message(s): InvalidCredentials ...` means
+  the key is missing) and removes dead tokens. Read the push step of the next pipeline run,
+  then update this line. Until delivery is confirmed, leave kickoff alerts out of the Play
+  description; the in-app tour leaves them out on Android too (`KICKOFF_ALERTS` in
+  `mobile/lib/tour.ts`).
 - **Content rating:** no real-money or simulated gambling, but the app references betting
   odds. Target audience 18+.
 

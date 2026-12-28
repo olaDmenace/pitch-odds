@@ -7,6 +7,7 @@ import { Teko_500Medium, Teko_600SemiBold, Teko_700Bold } from '@expo-google-fon
 import { Archivo_400Regular, Archivo_500Medium, Archivo_600SemiBold, Archivo_700Bold } from '@expo-google-fonts/archivo'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import AnimatedSplash from '../components/AnimatedSplash'
+import { TourOverlay } from '../components/Tour'
 import { useTheme, useThemeReady } from '../lib/theme'
 
 // Hold the native splash until Teko and Archivo are ready, so no screen ever paints in the
@@ -61,6 +62,8 @@ export default function RootLayout() {
           animation: 'fade',
         }}
       />
+      {/* The guided tour draws over the navigator, under the splash. */}
+      <TourOverlay />
       {!fontsReady && (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: T.page }} />
       )}

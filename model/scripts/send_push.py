@@ -17,31 +17,52 @@ from __future__ import annotations
 import logging
 import os
 import sys
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 
 import httpx
 
 from pitchodds.config import Settings
 from pitchodds.db import make_client
+from pitchodds.push import summarise_tickets
 
 logger = logging.getLogger("pitchodds.push")
 EXPO = "https://exp.host/--/api/v2/push/send"
 SITE = os.getenv("SITE_URL", "https://pitchodds.app")
 
 
-def _send(messages: list[dict]) -> int:
+def _send(messages: list[dict], db=None) -> int:
+    """Send in batches of 100. Returns how many messages Expo accepted, not how many were
+    posted: a 200 can still carry a refusal per message, and those are logged by reason.
+    Tokens Expo reports as dead are removed when `db` is given."""
     sent = 0
+    errors: Counter[str] = Counter()
+    dead: list[str] = []
     with httpx.Client(timeout=30.0) as http:
         for i in range(0, len(messages), 100):
             batch = messages[i : i + 100]
             try:
                 r = http.post(EXPO, json=batch)
-                if r.status_code == 200:
-                    sent += len(batch)
-                else:
+                if r.status_code != 200:
                     logger.warning("expo push %d: %s", r.status_code, r.text[:150])
-            except httpx.HTTPError as exc:
+                    continue
+                tickets = r.json().get("data")
+                summary = summarise_tickets(
+                    [m["to"] for m in batch], tickets if isinstance(tickets, list) else []
+                )
+                sent += summary.accepted
+                errors.update(summary.errors)
+                dead.extend(summary.dead_tokens)
+            except (httpx.HTTPError, ValueError) as exc:
                 logger.warning("expo push failed: %s", exc)
+    for reason, n in errors.most_common():
+        logger.warning("expo refused %d message(s): %s", n, reason)
+    if dead and db is not None:
+        try:
+            db.table("push_tokens").delete().in_("token", sorted(set(dead))).execute()
+            logger.info("removed %d dead push token(s)", len(set(dead)))
+        except Exception as exc:  # noqa: BLE001 - best-effort cleanup, never fail the send
+            logger.warning("could not remove dead tokens: %s", exc)
     return sent
 
 
@@ -69,7 +90,8 @@ def digest(db) -> int:
                 "sound": "default",
             }
             for r in rows
-        ]
+        ],
+        db,
     )
 
 
@@ -214,7 +236,7 @@ def slips(db) -> int:
                     "sound": "default",
                 }
             )
-        return _send(messages)
+        return _send(messages, db)
 
     entitled = _entitled_ids(db, now)
     if not entitled:
@@ -239,7 +261,8 @@ def slips(db) -> int:
                 "sound": "default",
             }
             for t in tokens
-        ]
+        ],
+        db,
     )
 
 
@@ -276,7 +299,8 @@ def slips_results(db) -> int:
                 "sound": "default",
             }
             for t in tokens
-        ]
+        ],
+        db,
     )
 
 
@@ -339,7 +363,7 @@ def kickoff(db) -> int:
                             "sound": "default",
                         }
                     )
-    return _send(messages)
+    return _send(messages, db)
 
 
 def main() -> None:
@@ -357,7 +381,7 @@ def main() -> None:
         total += slips(db)
     if mode == "slips_results":
         total += slips_results(db)
-    logger.info("Push done (%s): %d notifications sent.", mode, total)
+    logger.info("Push done (%s): %d notifications accepted by Expo.", mode, total)
 
 
 if __name__ == "__main__":

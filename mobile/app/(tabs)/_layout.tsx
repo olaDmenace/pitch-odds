@@ -6,6 +6,7 @@ import * as Haptics from 'expo-haptics'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated'
 import { dur, ease } from '../../lib/motion'
 import { radius, size, space, themed, type as typo, useTheme } from '../../lib/theme'
+import { tourRef } from '../../lib/tour'
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0]
 
@@ -41,6 +42,8 @@ function TabBar({ state, descriptors, navigation, insets }: TabBarProps) {
         return (
           <Pressable
             key={route.key}
+            // The guided tour points at tabs by route name.
+            ref={tourRef(`tab-${route.name}`)}
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
             accessibilityLabel={options.tabBarAccessibilityLabel ?? title}

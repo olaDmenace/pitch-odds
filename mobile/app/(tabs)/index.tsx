@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { FixtureRow } from '../../components/FixtureCard'
+import { TourAnchor } from '../../components/Tour'
 import {
   Field,
   Block,
@@ -27,6 +28,7 @@ import { lean1x2 } from '../../lib/lean'
 import { liveNow, type LiveNowItem } from '../../lib/live'
 import { seq } from '../../lib/motion'
 import { radius, size, space, themed, tekoBox, tick, type as typo, useTheme } from '../../lib/theme'
+import { setTourMatch } from '../../lib/tour'
 
 // Native fixtures: league chips filter, staggered entrances, pull-to-refresh, tap -> detail.
 export default function Fixtures() {
@@ -96,6 +98,13 @@ export default function Fixtures() {
     return pool.reduce((a, b) => (top(b) > top(a) ? b : a), pool[0])
   }, [fixtures, league, query])
 
+  // The guided tour points at one match (the hero block, else the first row) and opens it
+  // to show where a team is followed.
+  const tourMatch = hero?.matchId ?? shown[0]?.matchId ?? null
+  useEffect(() => {
+    setTourMatch(tourMatch)
+  }, [tourMatch])
+
   const today = new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 
   return (
@@ -115,13 +124,15 @@ export default function Fixtures() {
               title={[[{ text: 'Pitch' }, { text: 'Odds', color: T.signal }]]}
               sub="Calibrated probabilities · never betting advice"
             />
-            <Field
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search teams or leagues…"
-              fontSize={14}
-              autoCorrect={false}
-            />
+            <TourAnchor id="search">
+              <Field
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Search teams or leagues…"
+                fontSize={14}
+                autoCorrect={false}
+              />
+            </TourAnchor>
             {live.length > 0 && (
               <Rise delay={seq.block} style={s.bleed}>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
@@ -155,7 +166,11 @@ export default function Fixtures() {
                 ))}
               </ScrollView>
             </View>
-            {hero && <HeroCall f={hero} onOpen={() => router.push(`/match/${hero.matchId}`)} />}
+            {hero && (
+              <TourAnchor id="match">
+                <HeroCall f={hero} onOpen={() => router.push(`/match/${hero.matchId}`)} />
+              </TourAnchor>
+            )}
             {/* The Pro shortlist: today's ten strongest calls, ranked. Same visibility rule as
                 the hero block, so it never sits above a filtered list. */}
             {hero && (
@@ -193,7 +208,16 @@ export default function Fixtures() {
             />
           )
         }
-        renderItem={({ item, index }) => <FixtureRow f={item} index={index} />}
+        renderItem={({ item, index }) =>
+          // With no hero block on screen the first row stands in as the tour's "one match".
+          index === 0 && !hero ? (
+            <TourAnchor id="match">
+              <FixtureRow f={item} index={index} />
+            </TourAnchor>
+          ) : (
+            <FixtureRow f={item} index={index} />
+          )
+        }
       />
     </SafeAreaView>
   )
