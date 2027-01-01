@@ -269,6 +269,12 @@ function SignIn({ guestPro, onPurchased }: { guestPro: boolean; onPurchased: () 
       )}
       {msg && <Text style={s.err}>{msg}</Text>}
       <MembershipForGuests guestPro={guestPro} onPurchased={onPurchased} />
+      {/* App Review 5.1.1(v), 2026-12-28: the reviewer did not find deletion, which only
+          shows once signed in. Say where it is on the signed-out screen too. */}
+      <Text style={s.fine}>
+        Have an account and want it gone? Sign in, then tap Delete account at the bottom of
+        this screen. It is removed at once.
+      </Text>
     </Block>
     </TourAnchor>
     </Rise>
@@ -390,6 +396,10 @@ function GoPro({ onDone, passActive = false }: { onDone: () => void; passActive?
       setNote(null)
     } else if (res === 'error') {
       setNote('Purchase didn’t complete — you were not charged. Try again.')
+    } else {
+      // Every press must end in something the reader can see (App Review 2.1(b),
+      // 2026-12-28: "no action followed"). A closed store sheet says so.
+      setNote('Nothing was bought and you were not charged.')
     }
     setBusy(false)
     Haptics.notificationAsync(

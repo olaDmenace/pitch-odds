@@ -46,6 +46,7 @@ it before any future submission, on either store.
 |---|---|---|---|
 | 2026-08-13 | 3.1.1 | Pro membership accessible in-app but not purchasable in-app. The "Netflix model" (web-only sales) only covers reader apps — sports analytics doesn't qualify | Built Apple IAP via RevenueCat: `pro_monthly` (auto-renewable) + `weekend_pass_1` / `season_pass_1` (consumables) |
 | 2026-08-17 | 3.1.1 | The IAP shipped, but RevenueCat's `default` offering had **zero packages**, so the app rendered no purchase buttons — the reviewer saw the same emptiness we did | Products attached to packages; app now falls back to fetching products **directly from StoreKit by id** so a dashboard misconfiguration can never blank the purchase screen again |
+| 2026-12-28 | 2.1(b), 5.1.1(v) (iPad Air, build 1.1.0 (8)) | (a) "when we tried to make an in-app purchase... no action followed"; (b) the reviewer did not find account deletion and asked for a screen recording of it | Cause of (a) not established: the Paid Apps Agreement is active and the 5 Dec sandbox purchase worked. A closed or failed store sheet now always leaves a line on screen. (b) deletion was already in the app (signed-in Account tab); the signed-out screen now says where it is. Reply needs a recording from a real iPhone: sign in, scroll to Delete account, confirm twice. Not resubmitted yet. |
 | 2026-08-25 | 2.1(b), 2.3.6, 5.1.1(v) | (a) IAPs were never *submitted* — an App Review screenshot is mandatory before they can be; (b) age rating said no gambling; (c) the app told users to email us to delete their account | (a) screenshots added + products attached to the version; (b) **Gambling = Yes**; (c) real in-app deletion |
 
 ### Standing requirements
@@ -104,11 +105,11 @@ closed test before it can apply for production.
 - **Account deletion URL:** https://pitchodds.app/delete-account (Data safety form).
 - **Data safety:** email (optional account), followed teams, push token. No ads, no analytics
   or crash-reporting SDK, no advertising ID. The privacy policy must keep matching this.
-  **Change pending (2027-01-01):** the app now has first-party usage counts
-  (`docs/ANALYTICS.md`, "In-app usage"). Before the update carrying them goes out on Android,
-  add App activity → App interactions (collected, not shared, Analytics) here; before it goes
-  out on iOS, add Usage Data → Product Interaction (Analytics, not linked, no tracking) to the
-  App Privacy answers. Until then the tracking code stays unpublished.
+  **Usage counts (2027-01-01):** the app has first-party usage counts (`docs/ANALYTICS.md`,
+  "In-app usage"). Play: App activity → App interactions (collected, not shared, Analytics,
+  not ephemeral, required) was added and sent for review on 2027-01-01, and the update went
+  out to Android only. iOS: still held. Add Usage Data → Product Interaction (Analytics, not
+  linked, no tracking) to the App Privacy answers first, then publish to iOS.
 - **Push on Android is unconfirmed** (checked 2026-12-28). The store build does register
   devices: `push_tokens` holds Android rows, the newest from 2026-12-26, so the Firebase
   config is in the binary. What nobody has confirmed is delivery, which needs the FCM V1
