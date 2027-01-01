@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { Pressable } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
+import { track } from '../../lib/track'
 import { Block, Button, Chip, Hairline, Label, Numeral, PullRefreshList, Rise, ScaleIn, ScreenHeader, SectionTitle, toneOf } from '../../components/ui'
 import {
   getSlips,
@@ -258,6 +259,7 @@ function SlipCard({ slip, labels, hero = false }: { slip: Slip; labels: Map<numb
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     await Clipboard.setStringAsync(slipCopyText(slip, labels))
+    track('copy', { what: 'slip' })
     setCopied(true)
     setTimeout(() => setCopied(false), seq.confirm)
   }

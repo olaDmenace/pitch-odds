@@ -30,7 +30,17 @@ type Row = {
   utm_campaign: string | null
 }
 
-function tally(rows: Row[], key: (r: Row) => string | null, top = 12) {
+type UsageRow = {
+  session: string | null
+  platform: string | null
+  country: string | null
+  event: string
+  screen: string | null
+  pro: boolean | null
+  meta: Record<string, string | number | boolean> | null
+}
+
+function tally<T>(rows: T[], key: (r: T) => string | null, top = 12) {
   const m = new Map<string, number>()
   for (const r of rows) {
     const k = key(r)
@@ -49,7 +59,7 @@ export async function GET(req: Request) {
   const cutoff = new Date(Date.now() - days * 86_400_000).toISOString()
 
   const svc = supabaseService()
-  const [{ data, error }, { data: tokens }, { count: newAccounts }] = await Promise.all([
+  const [{ data, error }, { data: tokens }, { count: newAccounts }, { data: usageData }] = await Promise.all([
     svc
       .from('page_views')
       .select(
@@ -62,6 +72,13 @@ export async function GET(req: Request) {
     // is told from data we already hold under App Functionality: push device registrations.
     svc.from('push_tokens').select('platform, profile_id, created_at'),
     svc.from('profiles').select('id', { count: 'exact', head: true }).gte('created_at', cutoff),
+    // What the app's readers do in it (migration 0044): anonymous, one row per event.
+    svc
+      .from('app_usage')
+      .select('session, platform, country, event, screen, pro, meta')
+      .gte('ts', cutoff)
+      .order('ts', { ascending: false })
+      .limit(50_000),
   ])
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
@@ -75,12 +92,53 @@ export async function GET(req: Request) {
     newInRange: toks.filter((t) => t.created_at >= cutoff).length,
   }
 
+  const usage = (usageData ?? []) as UsageRow[]
+  const of = (event: string) => usage.filter((u) => u.event === event)
+  const label = (u: UsageRow, key: string) => {
+    const v = u.meta?.[key]
+    return v == null ? null : String(v)
+  }
+  const screens = of('screen')
+  const buys = of('buy_result')
+  const appUsage = {
+    runs: new Set(usage.map((u) => u.session).filter(Boolean)).size,
+    memberRuns: new Set(usage.filter((u) => u.pro).map((u) => u.session).filter(Boolean)).size,
+    events: usage.length,
+    screens: tally(screens, (u) => u.screen),
+    // Where readers came from when they reached the Account tab: which gate sent them.
+    toAccount: tally(
+      screens.filter((u) => u.screen === '/account'),
+      (u) => label(u, 'from')
+    ),
+    gates: tally(of('gate'), (u) => label(u, 'what')),
+    features: tally(
+      usage.filter((u) => !['screen', 'gate', 'buy_tap', 'buy_result', 'tour'].includes(u.event)),
+      (u) => u.event
+    ),
+    funnel: {
+      accountViews: screens.filter((u) => u.screen === '/account' && !u.pro).length,
+      buyTaps: of('buy_tap').length,
+      bought: buys.filter((u) => label(u, 'result') === 'ok').length,
+      cancelled: buys.filter((u) => label(u, 'result') === 'cancelled').length,
+      failed: buys.filter((u) => label(u, 'result') === 'error').length,
+      passesUsed: of('pass_used').filter((u) => u.meta?.ok === true).length,
+    },
+    products: tally(of('buy_tap'), (u) => label(u, 'product')),
+    tour: tally(of('tour'), (u) => {
+      const a = label(u, 'action')
+      return a === 'skip' ? `skipped at step ${label(u, 'step') ?? '?'}` : a
+    }),
+    platforms: tally(screens, (u) => u.platform, 2),
+    countries: tally(screens, (u) => u.country),
+  }
+
   return NextResponse.json({
     days,
     views: rows.length,
     sessions,
     app,
     newAccounts: newAccounts ?? 0,
+    appUsage,
     countries: tally(rows, (r) => r.country),
     cities: tally(rows, (r) => (r.city ? `${r.city}${r.country ? `, ${r.country}` : ''}` : null)),
     devices: tally(rows, (r) => r.device, 3),

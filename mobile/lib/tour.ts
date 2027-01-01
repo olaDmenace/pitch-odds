@@ -9,6 +9,7 @@
 import { useSyncExternalStore } from 'react'
 import { Platform, type View } from 'react-native'
 import { iapAvailable, STORE_ACCOUNT } from './iap'
+import { track } from './track'
 
 // Kickoff alerts are not confirmed to arrive on Android yet (docs/STORE.md, "Push on
 // Android"), so the tour does not promise them there. Drop this once they are.
@@ -80,16 +81,21 @@ const subscribe = (l: () => void) => {
 
 export function startTour() {
   step = 0
+  track('tour', { action: 'start' })
   emit()
 }
+/** Leaving early: Skip, or the Android back button. */
 export function endTour() {
   if (step === null) return
+  track('tour', { action: 'skip', step: step + 1 })
   step = null
   emit()
 }
 export function nextTourStep() {
   if (step === null) return
-  step = step + 1 < TOUR_STEPS.length ? step + 1 : null
+  const last = step + 1 >= TOUR_STEPS.length
+  if (last) track('tour', { action: 'done' })
+  step = last ? null : step + 1
   emit()
 }
 /** Index of the running step, or null. */

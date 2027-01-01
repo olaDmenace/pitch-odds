@@ -1,5 +1,6 @@
 import { localProActive } from './iap'
 import { supabase } from './supabaseMobile'
+import { setTrackPro, track } from './track'
 
 // Pro entitlement + Pro-only data. Two sources, either of which grants access:
 //
@@ -14,6 +15,12 @@ import { supabase } from './supabaseMobile'
 //
 // Odds stay UI-gated (context-not-advice content, not a secret).
 export async function isProUser(): Promise<boolean> {
+  const ok = await readPro()
+  setTrackPro(ok)
+  return ok
+}
+
+async function readPro(): Promise<boolean> {
   try {
     const {
       data: { user },
@@ -58,7 +65,9 @@ export async function redeemProPass(): Promise<{ ok: boolean; reason?: string }>
   try {
     const { data, error } = await supabase.rpc('redeem_pro_pass')
     if (error) return { ok: false, reason: 'error' }
-    return data as { ok: boolean; reason?: string }
+    const res = data as { ok: boolean; reason?: string }
+    track('pass_used', { ok: res.ok === true })
+    return res
   } catch {
     return { ok: false, reason: 'error' }
   }

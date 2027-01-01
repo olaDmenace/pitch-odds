@@ -199,6 +199,9 @@ football-data.org, Understat xG, odds-api.io
   (https://docs.expo.dev/versions/v57.0.0/) before writing code — see `mobile/AGENTS.md`.
 - OTA updates reach binaries built before a native module existed, so native-module use must
   degrade gracefully (see the guarded `require` in `lib/iap.ts`).
+- Usage counts: `lib/track.ts` posts anonymous events to `/api/track/app` (table `app_usage`,
+  admin → Audience). No ids that survive a restart, no free text; rules and the two store
+  declarations it depends on are in `docs/ANALYTICS.md`, "In-app usage".
 - Store posture is "sports statistics/information", never betting advice; `docs/STORE.md`
   records what each App Review rejection required. Membership must be purchasable in-app
   without an account (anonymous StoreKit receipt, `lib/pro.ts`).

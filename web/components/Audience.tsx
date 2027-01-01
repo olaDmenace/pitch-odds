@@ -13,6 +13,27 @@ type Data = {
   sessions: number
   app: { ios: number; android: number; linked: number; newInRange: number }
   newAccounts: number
+  appUsage: {
+    runs: number
+    memberRuns: number
+    events: number
+    screens: Split[]
+    toAccount: Split[]
+    gates: Split[]
+    features: Split[]
+    funnel: {
+      accountViews: number
+      buyTaps: number
+      bought: number
+      cancelled: number
+      failed: number
+      passesUsed: number
+    }
+    products: Split[]
+    tour: Split[]
+    platforms: Split[]
+    countries: Split[]
+  }
   countries: Split[]
   cities: Split[]
   devices: Split[]
@@ -109,7 +130,7 @@ export default function Audience() {
             <div className="flex items-baseline justify-between gap-3">
               <b className="t-team">The app</b>
               <span className="text-[11.5px] text-mut">
-                from push registrations - the app itself runs no analytics, as declared to Apple
+                devices with notifications on
               </span>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -122,6 +143,50 @@ export default function Audience() {
               {data.newAccounts.toLocaleString()} account{data.newAccounts === 1 ? '' : 's'}{' '}
               created in the last {data.days} days (web + app combined).
             </p>
+          </div>
+
+          <div className="rounded-2xl border border-bd bg-surface px-4 py-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <b className="t-team">What people do in the app</b>
+              <span className="text-[11.5px] text-mut">anonymous counts, one per app run</span>
+            </div>
+            {data.appUsage.events === 0 ? (
+              <p className="mt-2 text-[13px] leading-relaxed text-mut">
+                Nothing in this range yet. Counts start once the app update carrying them has
+                reached phones.
+              </p>
+            ) : (
+              <>
+                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <MiniStat label="App runs" value={data.appUsage.runs} />
+                  <MiniStat label="Runs by members" value={data.appUsage.memberRuns} />
+                  <MiniStat label="Account tab views (non-members)" value={data.appUsage.funnel.accountViews} />
+                  <MiniStat label="Free passes used" value={data.appUsage.funnel.passesUsed} />
+                  <MiniStat label="Buy taps" value={data.appUsage.funnel.buyTaps} />
+                  <MiniStat label="Bought" value={data.appUsage.funnel.bought} />
+                  <MiniStat label="Closed the store sheet" value={data.appUsage.funnel.cancelled} />
+                  <MiniStat label="Purchase failed" value={data.appUsage.funnel.failed} />
+                </div>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <SplitCard title="Screens opened" rows={data.appUsage.screens} />
+                  <SplitCard title="Features used" rows={data.appUsage.features} />
+                  <SplitCard
+                    title="Locked things tapped"
+                    rows={data.appUsage.gates}
+                    empty="No taps on a locked item in range."
+                  />
+                  <SplitCard title="Reached the Account tab from" rows={data.appUsage.toAccount} />
+                  <SplitCard
+                    title="Products tapped"
+                    rows={data.appUsage.products}
+                    empty="No buy button pressed in range."
+                  />
+                  <SplitCard title="Guided tour" rows={data.appUsage.tour} />
+                  <SplitCard title="Platform" rows={data.appUsage.platforms} />
+                  <SplitCard title="Countries" rows={data.appUsage.countries} label={countryLabel} />
+                </div>
+              </>
+            )}
           </div>
 
           {data.views === 0 ? (

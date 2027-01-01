@@ -30,6 +30,7 @@ import { liveForMatch, type LiveProbs, type LiveState } from '../../lib/live'
 import { seq, spring, stagger } from '../../lib/motion'
 import { font, radius, size, space, themed, tick, type as typo, useTheme } from '../../lib/theme'
 import { takeMatchSource, type MatchSource, type Rect } from '../../lib/transition'
+import { track } from '../../lib/track'
 
 // Native match detail: animated probability bars, goals markets, most-likely scores, the
 // model's own explanation, and bookmaker odds as context. No purchase surface (Netflix model).
@@ -215,6 +216,7 @@ function Detail({ m }: { m: MatchDetail }) {
   const follow = async (teamId: number | null) => {
     if (teamId == null) return
     const res = await toggleFollow(teamId)
+    track('follow', { result: res === 'auth' ? 'needs_account' : 'ok' })
     if (res === 'auth') {
       // Following is saved to an account. Say so, instead of a star that does nothing.
       Alert.alert('Sign in to follow a team', 'Make a free account on the Account tab, then tap the star again.', [
@@ -441,7 +443,14 @@ function MembershipLink() {
   const s = useStyles()
   const router = useRouter()
   return (
-    <Text style={s.fineLink} accessibilityRole="link" onPress={() => router.push('/account')}>
+    <Text
+      style={s.fineLink}
+      accessibilityRole="link"
+      onPress={() => {
+        track('gate', { what: 'match_pro_line' })
+        router.push('/account')
+      }}
+    >
       {/* Where the app sells nothing (Android), point at the free passes, never at buying. */}
       {iapAvailable()
         ? 'See membership on the Account tab — no account needed.'

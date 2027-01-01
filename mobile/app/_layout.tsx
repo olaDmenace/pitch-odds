@@ -9,6 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import AnimatedSplash from '../components/AnimatedSplash'
 import { TourOverlay } from '../components/Tour'
 import { useTheme, useThemeReady } from '../lib/theme'
+import { useScreenTracking } from '../lib/track'
 
 // Hold the native splash until Teko and Archivo are ready, so no screen ever paints in the
 // system font (Roboto on Android). expo-router's SplashScreen resolves its native module
@@ -38,6 +39,8 @@ export default function RootLayout() {
   const [splashDone, setSplashDone] = useState(false)
   const router = useRouter()
   const segments = useSegments()
+  // Screens are counted once the splash has gone, so a cold start is one view, not two.
+  useScreenTracking(splashDone)
 
   useEffect(() => {
     if (fontsReady) SplashScreen.hideAsync().catch(() => {})

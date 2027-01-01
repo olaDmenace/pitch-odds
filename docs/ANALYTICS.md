@@ -78,8 +78,42 @@ it, so no browser can read or forge audience data. The admin API aggregates it
 (`/api/admin/audience`) into country / city / device / OS / browser / referrer / campaign /
 top-page splits over 7, 30 or 90 days.
 
-**The native app is deliberately absent from this.** The Apple privacy label declares that
-the app collects **no Usage Data**, so the app runs no analytics at all. Its panel in the
-Audience tab is built from data we already hold under App Functionality — push device
-registrations by platform. Adding real in-app analytics is a *future release* that must ship
-the label update (Usage Data → Product Interaction) in the same version.
+## In-app usage (built 2027-01-01, migration 0044)
+
+The native app reports anonymous usage to our own server so we can see which screens and
+features are used and where readers meet the Pro gate. Same posture as the web beacon:
+first-party, no SDK, no account id, no email, no IP, no device or advertising identifier.
+
+| Piece | Where |
+|---|---|
+| App side | `mobile/lib/track.ts` (`track`, `trackOnce`, `useScreenTracking` in the root layout) |
+| Route | `POST /api/track/app` (`web/app/api/track/app/route.ts`), always 204 |
+| Allow-list and cleaning | `web/lib/appEvents.ts` (tested in `appEvents.test.ts`) |
+| Table | `app_usage`: RLS on, no policies, service role only; rows pruned after 180 days |
+| Reading it | admin → Audience → "What people do in the app" (`/api/admin/audience`) |
+
+Events: `screen` (with the screen before it), `gate` (a tap on something locked), `buy_tap`,
+`buy_result` (ok / cancelled / error), `restore`, `pass_used`, `follow`, `copy`,
+`mix_shuffle`, `search` (that it was used, never the text) and `tour`. Each row also carries
+the platform, app version, country from the edge header, and whether the app believed the
+reader was a member.
+
+Rules:
+
+- `session` is made up when the app starts and is gone when it closes. Do not replace it with
+  an id that survives a restart without updating both store declarations below.
+- Screens are route names (`/match`), never ids. `meta` holds short labels, numbers and
+  booleans only; the route drops everything else, so free text cannot get through.
+- A new event is added in two places: `AppEvent` in `mobile/lib/track.ts` and `APP_EVENTS`
+  in `web/lib/appEvents.ts`.
+- Unlike `app_events`, nothing here is public: the Pro funnel has no anon-readable rollup.
+
+**Store declarations come first.** The code is in the repo but must not reach phones (no OTA,
+no build) on a platform until that platform's declaration says so:
+
+- Apple, App Privacy: Usage Data → Product Interaction, used for Analytics, not linked to the
+  user, not used for tracking.
+- Google Play, Data safety: App activity → App interactions, collected, not shared, purpose
+  Analytics, processed ephemerally: no.
+
+The Audience tab also still shows push device registrations by platform.

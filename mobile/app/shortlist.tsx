@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect, useRouter } from 'expo-router'
 import * as Clipboard from 'expo-clipboard'
+import { track } from '../lib/track'
 import { Block, Button, Chip, EmptyState, ErrorState, Label, PressScale, Rise, ScreenHeader, Skeleton } from '../components/ui'
 import { getFixtures, type Fixture } from '../lib/api'
 import { iapAvailable } from '../lib/iap'
@@ -42,6 +43,7 @@ export default function Shortlist() {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     await Clipboard.setStringAsync(callsCopyText(calls))
+    track('copy', { what: 'top_calls' })
     setCopied(true)
     setTimeout(() => setCopied(false), seq.confirm)
   }

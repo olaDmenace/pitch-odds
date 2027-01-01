@@ -29,6 +29,7 @@ import { liveNow, type LiveNowItem } from '../../lib/live'
 import { seq } from '../../lib/motion'
 import { radius, size, space, themed, tekoBox, tick, type as typo, useTheme } from '../../lib/theme'
 import { setTourMatch } from '../../lib/tour'
+import { trackOnce } from '../../lib/track'
 
 // Native fixtures: league chips filter, staggered entrances, pull-to-refresh, tap -> detail.
 export default function Fixtures() {
@@ -127,7 +128,11 @@ export default function Fixtures() {
             <TourAnchor id="search">
               <Field
                 value={query}
-                onChangeText={setQuery}
+                onChangeText={(q) => {
+                  // That the search was used, never what was typed.
+                  if (q.trim().length >= 2) trackOnce('search', 'search', { by: 'text' })
+                  setQuery(q)
+                }}
                 placeholder="Search teams or leagues…"
                 fontSize={14}
                 autoCorrect={false}
@@ -161,7 +166,10 @@ export default function Fixtures() {
                     label={name}
                     maxWidth={s.chipMax.maxWidth}
                     tone={league === id ? 'solid' : 'outline'}
-                    onPress={() => setLeague(id)}
+                    onPress={() => {
+                      trackOnce('league', 'search', { by: 'league' })
+                      setLeague(id)
+                    }}
                   />
                 ))}
               </ScrollView>

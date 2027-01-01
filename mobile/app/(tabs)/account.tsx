@@ -12,6 +12,7 @@ import { seq } from '../../lib/motion'
 import { alpha, radius, setThemePref, size, space, THEME_PREFS, themed, type as typo, useTheme, useThemePref } from '../../lib/theme'
 import { TourAnchor } from '../../components/Tour'
 import { startTour, tourRef, useTourAt } from '../../lib/tour'
+import { track } from '../../lib/track'
 
 // Account: email OTP sign-in (one-time code — requires {{ .Token }} in the Supabase magic-link
 // email template), Pro status, IN-APP PURCHASE of membership (App Review 3.1.1 — StoreKit via
@@ -377,7 +378,11 @@ function GoPro({ onDone, passActive = false }: { onDone: () => void; passActive?
     if (!offer) return
     setBusy(true)
     setNote(null)
+    const product = offer === offers?.monthly ? 'monthly' : offer === offers?.season ? 'season' : 'weekend'
+    track('buy_tap', { product })
     const res = await offer.buy()
+    // 'ok' bought, 'error' failed; anything else is the reader closing the store sheet.
+    track('buy_result', { product, result: res === 'ok' || res === 'error' ? res : 'cancelled' })
     if (res === 'ok') {
       setNote('Purchase received — activating…')
       await waitForPro()
@@ -395,6 +400,7 @@ function GoPro({ onDone, passActive = false }: { onDone: () => void; passActive?
   const restore = async () => {
     setBusy(true)
     const ok = await restorePurchases()
+    track('restore', { found: ok })
     if (ok) {
       await waitForPro()
       onDone()

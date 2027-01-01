@@ -104,6 +104,11 @@ closed test before it can apply for production.
 - **Account deletion URL:** https://pitchodds.app/delete-account (Data safety form).
 - **Data safety:** email (optional account), followed teams, push token. No ads, no analytics
   or crash-reporting SDK, no advertising ID. The privacy policy must keep matching this.
+  **Change pending (2027-01-01):** the app now has first-party usage counts
+  (`docs/ANALYTICS.md`, "In-app usage"). Before the update carrying them goes out on Android,
+  add App activity → App interactions (collected, not shared, Analytics) here; before it goes
+  out on iOS, add Usage Data → Product Interaction (Analytics, not linked, no tracking) to the
+  App Privacy answers. Until then the tracking code stays unpublished.
 - **Push on Android is unconfirmed** (checked 2026-12-28). The store build does register
   devices: `push_tokens` holds Android rows, the newest from 2026-12-26, so the Firebase
   config is in the binary. What nobody has confirmed is delivery, which needs the FCM V1

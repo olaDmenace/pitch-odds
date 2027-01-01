@@ -24,10 +24,12 @@ export default function PrivacyPage() {
       <div className="anim-stagger-rows mt-6 max-w-[70ch] divide-y divide-bd border-y border-bd leading-relaxed text-mut">
         <p className="py-4" style={{ '--i': 0 } as React.CSSProperties}><b className="text-ink">What we collect.</b> Anonymous, cookieless usage counts
         (pages viewed, features used) with an ephemeral per-tab identifier that dies when the tab
-        closes. If you create an account: your email address, your subscription status, who
+        closes. The mobile apps count the same things (screens opened, buttons pressed) with a
+        random identifier that lasts for one run of the app; it is not tied to your account or
+        your device, and what you type in search is never recorded. If you create an account: your email address, your subscription status, who
         referred you, and the teams you follow. If you turn on notifications in the app: a push
-        token for that device. If you subscribe: payments are processed by Flutterwave - card details never
-        touch our servers.</p>
+        token for that device. If you subscribe: payments are processed by Flutterwave on the website, and by Apple or Google Play in the apps -
+        card details never touch our servers.</p>
         <p className="py-4" style={{ '--i': 1 } as React.CSSProperties}><b className="text-ink">What we never collect.</b> No advertising identifiers, no
         location, no contacts, no tracking across other sites or apps, no sale of data to anyone.</p>
         <p className="py-4" style={{ '--i': 2 } as React.CSSProperties}><b className="text-ink">Emails.</b> Sign-in links and membership receipts/notices only.

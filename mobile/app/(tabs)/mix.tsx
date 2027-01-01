@@ -10,6 +10,7 @@ import { iapAvailable } from '../../lib/iap'
 import { isProUser } from '../../lib/pro'
 import type { Pick } from '../../lib/lean'
 import { size, space, themed, type as typo } from '../../lib/theme'
+import { track } from '../../lib/track'
 
 // The Mix, natively: a random handful of upcoming fixtures with our calibrated read.
 // Reshuffle with haptics; share via the native sheet. Not tips, never betting advice.
@@ -52,6 +53,7 @@ export default function Mix() {
     (p: Fixture[], n: number) => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
       setShown(pick(p, n))
+      track('mix_shuffle', { size: n })
     },
     []
   )
@@ -127,6 +129,7 @@ export default function Mix() {
                 onChange={(n) => {
                   // A locked size is not selected: it opens the Account tab instead.
                   if (!pro && n !== FREE_SIZE) {
+                    track('gate', { what: 'mix_size', size: n })
                     router.push('/account')
                     return
                   }
